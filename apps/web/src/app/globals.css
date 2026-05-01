@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #0F4C75;
+  --color-primary-dark: #0a3558;
+  --color-accent: #F5A623;
+  --color-surface: #F7F8FA;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: #1a1a2e;
+  -webkit-font-smoothing: antialiased;
+}

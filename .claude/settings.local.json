@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(pnpm --version)",
+      "Bash(docker --version)",
+      "Bash(brew --version)",
+      "Read(//Users/a40/**)",
+      "Bash(zsh -l -c \"node --version && pnpm --version\")",
+      "Bash(curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh)",
+      "Bash(bash)",
+      "Bash(git init *)",
+      "Bash(docker compose *)",
+      "Bash(docker pull *)",
+      "Bash(docker run *)",
+      "Bash(git add *)"
+    ]
+  }
+}

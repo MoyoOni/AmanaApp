@@ -1,0 +1,49 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { LoggerModule } from 'nestjs-pino';
+
+import { AppConfigModule } from './config/config.module';
+import { DatabaseModule } from './db/database.module';
+import { HealthModule } from './modules/health/health.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { UsersModule } from './modules/users/users.module';
+import { RequestsModule } from './modules/requests/requests.module';
+import { QuotesModule } from './modules/quotes/quotes.module';
+import { OrdersModule } from './modules/orders/orders.module';
+import { VendorsModule } from './modules/vendors/vendors.module';
+import { PaymentsModule } from './modules/payments/payments.module';
+import { LogisticsModule } from './modules/logistics/logistics.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { DisputesModule } from './modules/disputes/disputes.module';
+import { AgentsModule } from './modules/agents/agents.module';
+import { ReportingModule } from './modules/reporting/reporting.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+    LoggerModule.forRoot({
+      pinoHttp: {
+        level: process.env['NODE_ENV'] === 'production' ? 'info' : 'debug',
+        transport: process.env['NODE_ENV'] !== 'production' ? { target: 'pino-pretty' } : undefined,
+      },
+    }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    AppConfigModule,
+    DatabaseModule,
+    HealthModule,
+    AuthModule,
+    UsersModule,
+    RequestsModule,
+    QuotesModule,
+    OrdersModule,
+    VendorsModule,
+    PaymentsModule,
+    LogisticsModule,
+    NotificationsModule,
+    DisputesModule,
+    AgentsModule,
+    ReportingModule,
+  ],
+})
+export class AppModule {}

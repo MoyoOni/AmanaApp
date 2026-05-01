@@ -1,0 +1,143 @@
+// User roles — matches RBAC in PRD §3.1
+export enum UserRole {
+  BUYER = 'BUYER',
+  VENDOR = 'VENDOR',
+  AGENT = 'AGENT',
+  ADMIN = 'ADMIN',
+  FINANCE = 'FINANCE',
+}
+
+// Request lifecycle — matches PRD §3.2
+export enum RequestStatus {
+  DRAFT = 'DRAFT',
+  SUBMITTED = 'SUBMITTED',
+  UNDER_REVIEW = 'UNDER_REVIEW',
+  SOURCING = 'SOURCING',
+  QUOTED = 'QUOTED',
+  APPROVED = 'APPROVED',
+  FULFILMENT = 'FULFILMENT',
+  DELIVERED = 'DELIVERED',
+  CLOSED = 'CLOSED',
+  DISPUTED = 'DISPUTED',
+  CANCELLED = 'CANCELLED',
+}
+
+// Quote lifecycle
+export enum QuoteStatus {
+  DRAFT = 'DRAFT',
+  SENT = 'SENT',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+  EXPIRED = 'EXPIRED',
+  CANCELLED = 'CANCELLED',
+}
+
+// Order lifecycle
+export enum OrderStatus {
+  CONFIRMED = 'CONFIRMED',
+  PENDING_PAYMENT = 'PENDING_PAYMENT',
+  PAID = 'PAID',
+  IN_FULFILMENT = 'IN_FULFILMENT',
+  DELIVERED = 'DELIVERED',
+  CLOSED = 'CLOSED',
+  DISPUTED = 'DISPUTED',
+  CANCELLED = 'CANCELLED',
+  REFUNDED = 'REFUNDED',
+}
+
+// Shipment lifecycle
+export enum ShipmentStatus {
+  PENDING_PICKUP = 'PENDING_PICKUP',
+  IN_TRANSIT = 'IN_TRANSIT',
+  DELIVERED = 'DELIVERED',
+  FAILED = 'FAILED',
+  RESCHEDULED = 'RESCHEDULED',
+}
+
+// Escrow / payment lifecycle
+export enum PaymentStatus {
+  PENDING = 'PENDING',
+  PAID = 'PAID',
+  PARTIALLY_PAID = 'PARTIALLY_PAID',
+  IN_ESCROW = 'IN_ESCROW',
+  SETTLED = 'SETTLED',
+  REFUNDED = 'REFUNDED',
+  FAILED = 'FAILED',
+}
+
+// Vendor vetting lifecycle
+export enum VendorStatus {
+  APPLIED = 'APPLIED',
+  UNDER_REVIEW = 'UNDER_REVIEW',
+  APPROVED = 'APPROVED',
+  SUSPENDED = 'SUSPENDED',
+  DEACTIVATED = 'DEACTIVATED',
+}
+
+// Vendor performance tier
+export enum VendorTier {
+  BRONZE = 'BRONZE',
+  SILVER = 'SILVER',
+  GOLD = 'GOLD',
+}
+
+// Dispute lifecycle
+export enum DisputeStatus {
+  OPEN = 'OPEN',
+  UNDER_INVESTIGATION = 'UNDER_INVESTIGATION',
+  RESOLVED = 'RESOLVED',
+  CLOSED = 'CLOSED',
+}
+
+export enum DisputeType {
+  NON_DELIVERY = 'NON_DELIVERY',
+  PARTIAL_DELIVERY = 'PARTIAL_DELIVERY',
+  QUALITY_ISSUE = 'QUALITY_ISSUE',
+  WRONG_ITEMS = 'WRONG_ITEMS',
+  DAMAGED_GOODS = 'DAMAGED_GOODS',
+  OTHER = 'OTHER',
+}
+
+export enum DisputeSeverity {
+  MINOR = 'MINOR',
+  MAJOR = 'MAJOR',
+  CRITICAL = 'CRITICAL',
+}
+
+// Procurement category
+export enum ProcurementCategory {
+  CONSTRUCTION = 'CONSTRUCTION',
+  AV_SOUND = 'AV_SOUND',
+  SOLAR_POWER = 'SOLAR_POWER',
+  RETAIL_FITOUT = 'RETAIL_FITOUT',
+  FMCG_WHOLESALE = 'FMCG_WHOLESALE',
+  SME_EQUIPMENT = 'SME_EQUIPMENT',
+  OTHER = 'OTHER',
+}
+
+// Urgency
+export enum RequestUrgency {
+  FLEXIBLE = 'FLEXIBLE',
+  SOON = 'SOON',
+  URGENT = 'URGENT',
+}
+
+// Notification channels
+export enum NotificationChannel {
+  IN_APP = 'IN_APP',
+  EMAIL = 'EMAIL',
+  SMS = 'SMS',
+}
+
+export enum NotificationEvent {
+  QUOTE_AVAILABLE = 'QUOTE_AVAILABLE',
+  PAYMENT_RECEIVED = 'PAYMENT_RECEIVED',
+  ORDER_CONFIRMED = 'ORDER_CONFIRMED',
+  ORDER_DISPATCHED = 'ORDER_DISPATCHED',
+  ORDER_DELIVERED = 'ORDER_DELIVERED',
+  DISPUTE_OPENED = 'DISPUTE_OPENED',
+  DISPUTE_UPDATED = 'DISPUTE_UPDATED',
+  DISPUTE_RESOLVED = 'DISPUTE_RESOLVED',
+  VENDOR_APPROVED = 'VENDOR_APPROVED',
+  AGENT_RECEIPT = 'AGENT_RECEIPT',
+}
