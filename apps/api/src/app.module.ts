@@ -18,6 +18,11 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { DisputesModule } from './modules/disputes/disputes.module';
 import { AgentsModule } from './modules/agents/agents.module';
 import { ReportingModule } from './modules/reporting/reporting.module';
+import { AdminModule } from './modules/admin/admin.module';
+import { BundlesModule } from './modules/bundles/bundles.module';
+import { FinanceModule } from './modules/finance/finance.module';
+import { UnityFundModule } from './modules/unityfund/unityfund.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
 
 @Module({
   imports: [
@@ -44,6 +49,11 @@ import { ReportingModule } from './modules/reporting/reporting.module';
     DisputesModule,
     AgentsModule,
     ReportingModule,
+    AdminModule,
+    BundlesModule,
+    FinanceModule,
+    UnityFundModule,
+    IntegrationsModule,
   ],
 })
 export class AppModule {}

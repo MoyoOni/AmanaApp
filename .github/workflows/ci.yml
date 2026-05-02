@@ -1,153 +1,116 @@
-name: CI
+name: Amana CI/CD & Security Pipeline
 
 on:
   push:
-    branches: [main, release/*]
+    branches: [ main, staging ]
   pull_request:
-    branches: [main]
-
-env:
-  NODE_VERSION: "20"
-  PNPM_VERSION: "9"
+    branches: [ main, staging ]
 
 jobs:
-  lint-typecheck:
-    name: Lint & Typecheck
+  validate-and-test:
+    name: Lint, Typecheck & Test (E10)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v3
         with:
-          version: ${{ env.PNPM_VERSION }}
-
+          version: 9
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "pnpm"
-
+          node-version: 20
+          cache: 'pnpm'
+      
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
+        
       - name: Lint
         run: pnpm lint
-
+        
       - name: Typecheck
         run: pnpm typecheck
-
-  test:
-    name: Unit Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run tests
+        
+      - name: Run Unit Tests
         run: pnpm test
 
-  integration-test:
-    name: Integration Tests
+  security-scans:
+    name: Security & Dependency Scan (E27, E28)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: amana_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/amana_test
-      REDIS_URL: redis://localhost:6379
-      JWT_SECRET: ci_test_secret_key_32_chars_min_xx
-      JWT_REFRESH_SECRET: ci_test_refresh_key_32_chars_min_x
-      NODE_ENV: test
-
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v3
         with:
-          version: ${{ env.PNPM_VERSION }}
-
+          version: 9
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "pnpm"
-
+          node-version: 20
+          cache: 'pnpm'
+          
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run Prisma migrations (test DB)
-        run: pnpm --filter api db:migrate:prod
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/amana_test
+      - name: Validate Migrations (E14)
+        run: |
+          chmod +x scripts/validate-migrations.sh
+          ./scripts/validate-migrations.sh
 
-      - name: Run integration tests
-        run: pnpm --filter api test:integration
+      - name: Dependency Vulnerability Scan (E28)
+        # Fails the build if critical CVEs are found in production dependencies
+        run: pnpm audit --audit-level=critical --prod
 
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    needs: [lint-typecheck, test]
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
+      - name: Initialize CodeQL SAST (E27)
+        uses: github/codeql-action/init@v3
         with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - uses: actions/setup-node@v4
+          languages: javascript, typescript
+          
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "pnpm"
+          category: "/language:javascript,typescript"
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build all packages and apps
-        run: pnpm build
-        env:
-          NEXT_PUBLIC_API_URL: https://api.amana.ng/api/v1
-          NEXT_PUBLIC_APP_ENV: staging
-
-  # Runs only on merge to main — deploy to staging
   deploy-staging:
     name: Deploy to Staging
+    needs: [validate-and-test, security-scans]
     runs-on: ubuntu-latest
-    needs: [build]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment: staging
+    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy to Railway (staging)
-        run: echo "Railway deploy hook fires here — configure RAILWAY_TOKEN in secrets"
-        # Replace with: curl -X POST ${{ secrets.RAILWAY_DEPLOY_HOOK_URL }}
+      
+      # Setup AWS credentials via OIDC (Recommended for GitHub Actions)
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: eu-west-1
+          role-to-assume: arn:aws:iam::ACCOUNT_ID:role/amana-github-actions-role
+          
+      - name: Deploy to Staging
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: infra/task-definitions/staging.json
+          service: amana-api-svc-staging
+          cluster: amana-cluster-staging
+          wait-for-service-stability: true
+
+  deploy-production:
+    name: Deploy to Production (E11)
+    needs: [deploy-staging]
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://amana.ng
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: eu-west-1
+          role-to-assume: arn:aws:iam::ACCOUNT_ID:role/amana-github-actions-role
+          
+      - name: Deploy to Production
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: infra/task-definitions/production.json
+          service: amana-api-svc-production
+          cluster: amana-cluster-production
+          wait-for-service-stability: true

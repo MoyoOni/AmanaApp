@@ -1,0 +1,117 @@
+import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { PrismaService } from '../../db/prisma.service';
+import { ProcurementCategory, OrderStatus } from '@prisma/client';
+
+@Injectable()
+export class FinanceService {
+  private readonly logger = new Logger(FinanceService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * F3: Fee and commission structure configured per category.
+   * Amana takes different margins based on the friction and volume of the category.
+   */
+  getFeeStructure(category: string | ProcurementCategory) {
+    let commissionPercentage = 0.05; // 5% Default Baseline
+    let flatFeeNgn = 0;
+
+    switch (category) {
+      case 'CONSTRUCTION':
+        // High volume, lower margin
+        commissionPercentage = 0.03;
+        break;
+      case 'AV_SOUND':
+        // Specialized, higher margin
+        commissionPercentage = 0.07;
+        break;
+      case 'SOLAR_POWER':
+        // High ticket, standard margin + fixed site inspection fee
+        commissionPercentage = 0.05;
+        flatFeeNgn = 25000;
+        break;
+      case 'OFFICE_FITOUT':
+        commissionPercentage = 0.06;
+        break;
+    }
+
+    return { commissionPercentage, flatFeeNgn };
+  }
+
+  /**
+   * Calculates the exact split between Amana's revenue and the Vendor's net payout.
+   */
+  calculateOrderFees(grossAmount: number, category: string | ProcurementCategory) {
+    const { commissionPercentage, flatFeeNgn } = this.getFeeStructure(category);
+    
+    const amanaFee = (grossAmount * commissionPercentage) + flatFeeNgn;
+    const netVendorPayout = grossAmount - amanaFee;
+    
+    return {
+      grossAmount,
+      amanaFee,
+      netVendorPayout: netVendorPayout > 0 ? netVendorPayout : 0,
+      commissionPercentage: `${(commissionPercentage * 100).toFixed(1)}%`,
+      flatFeeNgn
+    };
+  }
+
+  /**
+   * F6: Vendor payout process. 
+   * Prepares the exact settlement data needed to release escrow funds to the vendor.
+   */
+  async prepareVendorPayout(orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { request: true, vendor: true }
+    });
+
+    if (!order) {
+      throw new NotFoundException(`Order ${orderId} not found`);
+    }
+
+    if (order.status !== 'DELIVERED' && order.status !== 'COMPLETED') {
+      throw new BadRequestException('Escrow funds can only be prepared for payout after delivery verification.');
+    }
+
+    const category = order.request?.category || 'UNKNOWN';
+    const breakdown = this.calculateOrderFees(order.totalAmount, category);
+
+    return {
+      orderId: order.id,
+      vendorId: order.vendorId,
+      vendorBankDetails: {
+        bankName: order.vendor?.bankName,
+        accountNo: order.vendor?.bankAccountNo,
+        accountName: order.vendor?.bankAccountName
+      },
+      payoutBreakdown: breakdown,
+      status: 'READY_FOR_SETTLEMENT'
+    };
+  }
+
+  /**
+   * F7: CSV export for Finance verified with correct data.
+   * Generates a strict reconciliation sheet for the ops team.
+   */
+  async generateReconciliationCsv(startDate: Date, endDate: Date): Promise<string> {
+    const orders = await this.prisma.order.findMany({
+      where: {
+        createdAt: { gte: startDate, lte: endDate },
+      },
+      include: { request: true, vendor: true }
+    });
+
+    let csv = 'OrderID,Date,Category,Vendor,GrossAmount,AmanaFee,NetPayout,Status\n';
+    
+    for (const order of orders) {
+      const category = order.request?.category || 'UNKNOWN';
+      const vendorName = order.vendor?.legalName ? `"${order.vendor.legalName}"` : 'Unknown';
+      const breakdown = this.calculateOrderFees(order.totalAmount, category);
+      
+      csv += `${order.id},${order.createdAt.toISOString()},${category},${vendorName},${breakdown.grossAmount},${breakdown.amanaFee},${breakdown.netVendorPayout},${order.status}\n`;
+    }
+    
+    return csv;
+  }
+}

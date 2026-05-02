@@ -1,7 +1,7 @@
 # Amana Nigeria – Design & UX Requirements Document (DRD)
 
-**Version:** 1.0  
-**Date:** December 2025  
+**Version:** 1.1  
+**Date:** January 2026  
 **Owner:** Product Design Lead  
 **Audience:** Design, Product, Frontend Engineering
 
@@ -82,19 +82,26 @@
 - Multi‑pane layout for large screens (desktop). 
 - Keyboard‑friendly forms and quick actions to speed up Ops work.
 
-### 2.4 Vendor – Order View (Phase 2)
+### 2.4 Vendor – Quote Management Flow
 
 **Steps:**
-1. Vendor logs into a web view.
-2. Sees list of active orders with status badges and due dates.
-3. Can open an order to view:
-   - Items, quantities, delivery location.  
-   - Delivery and payment terms.  
-   - Contact details for Amana Ops.
-4. Vendor can update fulfilment status (e.g., “Ready for Pickup,” “Dispatched”).
+1. Vendor logs into a dedicated web portal.
+2. Sees vendor dashboard with quote statistics (total quotes, sent, approved, rejected) and recent quotes.
+3. Can view all quotes with filtering by status (Draft, Sent, Approved, Rejected).
+4. Can create new quotes for requests assigned to them:
+   - Select request to quote on
+   - Define total amount and validity period
+   - Specify delivery windows and payment terms
+   - Add detailed line items with descriptions, quantities, units, and prices
+   - Include notes for the buyer
+5. Can edit draft quotes before sending
+6. Can send quotes to buyers for approval
+7. Can cancel quotes if needed
 
 **UX Requirements:**
-- Clear distinction between **requested**, **confirmed**, and **completed** orders.
+- Clear distinction between **draft**, **sent**, and **completed** quotes.
+- Intuitive line-item management with add/remove/update functionality.
+- Clear status indicators showing quote lifecycle progress.
 
 ### 2.5 Agent – POS‑Style Flow
 
@@ -121,9 +128,16 @@
 - Support (FAQ, contact options). 
 - Profile & Settings.
 
-### 3.2 Admin Command Center – Main Sections
+### 3.2 Vendor Portal – Main Sections
 
-- Dashboard (high‑level metrics and alerts).
+- Dashboard (quote statistics, recent quotes).
+- Quotes (list + details, filter by status).
+- Requests (requests assigned to vendor).
+- Profile & Settings.
+
+### 3.3 Admin Command Center – Main Sections
+
+- Dashboard (high-level metrics and alerts).
 - Requests (with filters, bulk actions).
 - Quotes & Orders. 
 - Vendors. 
@@ -148,13 +162,13 @@
 ### 4.3 Typography
 
 - Sans‑serif fonts optimised for legibility on small screens.
-- Clear hierarchy: headings, sub‑headings, body, captions.
+- Clear hierarchy: headings, sub-headings, body, captions.
 
 ### 4.4 Components
 
 - Buttons: filled primary for main actions; outlined secondary for secondary actions.
 - Cards: used for bundles, requests summaries, vendor profiles. 
-- Badges: statuses (e.g., “Vetted Vendor,” “In Escrow,” “Disputed”).
+- Badges: statuses (e.g., “Vetted Vendor,” “In Escrow,” “Disputed,” “Draft,” “Sent,” “Approved”).
 
 ---
 
@@ -171,6 +185,9 @@
 - On bundle pages:  
   “All equipment sourced through **vetted vendors** with manufacturer warranty where available.”
 
+- For vendor portal:  
+  “Create quotes for buyer requests and track your conversion rates.”
+
 ### 5.2 Error & Empty States
 
 - Empty requests:  
@@ -180,7 +197,10 @@
   “We’re having trouble connecting. Your changes are saved locally and will sync once you’re back online.”
 
 - No quotes yet:  
-  “We’re sourcing the best options for you. Expect your first quote by [time estimate].”
+  “You haven’t created any quotes yet. Start by reviewing your assigned requests.”
+
+- Vendor empty state:  
+  “No quotes yet. Check back for new requests assigned to you.”
 
 ---
 

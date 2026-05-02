@@ -1,0 +1,180 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { toast } from 'sonner';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@amana/ui';
+import { Label } from '@/components/ui/label';
+import { authApi } from '@/lib/queries';
+import { useAuthStore } from '@/store/auth';
+import type { AuthTokens, MfaChallenge, UserProfile } from '@/types';
+
+const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  mfaCode: z.string().optional(),
+});
+
+type FormData = z.infer<typeof loginSchema>;
+
+export default function LoginPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+  const [isMfaRequired, setIsMfaRequired] = useState(false);
+  const [mfaToken, setMfaToken] = useState('');
+  const [loading, setLoading] = useState(false);
+  
+  const { setAuth } = useAuthStore();
+  
+  const form = useForm<FormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+      mfaCode: '',
+    },
+  });
+
+  const { register, handleSubmit, formState: { errors }, setError } = form;
+
+  const onSubmit = async (data: FormData) => {
+    try {
+      setLoading(true);
+      
+      if (isMfaRequired) {
+        // Complete MFA flow
+        const result = await authApi.completeMfa({
+          mfaToken,
+          code: data.mfaCode!,
+        });
+        
+        setAuth(result.user, result.accessToken, result.refreshToken);
+        toast.success('Login successful!');
+        router.push(callbackUrl);
+        router.refresh();
+      } else {
+        // Initial login
+        const result = await authApi.login({
+          email: data.email,
+          password: data.password,
+        });
+        
+        if ('requiresMfa' in result) {
+          // MFA required
+          setIsMfaRequired(true);
+          setMfaToken(result.mfaToken);
+          toast.info('MFA code required');
+        } else {
+          // Direct login successful
+          setAuth(result.user, result.accessToken, result.refreshToken);
+          toast.success('Login successful!');
+          router.push(callbackUrl);
+          router.refresh();
+        }
+      }
+    } catch (error: unknown) {
+      console.error('Login failed:', error);
+      
+      const errResponse = (error as Record<string, unknown>)?.response as Record<string, unknown> | undefined;
+      const errData = errResponse?.data as Record<string, string> | undefined;
+      const message = errData?.message || (error instanceof Error ? error.message : 'Login failed. Please try again.');
+
+      setError('root', { message });
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
+      <Card className="w-full max-w-md p-8">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">Welcome Back</h1>
+          <p className="text-gray-600 mt-2">
+            {isMfaRequired 
+              ? 'Enter your MFA code' 
+              : 'Sign in to your account'}
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {!isMfaRequired && (
+            <>
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  {...register('email')}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                />
+                {errors.email && (
+                  <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  {...register('password')}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                />
+                {errors.password && (
+                  <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
+                )}
+              </div>
+            </>
+          )}
+
+          {isMfaRequired && (
+            <div>
+              <Label htmlFor="mfaCode">MFA Code</Label>
+              <Input
+                id="mfaCode"
+                type="text"
+                inputMode="numeric"
+                {...register('mfaCode')}
+                placeholder="123456"
+                maxLength={6}
+              />
+              {errors.mfaCode && (
+                <p className="text-red-500 text-sm mt-1">{errors.mfaCode.message}</p>
+              )}
+              <p className="text-sm text-gray-500 mt-2">
+                Enter the 6-digit code from your authenticator app
+              </p>
+            </div>
+          )}
+
+          {errors.root && (
+            <p className="text-red-500 text-sm">{errors.root.message}</p>
+          )}
+
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? 'Processing...' : isMfaRequired ? 'Verify Code' : 'Sign In'}
+          </Button>
+        </form>
+
+        <div className="mt-6 text-center">
+          <p className="text-sm text-gray-600">
+            Don't have an account?{' '}
+            <a href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+              Sign up
+            </a>
+          </p>
+        </div>
+      </Card>
+    </div>
+  );
+}

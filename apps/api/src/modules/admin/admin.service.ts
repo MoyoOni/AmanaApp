@@ -1,0 +1,193 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../db/prisma.service';
+import {
+  RequestStatus, QuoteStatus, VendorStatus, VendorTier,
+  OrderStatus, ProcurementCategory,
+} from '@prisma/client';
+
+@Injectable()
+export class AdminService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getDashboardStats() {
+    const [totalRequests, pendingQuotes, activeVendors, totalOrders] = await Promise.all([
+      this.prisma.request.count(),
+      this.prisma.quote.count({ where: { status: QuoteStatus.SENT } }),
+      this.prisma.vendor.count({ where: { status: VendorStatus.APPROVED } }),
+      this.prisma.order.count(),
+    ]);
+    return { totalRequests, pendingQuotes, activeVendors, totalOrders };
+  }
+
+  async getRecentRequests(limit = 5) {
+    return this.prisma.request.findMany({
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: { buyer: { select: { name: true, email: true } } },
+    });
+  }
+
+  async getAllRequests(filter: { status?: string; category?: string } = {}) {
+    return this.prisma.request.findMany({
+      where: {
+        ...(filter.status && { status: filter.status as RequestStatus }),
+        ...(filter.category && { category: filter.category as ProcurementCategory }),
+      },
+      include: { buyer: { select: { name: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateRequestStatus(requestId: string, status: string) {
+    return this.prisma.request.update({
+      where: { id: requestId },
+      data: { status: status as RequestStatus },
+    });
+  }
+
+  async getAllQuotes(filter: { status?: string; vendor?: string } = {}) {
+    return this.prisma.quote.findMany({
+      where: {
+        ...(filter.status && { status: filter.status as QuoteStatus }),
+        ...(filter.vendor && {
+          vendor: { legalName: { contains: filter.vendor, mode: 'insensitive' } },
+        }),
+      },
+      include: {
+        request: true,
+        vendor: { select: { legalName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateQuoteStatus(quoteId: string, status: string) {
+    return this.prisma.quote.update({
+      where: { id: quoteId },
+      data: { status: status as QuoteStatus },
+    });
+  }
+
+  async getAllVendors(filter: { status?: string; tier?: string; category?: string } = {}) {
+    return this.prisma.vendor.findMany({
+      where: {
+        ...(filter.status && { status: filter.status as VendorStatus }),
+        ...(filter.tier && { tier: filter.tier as VendorTier }),
+        ...(filter.category && { categories: { has: filter.category as ProcurementCategory } }),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateVendorStatus(vendorId: string, status: string) {
+    return this.prisma.vendor.update({
+      where: { id: vendorId },
+      data: { status: status as VendorStatus },
+    });
+  }
+
+  async getAllOrders(filter: { status?: string } = {}) {
+    return this.prisma.order.findMany({
+      where: {
+        ...(filter.status && { status: filter.status as OrderStatus }),
+      },
+      include: {
+        request: true,
+        // Vendor reached through Quote since Order has no direct vendorId
+        quote: { include: { vendor: { select: { legalName: true } } } },
+        buyer: { select: { name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateOrderStatus(orderId: string, status: string) {
+    return this.prisma.order.update({
+      where: { id: orderId },
+      data: { status: status as OrderStatus },
+    });
+  }
+
+  async getReportsOverview() {
+    const [
+      totalGMVResult,
+      totalOrders,
+      activeVendors,
+      avgResponseTimeResult,
+      disputedOrders,
+      topBuyers,
+      topVendorQuotes,
+    ] = await Promise.all([
+      this.prisma.order.aggregate({ _sum: { totalAmount: true } }),
+      this.prisma.order.count(),
+      this.prisma.vendor.count({ where: { status: VendorStatus.APPROVED } }),
+      this.prisma.$queryRaw<{ avg_response_time: number }[]>`
+        SELECT AVG(EXTRACT(EPOCH FROM (q."createdAt" - r."createdAt"))) / 3600 AS avg_response_time
+        FROM "requests" r
+        JOIN "quotes" q ON r."id" = q."requestId"
+        WHERE r."status" != 'DRAFT'
+      `,
+      this.prisma.order.count({ where: { status: OrderStatus.DISPUTED } }),
+      this.prisma.order.groupBy({
+        by: ['buyerId'],
+        _count: { id: true },
+        _sum: { totalAmount: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 3,
+      }),
+      // Vendor orders reached through Quote (Order has no vendorId)
+      this.prisma.quote.groupBy({
+        by: ['vendorId'],
+        where: { order: { isNot: null }, vendorId: { not: null } },
+        _count: { id: true },
+        _sum: { totalAmount: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 3,
+      }),
+    ]);
+
+    const totalGMV = totalGMVResult._sum.totalAmount ?? 0;
+    const avgResponseTime = avgResponseTimeResult[0]?.avg_response_time ?? 0;
+    const disputeRate = totalOrders > 0 ? (disputedOrders / totalOrders) * 100 : 0;
+
+    const topBuyersWithNames = await Promise.all(
+      topBuyers.map(async (b) => {
+        const buyer = await this.prisma.user.findUnique({
+          where: { id: b.buyerId },
+          select: { name: true },
+        });
+        return {
+          name: buyer?.name ?? 'Unknown',
+          orders: b._count.id,
+          gmv: b._sum.totalAmount ?? 0,
+        };
+      }),
+    );
+
+    const topVendorsWithNames = await Promise.all(
+      topVendorQuotes
+        .filter((v): v is typeof v & { vendorId: string } => v.vendorId !== null)
+        .map(async (v) => {
+          const vendor = await this.prisma.vendor.findUnique({
+            where: { id: v.vendorId },
+            select: { legalName: true },
+          });
+          return {
+            name: vendor?.legalName ?? 'Unknown',
+            orders: v._count.id,
+            gmv: v._sum.totalAmount ?? 0,
+          };
+        }),
+    );
+
+    return {
+      totalGMV,
+      totalOrders,
+      activeVendors,
+      avgResponseTime: `${Math.round(avgResponseTime)} hours`,
+      disputeRate: `${disputeRate.toFixed(1)}%`,
+      topBuyers: topBuyersWithNames,
+      topVendors: topVendorsWithNames,
+    };
+  }
+}

@@ -1,0 +1,304 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Card } from '@/components/ui/card';
+import { AdminLayout } from '../layout';
+import { Button } from '@amana/ui';
+import { logisticsApi } from '@/lib/logistics-api';
+import { Shipment, ShipmentStatus } from '@amana/core';
+import { RequestStatusBadge } from '@/components/ui/status';
+
+export default function AdminLogisticsPage() {
+  const [shipments, setShipments] = useState<Shipment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  
+  const [formData, setFormData] = useState({
+    orderId: '',
+    vendorId: '',
+    pickupAddress: '',
+    deliveryAddress: '',
+    carrierName: '',
+    carrierPhone: '',
+    trackingRef: '',
+    eta: '',
+  });
+
+  useEffect(() => {
+    const fetchShipments = async () => {
+      try {
+        const data = await logisticsApi.getShipments({
+          status: selectedStatus === 'all' ? undefined : selectedStatus as ShipmentStatus,
+        });
+        setShipments(data);
+      } catch (error) {
+        console.error('Error fetching shipments:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchShipments();
+  }, [selectedStatus]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    try {
+      const newShipment = await logisticsApi.createShipment({
+        ...formData,
+        eta: formData.eta ? new Date(formData.eta).toISOString() : undefined,
+      });
+      setShipments([newShipment, ...shipments]);
+      
+      // Reset form
+      setFormData({
+        orderId: '',
+        vendorId: '',
+        pickupAddress: '',
+        deliveryAddress: '',
+        carrierName: '',
+        carrierPhone: '',
+        trackingRef: '',
+        eta: '',
+      });
+      setShowCreateForm(false);
+    } catch (error) {
+      console.error('Error creating shipment:', error);
+    }
+  };
+
+  const handleStatusChange = async (id: string, newStatus: ShipmentStatus) => {
+    try {
+      const updatedShipment = await logisticsApi.updateShipmentStatus(id, newStatus);
+      setShipments(shipments.map(s => s.id === id ? updatedShipment : s));
+    } catch (error) {
+      console.error('Error updating shipment status:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center justify-center h-64">
+          <p>Loading shipments...</p>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  const filteredShipments = shipments.filter(shipment => {
+    return selectedStatus === 'all' || shipment.status === selectedStatus;
+  });
+
+  return (
+    <AdminLayout>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold">Logistics & Shipments</h1>
+        <p className="text-gray-600">Manage order deliveries, tracking, and acceptance</p>
+      </div>
+
+      <div className="flex justify-between mb-6">
+        <select
+          value={selectedStatus}
+          onChange={(e) => setSelectedStatus(e.target.value)}
+          className="border border-gray-300 rounded-md px-3 py-2 text-sm"
+        >
+          <option value="all">All Statuses</option>
+          {Object.values(ShipmentStatus).map(status => (
+            <option key={status} value={status}>
+              {status.replace(/_/g, ' ')}
+            </option>
+          ))}
+        </select>
+        
+        <Button 
+          variant="primary" 
+          onClick={() => setShowCreateForm(!showCreateForm)}
+        >
+          {showCreateForm ? 'Cancel' : 'Create Shipment'}
+        </Button>
+      </div>
+
+      {showCreateForm && (
+        <Card className="p-6 mb-6">
+          <h2 className="text-xl font-semibold mb-4">Create New Shipment</h2>
+          
+          <form onSubmit={handleSubmit}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Order ID</label>
+                <input
+                  type="text"
+                  name="orderId"
+                  value={formData.orderId}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Vendor ID</label>
+                <input
+                  type="text"
+                  name="vendorId"
+                  value={formData.vendorId}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Pickup Address</label>
+                <input
+                  type="text"
+                  name="pickupAddress"
+                  value={formData.pickupAddress}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Address</label>
+                <input
+                  type="text"
+                  name="deliveryAddress"
+                  value={formData.deliveryAddress}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Carrier Name</label>
+                <input
+                  type="text"
+                  name="carrierName"
+                  value={formData.carrierName}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Carrier Phone</label>
+                <input
+                  type="text"
+                  name="carrierPhone"
+                  value={formData.carrierPhone}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Tracking Reference</label>
+                <input
+                  type="text"
+                  name="trackingRef"
+                  value={formData.trackingRef}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">ETA</label>
+                <input
+                  type="datetime-local"
+                  name="eta"
+                  value={formData.eta}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                />
+              </div>
+            </div>
+            
+            <Button type="submit" variant="primary">Create Shipment</Button>
+          </form>
+        </Card>
+      )}
+
+      <Card className="p-6">
+        <h2 className="text-xl font-semibold mb-4">Shipments</h2>
+        
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vendor</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Carrier</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tracking</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ETA</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {filteredShipments.map((shipment) => (
+                <tr key={shipment.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{shipment.id.substring(0, 8)}...</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.orderId.substring(0, 8)}...</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.vendor.legalName}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {shipment.carrierName || '-'}<br />
+                    <span className="text-gray-400">{shipment.carrierPhone || '-'}</span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.trackingRef || '-'}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {shipment.eta ? new Date(shipment.eta).toLocaleDateString() : '-'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <RequestStatusBadge status={shipment.status.toLowerCase()} />
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <div className="flex flex-col space-y-2">
+                      <select
+                        value={shipment.status}
+                        onChange={(e) => handleStatusChange(shipment.id, e.target.value as ShipmentStatus)}
+                        className="border border-gray-300 rounded-md px-2 py-1 text-sm"
+                      >
+                        {Object.values(ShipmentStatus).map(status => (
+                          <option key={status} value={status}>
+                            {status.replace(/_/g, ' ')}
+                          </option>
+                        ))}
+                      </select>
+                      
+                      <Button 
+                        variant="secondary" 
+                        size="sm"
+                        onClick={() => console.log(`Viewing shipment ${shipment.id}`)}
+                      >
+                        Track
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {filteredShipments.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-6 py-4 text-center text-sm text-gray-500">
+                    No shipments found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </AdminLayout>
+  );
+}

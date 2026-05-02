@@ -1,7 +1,7 @@
 # Amana Nigeria – Business Requirements Document (BRD)
 
-**Version:** 1.0  
-**Date:** December 2025  
+**Version:** 1.1  
+**Date:** January 2026  
 **Owner:** Founder / Product Lead (Ilu)  
 **Audience:** Founders, Investors, BizOps, Strategic Partners
 
@@ -83,7 +83,7 @@ Over time, Amana becomes the **procurement operating system** for Nigerian SMEs,
    - Need: trusted execution partner for funded projects (AV, solar, infrastructure bundles).  
    - Pain: fear of fraud, misused project funds, weak visibility.
 
-### 2.3 Competitive Landscape (High‑Level)
+### 2.3 Competitive Landscape (High-Level)
 
 - **Generic B2C marketplaces:** focus on breadth and price, not trust or managed fulfilment.
 - **Traditional procurement houses:** rely on relationships and manual processes; limited tech, limited transparency.
@@ -172,6 +172,15 @@ For buyers without reliable internet or those who prefer trusted intermediaries:
 - Agents collect cash where necessary, issue SMS receipts, and deposit into project wallets.
 - Agent performance (volume, error rate, reconciliation discipline) is tracked and incentivised.
 
+### 4.4 Vendor Management & Quote Process
+
+For vendors to participate in the procurement process:
+- Vendors receive notifications of relevant requests based on their categories and regions.
+- Vendors can create detailed quotes through the dedicated vendor portal.
+- Vendors manage their quotes lifecycle (Draft → Sent → Approved/Rejected).
+- Vendors can track their quote performance and conversion rates.
+- Vendors update fulfillment status when orders are approved and paid.
+
 ---
 
 ## 5. Stakeholders & Governance
@@ -195,7 +204,7 @@ For buyers without reliable internet or those who prefer trusted intermediaries:
 ### 5.3 Governance Principles
 
 - **Trust‑First:** design decisions must improve or preserve trust, even at the cost of short‑term volume.
-- **Documentation‑First:** “If it’s not logged, it did not happen.” All critical actions must be auditable.
+- **Documentation‑First:** "If it’s not logged, it did not happen." All critical actions must be auditable.
 - **Risk‑Aware Growth:** expand geography and categories only when processes and controls are proven.
 
 ---
@@ -207,6 +216,7 @@ For buyers without reliable internet or those who prefer trusted intermediaries:
 - High‑trust categories: construction, AV/sound, solar/power, select SME equipment.
 - Managed procurement with Amana as Merchant of Record.
 - PWA request intake, quote approval, status tracking.
+- Dedicated Vendor Portal for quote management and performance tracking.
 - Admin Command Center for sourcing, quotes, orders, disputes.
 - Vendor registry with documentation and performance metrics.
 - Escrow and payment collection via local gateways.

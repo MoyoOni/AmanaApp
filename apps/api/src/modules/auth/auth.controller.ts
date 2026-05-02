@@ -1,6 +1,7 @@
-import { Controller, Post, Get, Body, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Get, Body, UseGuards, HttpCode, HttpStatus, Req } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { Request } from 'express';
 
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -32,8 +33,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Login with email + password (+ optional MFA code)' })
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  login(@Body() dto: LoginDto, @Req() req: Request) {
+    return this.authService.login(dto, req.ip, req.headers['user-agent']);
   }
 
   @Public()
@@ -41,8 +42,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Complete MFA login with TOTP code and pending token' })
-  completeMfaLogin(@Body() dto: VerifyMfaLoginDto) {
-    return this.authService.completeMfaLogin(dto.mfaToken, dto.code);
+  completeMfaLogin(@Body() dto: VerifyMfaLoginDto, @Req() req: Request) {
+    return this.authService.completeMfaLogin(dto.mfaToken, dto.code, req.ip, req.headers['user-agent']);
   }
 
   @Public()
@@ -57,8 +58,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Invalidate refresh token' })
-  logout(@Body() dto: RefreshTokenDto) {
-    return this.authService.logout(dto.refreshToken);
+  logout(@Body() dto: RefreshTokenDto, @Req() req: Request) {
+    return this.authService.logout(dto.refreshToken, req.ip, req.headers['user-agent']);
   }
 
   @Public()

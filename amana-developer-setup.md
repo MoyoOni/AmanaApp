@@ -27,9 +27,12 @@
 ## 2. Repository Setup
 
 ```bash
-# Clone the repo
-git clone git@github.com:amana-ng/amana-app.git
-cd amana-app
+# If cloning an existing remote repository:
+git clone git@github.com:<YOUR_GITHUB_ORG>/<YOUR_REPO_NAME>.git
+cd <YOUR_REPO_NAME>
+
+# OR, if initializing this project from scratch locally:
+git init
 
 # Install all workspace dependencies
 pnpm install
@@ -237,6 +240,16 @@ GitHub Actions runs on every push and PR:
 7. **Manual Gate** – required before deploy to Production
 
 > PRs require: all CI checks green + at least one peer approval.
+
+### Configuring the Production Approval Gate (GitHub UI)
+To ensure the `deploy-production` job halts for manual review (Launch Readiness E11):
+1. Go to your GitHub Repository **Settings** > **Environments**.
+2. Click **New environment** and name it exactly `production`.
+3. Under **Environment protection rules**, check **Required reviewers**.
+4. Add the Engineering Lead, DevOps Lead, or Founders as the designated reviewer(s).
+5. Click **Save protection rules**.
+
+*The CI pipeline will now automatically pause after a successful staging deployment and wait for a human to click "Review deployments" before altering the live production infrastructure.*
 
 ---
 

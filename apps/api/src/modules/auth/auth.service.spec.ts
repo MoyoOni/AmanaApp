@@ -51,6 +51,9 @@ const prismaMock = {
     delete: jest.fn(),
     deleteMany: jest.fn(),
   },
+  auditLog: {
+    create: jest.fn(),
+  },
 };
 
 const redisMock = {
@@ -177,6 +180,7 @@ describe('AuthService', () => {
         userId: 'user-1',
         expiresAt: new Date(Date.now() + 100_000),
       });
+      prismaMock.user.findUnique.mockResolvedValue(mockUser);
       prismaMock.refreshToken.create.mockResolvedValue({});
 
       const result = await service.refresh('old-token');
@@ -201,6 +205,8 @@ describe('AuthService', () => {
 
   describe('logout', () => {
     it('deletes refresh token', async () => {
+      jwtMock.verify.mockReturnValue({ sub: 'user-1', email: 'ada@example.ng', role: UserRole.BUYER });
+      prismaMock.user.findUnique.mockResolvedValue(mockUser);
       prismaMock.refreshToken.deleteMany.mockResolvedValue({ count: 1 });
 
       await service.logout('some-token');

@@ -7,7 +7,344 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ─── Enums ───────────────────────────────────────────────────────────────────
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  phone         String         @unique
+  name          String
+  passwordHash  String
+  role          UserRole
+  mfaEnabled    Boolean        @default(false)
+  mfaSecret     String?
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  agentProfile  Agent?
+  auditLogs     AuditLog[]
+  disputes      Dispute[]      @relation("DisputeRaisedBy")
+  notifications Notification[]
+  orders        Order[]
+  refreshTokens RefreshToken[]
+  requests      Request[]
+  investments   Investment[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model Vendor {
+  id              String                @id @default(uuid())
+  legalName       String
+  cacNumber       String?               @unique
+  tin             String?
+  contactName     String
+  contactEmail    String
+  contactPhone    String
+  categories      ProcurementCategory[]
+  regions         String[]
+  bankName        String?
+  bankAccountNo   String?
+  bankAccountName String?
+  status          VendorStatus          @default(APPLIED)
+  tier            VendorTier            @default(BRONZE)
+  onTimeRate      Float                 @default(0)
+  defectRate      Float                 @default(0)
+  disputeRate     Float                 @default(0)
+  totalOrders     Int                   @default(0)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  quotes          Quote[]
+  rfqs            RFQ[]
+  shipments       Shipment[]
+  documents       VendorDocument[]
+
+  @@map("vendors")
+}
+
+model VendorDocument {
+  id         String   @id @default(uuid())
+  vendorId   String
+  fileUrl    String
+  fileType   String
+  label      String
+  uploadedAt DateTime @default(now())
+  vendor     Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@map("vendor_documents")
+}
+
+model Request {
+  id              String              @id @default(uuid())
+  buyerId         String
+  category        ProcurementCategory
+  subCategory     String?
+  description     String
+  deliveryAddress String
+  deliveryCity    String
+  deliveryLga     String
+  deliveryLat     Float?
+  deliveryLng     Float?
+  budgetMin       Int?
+  budgetMax       Int?
+  urgency         RequestUrgency      @default(FLEXIBLE)
+  status          RequestStatus       @default(DRAFT)
+  internalNotes   String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  attachments     Attachment[]
+  orders          Order[]
+  quotes          Quote[]
+  buyer           User                @relation(fields: [buyerId], references: [id])
+  rfqs            RFQ[]
+
+  @@map("requests")
+}
+
+model Attachment {
+  id          String    @id @default(uuid())
+  requestId   String?
+  orderId     String?
+  shipmentId  String?
+  disputeId   String?
+  fileUrl     String
+  fileType    String
+  fileName    String
+  sizeBytes   Int
+  description String?
+  uploadedBy  String
+  createdAt   DateTime  @default(now())
+  dispute     Dispute?  @relation(fields: [disputeId], references: [id])
+  order       Order?    @relation(fields: [orderId], references: [id])
+  request     Request?  @relation(fields: [requestId], references: [id])
+  shipment    Shipment? @relation(fields: [shipmentId], references: [id])
+
+  @@map("attachments")
+}
+
+model RFQ {
+  id          String    @id @default(uuid())
+  requestId   String
+  vendorId    String
+  sentAt      DateTime  @default(now())
+  deadline    DateTime
+  respondedAt DateTime?
+  notes       String?
+  request     Request   @relation(fields: [requestId], references: [id])
+  vendor      Vendor    @relation(fields: [vendorId], references: [id])
+
+  @@unique([requestId, vendorId])
+  @@map("rfqs")
+}
+
+model Quote {
+  id                  String          @id @default(uuid())
+  requestId           String
+  vendorId            String?
+  totalAmount         Int
+  currency            String          @default("NGN")
+  validUntil          DateTime
+  deliveryWindowStart DateTime?
+  deliveryWindowEnd   DateTime?
+  paymentTerms        String?
+  status              QuoteStatus     @default(DRAFT)
+  isRecommended       Boolean         @default(false)
+  adminNotes          String?
+  buyerNotes          String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  order               Order?
+  lineItems           QuoteLineItem[]
+  request             Request         @relation(fields: [requestId], references: [id])
+  vendor              Vendor?         @relation(fields: [vendorId], references: [id])
+
+  @@map("quotes")
+}
+
+model QuoteLineItem {
+  id          String  @id @default(uuid())
+  quoteId     String
+  description String
+  quantity    Float
+  unit        String
+  unitPrice   Int
+  totalPrice  Int
+  notes       String?
+  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@map("quote_line_items")
+}
+
+model Order {
+  id          String       @id @default(uuid())
+  requestId   String
+  quoteId     String       @unique
+  buyerId     String
+  status      OrderStatus  @default(CONFIRMED)
+  totalAmount Int
+  currency    String       @default("NGN")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  attachments Attachment[]
+  disputes    Dispute[]
+  messages    Message[]
+  events      OrderEvent[]
+  buyer       User         @relation(fields: [buyerId], references: [id])
+  quote       Quote        @relation(fields: [quoteId], references: [id])
+  request     Request      @relation(fields: [requestId], references: [id])
+  payments    Payment[]
+  shipments   Shipment[]
+
+  @@map("orders")
+}
+
+model OrderEvent {
+  id        String   @id @default(uuid())
+  orderId   String
+  actorId   String
+  event     String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_events")
+}
+
+model Shipment {
+  id              String         @id @default(uuid())
+  orderId         String
+  vendorId        String
+  pickupAddress   String?
+  deliveryAddress String
+  carrierName     String?
+  carrierPhone    String?
+  trackingRef     String?
+  eta             DateTime?
+  status          ShipmentStatus @default(PENDING_PICKUP)
+  verifiedAt      DateTime?
+  verifiedBy      String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  attachments     Attachment[]
+  order           Order          @relation(fields: [orderId], references: [id])
+  vendor          Vendor         @relation(fields: [vendorId], references: [id])
+
+  @@map("shipments")
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  orderId           String
+  externalReference String?       @unique
+  amount            Int
+  currency          String        @default("NGN")
+  status            PaymentStatus @default(PENDING)
+  gateway           String
+  gatewayMetadata   Json?
+  type              String        @default("ESCROW")
+  idempotencyKey    String        @unique @default(uuid())
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  order             Order         @relation(fields: [orderId], references: [id])
+
+  @@map("payments")
+}
+
+model Dispute {
+  id           String          @id @default(uuid())
+  orderId      String
+  raisedById   String
+  type         DisputeType
+  severity     DisputeSeverity @default(MINOR)
+  status       DisputeStatus   @default(OPEN)
+  description  String
+  resolution   String?
+  resolvedAt   DateTime?
+  resolvedById String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  attachments  Attachment[]
+  order        Order           @relation(fields: [orderId], references: [id])
+  raisedBy     User            @relation("DisputeRaisedBy", fields: [raisedById], references: [id])
+
+  @@map("disputes")
+}
+
+model Notification {
+  id        String              @id @default(uuid())
+  userId    String
+  channel   NotificationChannel
+  event     String
+  payload   Json
+  status    NotificationStatus  @default(PENDING)
+  sentAt    DateTime?
+  createdAt DateTime            @default(now())
+  user      User                @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+model Message {
+  id        String    @id @default(uuid())
+  orderId   String
+  senderId  String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  order     Order     @relation(fields: [orderId], references: [id])
+
+  @@map("messages")
+}
+
+model Agent {
+  id                  String   @id @default(uuid())
+  userId              String   @unique
+  dailyCashLimitNgn   Int      @default(500000)
+  reconciliationScore Float    @default(1.0)
+  createdAt           DateTime @default(now())
+  user                User     @relation(fields: [userId], references: [id])
+
+  @@map("agents")
+}
+
+model Bundle {
+  id          String              @id @default(uuid())
+  name        String
+  category    ProcurementCategory
+  tier        String
+  description String
+  components  Json
+  priceMinNgn Int?
+  priceMaxNgn Int?
+  isActive    Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@map("bundles")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  resource   String
+  resourceId String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id])
+
+  @@map("audit_logs")
+}
 
 enum UserRole {
   BUYER
@@ -15,6 +352,7 @@ enum UserRole {
   AGENT
   ADMIN
   FINANCE
+  INVESTOR
 }
 
 enum RequestStatus {
@@ -134,358 +472,44 @@ enum NotificationStatus {
   FAILED
 }
 
-// ─── Models ──────────────────────────────────────────────────────────────────
-
-model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  phone        String   @unique
-  name         String
-  passwordHash String
-  role         UserRole
-  mfaEnabled   Boolean  @default(false)
-  mfaSecret    String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  requests      Request[]
-  orders        Order[]
-  disputes      Dispute[]       @relation("DisputeRaisedBy")
-  notifications Notification[]
-  agentProfile  Agent?
-  refreshTokens RefreshToken[]
-  auditLogs     AuditLog[]
-
-  @@map("users")
+model FundingPool {
+  id                  String        @id @default(uuid())
+  name                String
+  description         String
+  totalAmount         Int
+  fundedAmount        Int           @default(0)
+  minInvestment       Int
+  maxInvestment       Int
+  expectedReturnRate  Float
+  durationMonths      Int
+  status              PoolStatus
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  investments         Investment[]
 }
 
-model RefreshToken {
-  id        String   @id @default(uuid())
-  userId    String
-  token     String   @unique
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("refresh_tokens")
+enum PoolStatus {
+  ACTIVE
+  INACTIVE
+  COMPLETED
 }
 
-model Vendor {
-  id             String       @id @default(uuid())
-  legalName      String
-  cacNumber      String?      @unique
-  tin            String?
-  contactName    String
-  contactEmail   String
-  contactPhone   String
-  categories     ProcurementCategory[]
-  regions        String[]
-  bankName       String?
-  bankAccountNo  String?
-  bankAccountName String?
-  status         VendorStatus @default(APPLIED)
-  tier           VendorTier   @default(BRONZE)
-  onTimeRate     Float        @default(0)
-  defectRate     Float        @default(0)
-  disputeRate    Float        @default(0)
-  totalOrders    Int          @default(0)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  documents  VendorDocument[]
-  quotes     Quote[]
-  shipments  Shipment[]
-  rfqs       RFQ[]
-
-  @@map("vendors")
+model Investment {
+  id            String      @id @default(uuid())
+  userId        String
+  poolId        String
+  amount        Int
+  status        InvestmentStatus
+  payoutAmount  Int?
+  payoutDate    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  user          User        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pool          FundingPool @relation(fields: [poolId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 }
 
-model VendorDocument {
-  id          String   @id @default(uuid())
-  vendorId    String
-  fileUrl     String
-  fileType    String
-  label       String
-  uploadedAt  DateTime @default(now())
-  vendor      Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-
-  @@map("vendor_documents")
-}
-
-model Request {
-  id               String              @id @default(uuid())
-  buyerId          String
-  category         ProcurementCategory
-  subCategory      String?
-  description      String
-  deliveryAddress  String
-  deliveryCity     String
-  deliveryLga      String
-  deliveryLat      Float?
-  deliveryLng      Float?
-  budgetMin        Int?
-  budgetMax        Int?
-  urgency          RequestUrgency      @default(FLEXIBLE)
-  status           RequestStatus       @default(DRAFT)
-  internalNotes    String?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
-
-  buyer       User         @relation(fields: [buyerId], references: [id])
-  attachments Attachment[]
-  quotes      Quote[]
-  orders      Order[]
-  rfqs        RFQ[]
-
-  @@map("requests")
-}
-
-model Attachment {
-  id          String   @id @default(uuid())
-  requestId   String?
-  orderId     String?
-  shipmentId  String?
-  disputeId   String?
-  fileUrl     String
-  fileType    String
-  fileName    String
-  sizeBytes   Int
-  description String?
-  uploadedBy  String
-  createdAt   DateTime @default(now())
-
-  request  Request?  @relation(fields: [requestId], references: [id])
-  order    Order?    @relation(fields: [orderId], references: [id])
-  shipment Shipment? @relation(fields: [shipmentId], references: [id])
-  dispute  Dispute?  @relation(fields: [disputeId], references: [id])
-
-  @@map("attachments")
-}
-
-model RFQ {
-  id          String   @id @default(uuid())
-  requestId   String
-  vendorId    String
-  sentAt      DateTime @default(now())
-  deadline    DateTime
-  respondedAt DateTime?
-  notes       String?
-
-  request Request @relation(fields: [requestId], references: [id])
-  vendor  Vendor  @relation(fields: [vendorId], references: [id])
-
-  @@unique([requestId, vendorId])
-  @@map("rfqs")
-}
-
-model Quote {
-  id               String      @id @default(uuid())
-  requestId        String
-  vendorId         String?
-  totalAmount      Int
-  currency         String      @default("NGN")
-  validUntil       DateTime
-  deliveryWindowStart DateTime?
-  deliveryWindowEnd   DateTime?
-  paymentTerms     String?
-  status           QuoteStatus @default(DRAFT)
-  isRecommended    Boolean     @default(false)
-  adminNotes       String?
-  buyerNotes       String?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-
-  request   Request        @relation(fields: [requestId], references: [id])
-  vendor    Vendor?        @relation(fields: [vendorId], references: [id])
-  lineItems QuoteLineItem[]
-  order     Order?
-
-  @@map("quotes")
-}
-
-model QuoteLineItem {
-  id          String  @id @default(uuid())
-  quoteId     String
-  description String
-  quantity    Float
-  unit        String
-  unitPrice   Int
-  totalPrice  Int
-  notes       String?
-
-  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-
-  @@map("quote_line_items")
-}
-
-model Order {
-  id          String      @id @default(uuid())
-  requestId   String
-  quoteId     String      @unique
-  buyerId     String
-  status      OrderStatus @default(CONFIRMED)
-  totalAmount Int
-  currency    String      @default("NGN")
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-
-  request    Request      @relation(fields: [requestId], references: [id])
-  quote      Quote        @relation(fields: [quoteId], references: [id])
-  buyer      User         @relation(fields: [buyerId], references: [id])
-  shipments  Shipment[]
-  payments   Payment[]
-  disputes   Dispute[]
-  events     OrderEvent[]
-  attachments Attachment[]
-  messages   Message[]
-
-  @@map("orders")
-}
-
-model OrderEvent {
-  id        String   @id @default(uuid())
-  orderId   String
-  actorId   String
-  event     String
-  metadata  Json?
-  createdAt DateTime @default(now())
-
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  @@map("order_events")
-}
-
-model Shipment {
-  id              String         @id @default(uuid())
-  orderId         String
-  vendorId        String
-  pickupAddress   String?
-  deliveryAddress String
-  carrierName     String?
-  carrierPhone    String?
-  trackingRef     String?
-  eta             DateTime?
-  status          ShipmentStatus @default(PENDING_PICKUP)
-  verifiedAt      DateTime?
-  verifiedBy      String?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-
-  order       Order        @relation(fields: [orderId], references: [id])
-  vendor      Vendor       @relation(fields: [vendorId], references: [id])
-  attachments Attachment[]
-
-  @@map("shipments")
-}
-
-model Payment {
-  id                String        @id @default(uuid())
-  orderId           String
-  externalReference String?       @unique
-  amount            Int
-  currency          String        @default("NGN")
-  status            PaymentStatus @default(PENDING)
-  gateway           String
-  gatewayMetadata   Json?
-  type              String        @default("ESCROW")
-  idempotencyKey    String        @unique @default(uuid())
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-
-  order Order @relation(fields: [orderId], references: [id])
-
-  @@map("payments")
-}
-
-model Dispute {
-  id           String          @id @default(uuid())
-  orderId      String
-  raisedById   String
-  type         DisputeType
-  severity     DisputeSeverity @default(MINOR)
-  status       DisputeStatus   @default(OPEN)
-  description  String
-  resolution   String?
-  resolvedAt   DateTime?
-  resolvedById String?
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-
-  order       Order        @relation(fields: [orderId], references: [id])
-  raisedBy    User         @relation("DisputeRaisedBy", fields: [raisedById], references: [id])
-  attachments Attachment[]
-
-  @@map("disputes")
-}
-
-model Notification {
-  id        String              @id @default(uuid())
-  userId    String
-  channel   NotificationChannel
-  event     String
-  payload   Json
-  status    NotificationStatus  @default(PENDING)
-  sentAt    DateTime?
-  createdAt DateTime            @default(now())
-
-  user User @relation(fields: [userId], references: [id])
-
-  @@map("notifications")
-}
-
-model Message {
-  id        String   @id @default(uuid())
-  orderId   String
-  senderId  String
-  body      String
-  readAt    DateTime?
-  createdAt DateTime @default(now())
-
-  order Order @relation(fields: [orderId], references: [id])
-
-  @@map("messages")
-}
-
-model Agent {
-  id                   String   @id @default(uuid())
-  userId               String   @unique
-  dailyCashLimitNgn    Int      @default(500000)
-  reconciliationScore  Float    @default(1.0)
-  createdAt            DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id])
-
-  @@map("agents")
-}
-
-model Bundle {
-  id           String              @id @default(uuid())
-  name         String
-  category     ProcurementCategory
-  tier         String
-  description  String
-  components   Json
-  priceMinNgn  Int?
-  priceMaxNgn  Int?
-  isActive     Boolean             @default(true)
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
-
-  @@map("bundles")
-}
-
-model AuditLog {
-  id        String   @id @default(uuid())
-  actorId   String?
-  action    String
-  resource  String
-  resourceId String?
-  metadata  Json?
-  ipAddress String?
-  createdAt DateTime @default(now())
-
-  actor User? @relation(fields: [actorId], references: [id])
-
-  @@map("audit_logs")
+enum InvestmentStatus {
+  ACTIVE
+  COMPLETED
+  WITHDRAWN
 }

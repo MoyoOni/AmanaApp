@@ -1,0 +1,411 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Card } from '@/components/ui/card';
+import { AdminLayout } from '../layout';
+import { Button } from '@amana/ui';
+import { bundlesApi } from '@/lib/bundles-api';
+import { Bundle, ProcurementCategory } from '@amana/core';
+
+export default function AdminBundlesPage() {
+  const [bundles, setBundles] = useState<Bundle[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingBundle, setEditingBundle] = useState<Bundle | null>(null);
+  
+  const [formData, setFormData] = useState({
+    name: '',
+    category: ProcurementCategory.CONSTRUCTION,
+    tier: '',
+    description: '',
+    components: [{ id: '', name: '', description: '', quantity: 1, unit: 'unit', minUnitPrice: 0, maxUnitPrice: 0, category: '' }],
+    priceMinNgn: 0,
+    priceMaxNgn: 0,
+  });
+
+  useEffect(() => {
+    const fetchBundles = async () => {
+      try {
+        const data = await bundlesApi.getBundles();
+        setBundles(data);
+      } catch (error) {
+        console.error('Error fetching bundles:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBundles();
+  }, []);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleComponentChange = (index: number, field: string, value: string | number) => {
+    const updatedComponents = [...formData.components];
+    updatedComponents[index] = { ...updatedComponents[index], [field]: value };
+    setFormData(prev => ({ ...prev, components: updatedComponents }));
+  };
+
+  const addComponent = () => {
+    setFormData(prev => ({
+      ...prev,
+      components: [...prev.components, { id: '', name: '', description: '', quantity: 1, unit: 'unit', minUnitPrice: 0, maxUnitPrice: 0, category: '' }]
+    }));
+  };
+
+  const removeComponent = (index: number) => {
+    const updatedComponents = [...formData.components];
+    updatedComponents.splice(index, 1);
+    setFormData(prev => ({ ...prev, components: updatedComponents }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    try {
+      if (editingBundle) {
+        // Update existing bundle
+        const updatedBundle = await bundlesApi.updateBundle(editingBundle.id, formData);
+        setBundles(bundles.map(b => b.id === editingBundle.id ? updatedBundle : b));
+      } else {
+        // Create new bundle
+        const newBundle = await bundlesApi.createBundle(formData);
+        setBundles([...bundles, newBundle]);
+      }
+      
+      // Reset form
+      setFormData({
+        name: '',
+        category: ProcurementCategory.CONSTRUCTION,
+        tier: '',
+        description: '',
+        components: [{ id: '', name: '', description: '', quantity: 1, unit: 'unit', minUnitPrice: 0, maxUnitPrice: 0, category: '' }],
+        priceMinNgn: 0,
+        priceMaxNgn: 0,
+      });
+      setShowCreateForm(false);
+      setEditingBundle(null);
+    } catch (error) {
+      console.error('Error saving bundle:', error);
+    }
+  };
+
+  const handleEdit = (bundle: Bundle) => {
+    setEditingBundle(bundle);
+    setFormData({
+      name: bundle.name,
+      category: bundle.category,
+      tier: bundle.tier,
+      description: bundle.description,
+      components: bundle.components,
+      priceMinNgn: bundle.priceMinNgn || 0,
+      priceMaxNgn: bundle.priceMaxNgn || 0,
+    });
+    setShowCreateForm(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await bundlesApi.deleteBundle(id);
+      setBundles(bundles.filter(b => b.id !== id));
+    } catch (error) {
+      console.error('Error deleting bundle:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center justify-center h-64">
+          <p>Loading bundles...</p>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  return (
+    <AdminLayout>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold">Manage Bundles</h1>
+        <p className="text-gray-600">Create and manage pre-configured procurement bundles</p>
+      </div>
+
+      <div className="flex justify-between mb-6">
+        <Button 
+          variant="primary" 
+          onClick={() => {
+            setShowCreateForm(!showCreateForm);
+            setEditingBundle(null);
+            setFormData({
+              name: '',
+              category: ProcurementCategory.CONSTRUCTION,
+              tier: '',
+              description: '',
+              components: [{ id: '', name: '', description: '', quantity: 1, unit: 'unit', minUnitPrice: 0, maxUnitPrice: 0, category: '' }],
+              priceMinNgn: 0,
+              priceMaxNgn: 0,
+            });
+          }}
+        >
+          {showCreateForm ? 'Cancel' : 'Create New Bundle'}
+        </Button>
+      </div>
+
+      {showCreateForm && (
+        <Card className="p-6 mb-6">
+          <h2 className="text-xl font-semibold mb-4">
+            {editingBundle ? 'Edit Bundle' : 'Create New Bundle'}
+          </h2>
+          
+          <form onSubmit={handleSubmit}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                <select
+                  name="category"
+                  value={formData.category}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  required
+                >
+                  {Object.values(ProcurementCategory).map(category => (
+                    <option key={category} value={category}>
+                      {category.replace(/_/g, ' ')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Tier</label>
+                <input
+                  type="text"
+                  name="tier"
+                  value={formData.tier}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Price Range (NGN)</label>
+                <div className="flex space-x-2">
+                  <input
+                    type="number"
+                    name="priceMinNgn"
+                    value={formData.priceMinNgn}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    placeholder="Min"
+                  />
+                  <input
+                    type="number"
+                    name="priceMaxNgn"
+                    value={formData.priceMaxNgn}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    placeholder="Max"
+                  />
+                </div>
+              </div>
+            </div>
+            
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+              <textarea
+                name="description"
+                value={formData.description}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                rows={3}
+                required
+              />
+            </div>
+            
+            <div className="mb-4">
+              <div className="flex justify-between items-center mb-2">
+                <label className="block text-sm font-medium text-gray-700">Components</label>
+                <Button type="button" variant="secondary" size="sm" onClick={addComponent}>
+                  Add Component
+                </Button>
+              </div>
+              
+              {formData.components.map((comp, index) => (
+                <div key={index} className="grid grid-cols-12 gap-2 mb-2 items-end">
+                  <div className="col-span-3">
+                    <input
+                      type="text"
+                      value={comp.name}
+                      onChange={(e) => handleComponentChange(index, 'name', e.target.value)}
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                      placeholder="Name"
+                    />
+                  </div>
+                  <div className="col-span-3">
+                    <input
+                      type="text"
+                      value={comp.description}
+                      onChange={(e) => handleComponentChange(index, 'description', e.target.value)}
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                      placeholder="Description"
+                    />
+                  </div>
+                  <div className="col-span-1">
+                    <input
+                      type="number"
+                      value={comp.quantity}
+                      onChange={(e) => handleComponentChange(index, 'quantity', parseFloat(e.target.value))}
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                      placeholder="Qty"
+                    />
+                  </div>
+                  <div className="col-span-1">
+                    <input
+                      type="text"
+                      value={comp.unit}
+                      onChange={(e) => handleComponentChange(index, 'unit', e.target.value)}
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                      placeholder="Unit"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <input
+                      type="number"
+                      value={comp.minUnitPrice}
+                      onChange={(e) => handleComponentChange(index, 'minUnitPrice', parseFloat(e.target.value))}
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                      placeholder="Min Price"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <input
+                      type="number"
+                      value={comp.maxUnitPrice}
+                      onChange={(e) => handleComponentChange(index, 'maxUnitPrice', parseFloat(e.target.value))}
+                      className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                      placeholder="Max Price"
+                    />
+                  </div>
+                  <div className="col-span-1">
+                    <Button 
+                      type="button" 
+                      variant="destructive" 
+                      size="sm"
+                      onClick={() => removeComponent(index)}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div className="flex space-x-3">
+              <Button type="submit" variant="primary">
+                {editingBundle ? 'Update Bundle' : 'Create Bundle'}
+              </Button>
+              {editingBundle && (
+                <Button 
+                  type="button" 
+                  variant="secondary"
+                  onClick={() => {
+                    setEditingBundle(null);
+                    setShowCreateForm(false);
+                  }}
+                >
+                  Cancel Edit
+                </Button>
+              )}
+            </div>
+          </form>
+        </Card>
+      )}
+
+      <Card className="p-6">
+        <h2 className="text-xl font-semibold mb-4">Existing Bundles</h2>
+        
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tier</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Components</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price Range</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {bundles.map((bundle) => (
+                <tr key={bundle.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">{bundle.name}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-500">{bundle.category.replace(/_/g, ' ')}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{bundle.tier}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {bundle.components.length} components
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    ₦{bundle.priceMinNgn?.toLocaleString() || '0'} - ₦{bundle.priceMaxNgn?.toLocaleString() || '∞'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                      ${bundle.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                      {bundle.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <div className="flex space-x-2">
+                      <Button 
+                        variant="secondary" 
+                        size="sm"
+                        onClick={() => handleEdit(bundle)}
+                      >
+                        Edit
+                      </Button>
+                      <Button 
+                        variant="destructive" 
+                        size="sm"
+                        onClick={() => handleDelete(bundle.id)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {bundles.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-6 py-4 text-center text-sm text-gray-500">
+                    No bundles found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </AdminLayout>
+  );
+}

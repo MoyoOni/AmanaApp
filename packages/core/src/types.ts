@@ -106,3 +106,50 @@ export interface DisputeSummary {
   raisedBy: string;
   createdAt: string;
 }
+
+// Bundle types
+export interface BundleComponent {
+  id: string;
+  name: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  minUnitPrice: number;
+  maxUnitPrice: number;
+  category: string;
+}
+
+export interface Bundle {
+  id: string;
+  name: string;
+  category: ProcurementCategory;
+  tier: string;
+  description: string;
+  components: BundleComponent[];
+  priceMinNgn?: number;
+  priceMaxNgn?: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateBundleDto {
+  name: string;
+  category: ProcurementCategory;
+  tier: string;
+  description: string;
+  components: BundleComponent[];
+  priceMinNgn?: number;
+  priceMaxNgn?: number;
+}
+
+export interface UpdateBundleDto {
+  name?: string;
+  category?: ProcurementCategory;
+  tier?: string;
+  description?: string;
+  components?: BundleComponent[];
+  priceMinNgn?: number;
+  priceMaxNgn?: number;
+  isActive?: boolean;
+}

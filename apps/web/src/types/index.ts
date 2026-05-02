@@ -1,0 +1,69 @@
+import type { RequestStatus, QuoteStatus, ProcurementCategory, RequestUrgency } from '@amana/core';
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: string;
+  mfaEnabled: boolean;
+  createdAt: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+}
+
+export interface MfaChallenge {
+  requiresMfa: true;
+  mfaToken: string;
+}
+
+export interface QuoteLineItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  totalPrice: number;
+  notes?: string;
+}
+
+export interface Quote {
+  id: string;
+  requestId: string;
+  totalAmount: number;
+  currency: string;
+  validUntil: string;
+  deliveryWindowStart?: string;
+  deliveryWindowEnd?: string;
+  paymentTerms?: string;
+  status: QuoteStatus;
+  isRecommended: boolean;
+  buyerNotes?: string;
+  lineItems: QuoteLineItem[];
+  createdAt: string;
+}
+
+export interface RequestDetail {
+  id: string;
+  buyerId: string;
+  category: ProcurementCategory;
+  subCategory?: string;
+  description: string;
+  deliveryCity: string;
+  deliveryLga: string;
+  deliveryAddress: string;
+  urgency: RequestUrgency;
+  status: RequestStatus;
+  budgetMin?: number;
+  budgetMax?: number;
+  createdAt: string;
+  updatedAt: string;
+  quotes?: Quote[];
+  _count?: { quotes: number };
+}
+
+export type { RequestStatus, QuoteStatus, ProcurementCategory, RequestUrgency };

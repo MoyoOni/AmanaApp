@@ -1,0 +1,47 @@
+import { api } from './api';
+import type { AuthTokens, MfaChallenge, UserProfile, RequestDetail } from '@/types';
+import type { ProcurementCategory, RequestUrgency } from '@amana/core';
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
+export const authApi = {
+  signup: (data: { name: string; email: string; phone: string; password: string }) =>
+    api.post<{ user: UserProfile } & AuthTokens>('/auth/signup', data).then((r) => r.data),
+
+  login: (data: { email: string; password: string; mfaCode?: string }) =>
+    api.post<(AuthTokens & { user: UserProfile }) | MfaChallenge>('/auth/login', data).then((r) => r.data),
+
+  completeMfa: (data: { mfaToken: string; code: string }) =>
+    api.post<AuthTokens & { user: UserProfile }>('/auth/mfa/complete', data).then((r) => r.data),
+
+  refresh: (refreshToken: string) =>
+    api.post<AuthTokens>('/auth/refresh', { refreshToken }).then((r) => r.data),
+
+  logout: (refreshToken: string) =>
+    api.post('/auth/logout', { refreshToken }),
+
+  me: () => api.get<UserProfile>('/users/me').then((r) => r.data),
+};
+
+// ─── Requests ────────────────────────────────────────────────────────────────
+
+export interface CreateRequestPayload {
+  category: ProcurementCategory;
+  subCategory?: string;
+  description: string;
+  deliveryCity: string;
+  deliveryLga: string;
+  deliveryAddress: string;
+  urgency?: RequestUrgency;
+  budgetMin?: number;
+  budgetMax?: number;
+}
+
+export const requestsApi = {
+  create: (data: CreateRequestPayload) =>
+    api.post<RequestDetail>('/requests', data).then((r) => r.data),
+
+  list: () => api.get<RequestDetail[]>('/requests').then((r) => r.data),
+
+  get: (id: string) => api.get<RequestDetail>(`/requests/${id}`).then((r) => r.data),
+};

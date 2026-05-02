@@ -1,0 +1,90 @@
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { UserRole } from '@amana/core';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthUser } from '../auth/strategies/jwt.strategy';
+import { AdminService } from './admin.service';
+
+@Controller('admin')
+@Roles(UserRole.ADMIN, UserRole.FINANCE)
+export class AdminController {
+  constructor(private readonly adminService: AdminService) {}
+
+  @Get('dashboard/stats')
+  getDashboardStats() {
+    return this.adminService.getDashboardStats();
+  }
+
+  @Get('dashboard/recent-requests')
+  getRecentRequests(@Query('limit') limit?: string) {
+    const limitNum = limit ? parseInt(limit, 10) : 5;
+    return this.adminService.getRecentRequests(limitNum);
+  }
+
+  @Get('requests')
+  getAllRequests(
+    @Query('status') status?: string,
+    @Query('category') category?: string,
+  ) {
+    return this.adminService.getAllRequests({ status, category });
+  }
+
+  @Patch('requests/:id/status')
+  updateRequestStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    return this.adminService.updateRequestStatus(id, status);
+  }
+
+  @Get('quotes')
+  getAllQuotes(
+    @Query('status') status?: string,
+    @Query('vendor') vendor?: string,
+  ) {
+    return this.adminService.getAllQuotes({ status, vendor });
+  }
+
+  @Patch('quotes/:id/status')
+  updateQuoteStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    return this.adminService.updateQuoteStatus(id, status);
+  }
+
+  @Get('vendors')
+  getAllVendors(
+    @Query('status') status?: string,
+    @Query('tier') tier?: string,
+    @Query('category') category?: string,
+  ) {
+    return this.adminService.getAllVendors({ status, tier, category });
+  }
+
+  @Patch('vendors/:id/status')
+  updateVendorStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    return this.adminService.updateVendorStatus(id, status);
+  }
+
+  @Get('orders')
+  getAllOrders(@Query('status') status?: string) {
+    return this.adminService.getAllOrders({ status });
+  }
+
+  @Patch('orders/:id/status')
+  updateOrderStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    return this.adminService.updateOrderStatus(id, status);
+  }
+
+  @Get('reports/overview')
+  getReportsOverview() {
+    return this.adminService.getReportsOverview();
+  }
+}

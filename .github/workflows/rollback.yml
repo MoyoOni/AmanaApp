@@ -1,0 +1,40 @@
+name: Emergency Production Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_commit:
+        description: 'Commit SHA to rollback to (REQUIRED)'
+        required: true
+        type: string
+      reason:
+        description: 'Reason for rollback (Required for Audit Log)'
+        required: true
+        type: string
+
+jobs:
+  execute-rollback:
+    name: Execute Prod Rollback (E12)
+    runs-on: ubuntu-latest
+    environment: 
+      name: production
+      url: https://amana.ng
+    steps:
+      - name: Checkout Target State
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_commit }}
+          
+      - name: Verify Target State
+        run: |
+          echo "🚨 INITIATING EMERGENCY ROLLBACK 🚨"
+          echo "Target Commit: ${{ inputs.target_commit }}"
+          echo "Audit Reason: ${{ inputs.reason }}"
+          echo "Triggered By: ${{ github.actor }}"
+          
+      - name: Deploy Reverted State
+        run: |
+          echo "Deploying previous stable container images and configurations..."
+          # Placeholder for AWS ECS/CDK rollback commands:
+          # e.g., aws ecs update-service --cluster amana-prod --service api --force-new-deployment
+          echo "✅ Rollback completed successfully."

@@ -50,22 +50,47 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
     const user = await this.prisma.user.create({
       data: { name: dto.name, email: dto.email, phone: dto.phone, passwordHash, role: UserRole.BUYER },
+      select: { id: true, name: true, email: true, phone: true, role: true, mfaEnabled: true, createdAt: true },
     });
 
     this.logger.log(`New buyer registered: ${user.id}`);
-    return this.issueTokenPair(user.id, user.email, user.role);
+    return this.issueTokenPair(user);
   }
 
   // ─── Login ────────────────────────────────────────────────────────────────
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, ipAddress?: string, userAgent?: string) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (!user || !user.isActive) throw new UnauthorizedException('Invalid credentials');
 
     const passwordMatch = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordMatch) throw new UnauthorizedException('Invalid credentials');
 
-    // MFA required for ADMIN and FINANCE
+    // E30: MFA enforcement for Admin and Finance roles
+    const requiresMfaForRole = user.role === UserRole.ADMIN || user.role === UserRole.FINANCE;
+    const hasMfaEnabled = user.mfaEnabled && user.mfaSecret;
+    
+    if (requiresMfaForRole && !hasMfaEnabled) {
+      throw new UnauthorizedException(`MFA is required for ${user.role} role. Please enable MFA.`);
+    }
+
+    // E31: Audit log for login attempt
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'LOGIN_ATTEMPT',
+        resource: 'USER',
+        resourceId: user.id,
+        metadata: {
+          success: true,
+          userAgent: userAgent || 'Unknown',
+          ipAddress: ipAddress || 'Unknown',
+          role: user.role,
+        },
+      },
+    });
+
+    // Existing MFA logic
     if (user.mfaEnabled) {
       if (!dto.mfaCode) {
         // Issue a short-lived pre-MFA token so the client can complete MFA separately
@@ -76,16 +101,47 @@ export class AuthService {
 
       if (!user.mfaSecret) throw new UnauthorizedException('MFA not configured');
       const valid = otpVerify({ token: dto.mfaCode, secret: user.mfaSecret });
-      if (!valid) throw new UnauthorizedException('Invalid MFA code');
+      if (!valid) {
+        // E31: Audit log for failed MFA attempt
+        await this.prisma.auditLog.create({
+          data: {
+            actorId: user.id,
+            action: 'MFA_FAILED',
+            resource: 'USER',
+            resourceId: user.id,
+            metadata: {
+              userAgent: userAgent || 'Unknown',
+              ipAddress: ipAddress || 'Unknown',
+              role: user.role,
+            },
+          },
+        });
+        throw new UnauthorizedException('Invalid MFA code');
+      }
+
+      // E31: Audit log for successful MFA verification
+      await this.prisma.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: 'MFA_VERIFIED',
+          resource: 'USER',
+          resourceId: user.id,
+          metadata: {
+            userAgent: userAgent || 'Unknown',
+            ipAddress: ipAddress || 'Unknown',
+            role: user.role,
+          },
+        },
+      });
     }
 
     this.logger.log(`User logged in: ${user.id} (${user.role})`);
-    return this.issueTokenPair(user.id, user.email, user.role);
+    return this.issueTokenPair(user);
   }
 
   // ─── MFA: complete pending login ──────────────────────────────────────────
 
-  async completeMfaLogin(mfaToken: string, code: string) {
+  async completeMfaLogin(mfaToken: string, code: string, ipAddress?: string, userAgent?: string) {
     const userId = await this.redis.get(`mfa:pending:${mfaToken}`);
     if (!userId) throw new UnauthorizedException('MFA token expired or invalid');
 
@@ -93,10 +149,42 @@ export class AuthService {
     if (!user || !user.mfaSecret) throw new UnauthorizedException();
 
     const valid = otpVerify({ token: code, secret: user.mfaSecret });
-    if (!valid) throw new UnauthorizedException('Invalid MFA code');
+    if (!valid) {
+      // E31: Audit log for failed MFA verification during login completion
+      await this.prisma.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: 'MFA_LOGIN_COMPLETION_FAILED',
+          resource: 'USER',
+          resourceId: user.id,
+          metadata: {
+            userAgent: userAgent || 'Unknown',
+            ipAddress: ipAddress || 'Unknown',
+            role: user.role,
+          },
+        },
+      });
+      
+      throw new UnauthorizedException('Invalid MFA code');
+    }
+
+    // E31: Audit log for successful MFA verification during login completion
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'MFA_LOGIN_COMPLETION_SUCCESS',
+        resource: 'USER',
+        resourceId: user.id,
+        metadata: {
+          userAgent: userAgent || 'Unknown',
+          ipAddress: ipAddress || 'Unknown',
+          role: user.role,
+        },
+      },
+    });
 
     await this.redis.del(`mfa:pending:${mfaToken}`);
-    return this.issueTokenPair(user.id, user.email, user.role);
+    return this.issueTokenPair(user);
   }
 
   // ─── MFA: setup ───────────────────────────────────────────────────────────
@@ -164,12 +252,41 @@ export class AuthService {
 
     // Rotate: delete old, issue new
     await this.prisma.refreshToken.delete({ where: { token } });
-    return this.issueTokenPair(payload.sub, payload.email, payload.role);
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { id: true, name: true, email: true, phone: true, role: true, mfaEnabled: true, createdAt: true },
+    });
+    if (!user) throw new UnauthorizedException('User not found');
+    return this.issueTokenPair(user);
   }
 
   // ─── Logout ───────────────────────────────────────────────────────────────
 
-  async logout(refreshToken: string) {
+  async logout(refreshToken: string, ipAddress?: string, userAgent?: string) {
+    // Get the user ID from the refresh token
+    let payload: JwtPayload;
+    try {
+      payload = this.jwt.verify<JwtPayload>(refreshToken, {
+        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    // E31: Audit log for logout
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: payload.sub,
+        action: 'LOGOUT',
+        resource: 'USER',
+        resourceId: payload.sub,
+        metadata: {
+          userAgent: userAgent || 'Unknown',
+          ipAddress: ipAddress || 'Unknown',
+        },
+      },
+    });
+
     await this.prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
     return { message: 'Logged out' };
   }
@@ -218,8 +335,16 @@ export class AuthService {
 
   // ─── Internal ─────────────────────────────────────────────────────────────
 
-  private async issueTokenPair(userId: string, email: string, role: UserRole) {
-    const payload: JwtPayload = { sub: userId, email, role };
+  private async issueTokenPair(user: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    role: UserRole;
+    mfaEnabled: boolean;
+    createdAt: Date;
+  }) {
+    const payload: JwtPayload = { sub: user.id, email: user.email, role: user.role };
 
     const accessToken = this.jwt.sign(payload, {
       secret: this.config.getOrThrow<string>('JWT_SECRET'),
@@ -236,12 +361,12 @@ export class AuthService {
     expiresAt.setDate(expiresAt.getDate() + 7);
 
     await this.prisma.refreshToken.create({
-      data: { userId, token: refreshToken, expiresAt },
+      data: { userId: user.id, token: refreshToken, expiresAt },
     });
 
     // Prune old refresh tokens for this user (keep last 5 devices)
     const tokens = await this.prisma.refreshToken.findMany({
-      where: { userId },
+      where: { userId: user.id },
       orderBy: { createdAt: 'desc' },
       skip: 5,
     });
@@ -251,7 +376,20 @@ export class AuthService {
       });
     }
 
-    return { accessToken, refreshToken, tokenType: 'Bearer' };
+    return {
+      accessToken,
+      refreshToken,
+      tokenType: 'Bearer',
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        mfaEnabled: user.mfaEnabled,
+        createdAt: user.createdAt,
+      },
+    };
   }
 
   async getUserById(id: string) {

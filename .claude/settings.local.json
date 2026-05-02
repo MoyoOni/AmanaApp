@@ -13,7 +13,18 @@
       "Bash(docker compose *)",
       "Bash(docker pull *)",
       "Bash(docker run *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(git reset *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git config *)",
+      "Bash(node -e \"const otplib = require\\('/Users/a40/Documents/AmanaApp/node_modules/.pnpm/otplib@13.4.0/node_modules/otplib/dist/index.js'\\); console.log\\(Object.keys\\(otplib\\)\\)\")",
+      "Bash(awk '{print $9, $5}')",
+      "Bash(pnpm --filter api typecheck)",
+      "Bash(npx pnpm *)",
+      "Read(//opt/homebrew/bin/**)",
+      "Read(//usr/local/bin/**)",
+      "Bash(export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\")",
+      "Bash(export PATH=\"/Users/a40/.nvm/versions/node/v20.20.2/bin:$PATH\")"
     ]
   }
 }

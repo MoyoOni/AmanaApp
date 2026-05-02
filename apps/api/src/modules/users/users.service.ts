@@ -36,19 +36,76 @@ export class UsersService {
   async updateRole(actorId: string, targetId: string, role: UserRole, actor: AuthUser) {
     if (actor.role !== UserRole.ADMIN) throw new ForbiddenException();
     if (actorId === targetId) throw new ForbiddenException('Cannot change your own role');
-    return this.prisma.user.update({
+    
+    // Get the user whose role will be changed before the update
+    const targetUser = await this.prisma.user.findUnique({
+      where: { id: targetId },
+    });
+    
+    if (!targetUser) {
+      throw new NotFoundException('Target user not found');
+    }
+    
+    const updatedUser = await this.prisma.user.update({
       where: { id: targetId },
       data: { role },
       select: { id: true, email: true, role: true },
     });
+    
+    // E31: Audit log for role change
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: actorId,
+        action: 'ROLE_CHANGED',
+        resource: 'USER',
+        resourceId: targetId,
+        metadata: {
+          previousRole: targetUser.role,
+          newRole: role,
+          changedBy: actorId,
+          userAgent: 'TODO: Get from request',
+          ipAddress: 'TODO: Get from request',
+        },
+      },
+    });
+    
+    return updatedUser;
   }
 
   async deactivate(targetId: string, actor: AuthUser) {
     if (actor.role !== UserRole.ADMIN) throw new ForbiddenException();
-    return this.prisma.user.update({
+    
+    const user = await this.prisma.user.findUnique({
+      where: { id: targetId },
+    });
+    
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    
+    const deactivatedUser = await this.prisma.user.update({
       where: { id: targetId },
       data: { isActive: false },
       select: { id: true, email: true, isActive: true },
     });
+    
+    // E31: Audit log for deactivation
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: actor.id,
+        action: 'USER_DEACTIVATED',
+        resource: 'USER',
+        resourceId: targetId,
+        metadata: {
+          previousActiveStatus: user.isActive,
+          newActiveStatus: false,
+          deactivatedBy: actor.id,
+          userAgent: 'TODO: Get from request',
+          ipAddress: 'TODO: Get from request',
+        },
+      },
+    });
+    
+    return deactivatedUser;
   }
 }
