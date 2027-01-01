@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { OrdersService } from './orders.service';
 import { PrismaService } from '../../db/prisma.service';
-import { OrderStatus } from '@prisma/client';
+import { Order, OrderStatus, Quote } from '@prisma/client';
 
 describe('OrdersService', () => {
   let ordersService: OrdersService;
@@ -63,8 +63,8 @@ describe('OrdersService', () => {
         buyer: { id: 'buyer-id' },
       };
 
-      jest.spyOn(prismaService.quote, 'findUnique').mockResolvedValue(mockQuote as any);
-      jest.spyOn(prismaService.order, 'create').mockResolvedValue(mockOrder as any);
+      jest.spyOn(prismaService.quote, 'findUnique').mockResolvedValue(mockQuote as unknown as Quote);
+      jest.spyOn(prismaService.order, 'create').mockResolvedValue(mockOrder as unknown as Order);
 
       const result = await ordersService.createFromQuote('quote-id', 'buyer-id');
 
@@ -101,7 +101,7 @@ describe('OrdersService', () => {
 
   describe('getValidStatusTransitions', () => {
     it('should return valid status transitions', () => {
-      const transitions = (ordersService as any).getValidStatusTransitions('CONFIRMED');
+      const transitions = ordersService['getValidStatusTransitions']('CONFIRMED');
       expect(transitions).toContain('PENDING_PAYMENT');
       expect(transitions).toContain('CANCELLED');
     });

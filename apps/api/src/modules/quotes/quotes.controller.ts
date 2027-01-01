@@ -3,7 +3,6 @@ import {
   Get, 
   Post, 
   Put, 
-  Delete, 
   Body, 
   Param, 
   Query, 
@@ -15,7 +14,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { QuotesService } from './quotes.service';
-import { UserRole } from '@prisma/client';
+import { QuoteStatus, UserRole } from '@prisma/client';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
 
 interface CreateQuoteDto {
@@ -110,14 +109,14 @@ export class QuotesController {
   @Get()
   async findAll(
     @CurrentUser() user: AuthUser,
-    @Query('status') status?: string
+    @Query('status') status?: QuoteStatus
   ) {
     // Verify vendor role
     if (user.role !== UserRole.VENDOR) {
       throw new BadRequestException('Only vendors can view their quotes');
     }
 
-    return this.quotesService.findByVendor(user.id, status as any);
+    return this.quotesService.findByVendor(user.id, status);
   }
 
   @Get(':id')
@@ -145,7 +144,12 @@ export class QuotesController {
     }
 
     // Validate dates if provided
-    const updateData: any = { ...dto };
+    const updateData: Parameters<QuotesService['update']>[2] = {
+      totalAmount: dto.totalAmount,
+      paymentTerms: dto.paymentTerms,
+      lineItems: dto.lineItems,
+      buyerNotes: dto.buyerNotes,
+    };
     
     if (dto.validUntil) {
       const validUntil = new Date(dto.validUntil);

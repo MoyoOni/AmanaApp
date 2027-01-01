@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AgentsService } from './agents.service';
 import { PrismaService } from '../../db/prisma.service';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { ProcurementCategory, RequestUrgency, Agent, Request as PrismaRequest } from '@prisma/client';
 
 describe('AgentsService', () => {
@@ -83,12 +83,12 @@ describe('AgentsService', () => {
         deliveryCity: 'Lagos',
         deliveryLga: 'Ikeja',
         deliveryAddress: '123 Site Rd',
-        urgency: RequestUrgency.STANDARD,
+        urgency: RequestUrgency.FLEXIBLE,
         localId: 'local-xyz'
       }];
 
       const result = await service.syncOfflineRequests('user-1', offlineRequests);
-      expect(result[0].status).toBe('SKIPPED');
+      expect(result[0]?.status).toBe('SKIPPED');
     });
   });
 

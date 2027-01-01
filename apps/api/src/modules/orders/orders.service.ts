@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
-import { OrderStatus } from '@prisma/client';
+import { OrderStatus, Prisma } from '@prisma/client';
 
 @Injectable()
 export class OrdersService {
@@ -56,7 +56,7 @@ export class OrdersService {
     startDate?: Date;
     endDate?: Date;
   }) {
-    const whereClause: any = {};
+    const whereClause: Prisma.OrderWhereInput = {};
 
     if (filters?.buyerId) {
       whereClause.buyerId = filters.buyerId;
@@ -71,9 +71,10 @@ export class OrdersService {
     }
 
     if (filters?.startDate || filters?.endDate) {
-      whereClause.createdAt = {};
-      if (filters.startDate) whereClause.createdAt.gte = filters.startDate;
-      if (filters.endDate) whereClause.createdAt.lte = filters.endDate;
+      whereClause.createdAt = {
+        ...(filters.startDate && { gte: filters.startDate }),
+        ...(filters.endDate && { lte: filters.endDate }),
+      };
     }
 
     return this.prisma.order.findMany({

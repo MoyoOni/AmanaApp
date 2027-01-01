@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
-import { ProcurementCategory, OrderStatus } from '@prisma/client';
+import { ProcurementCategory } from '@prisma/client';
 
 @Injectable()
 export class FinanceService {

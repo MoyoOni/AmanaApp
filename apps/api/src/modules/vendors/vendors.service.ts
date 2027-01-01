@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
-import { Prisma, VendorStatus, ProcurementCategory, QuoteStatus, OrderStatus } from '@prisma/client';
+import { Prisma, VendorStatus, ProcurementCategory, OrderStatus } from '@prisma/client';
 
 @Injectable()
 export class VendorsService {

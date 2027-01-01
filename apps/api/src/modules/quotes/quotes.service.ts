@@ -159,7 +159,7 @@ export class QuotesService {
     // Update the quote
     const updatedQuote = await this.prisma.$transaction(async (tx) => {
       // First update the quote
-      const quote = await tx.quote.update({
+      await tx.quote.update({
         where: { id },
         data: updateData,
       });

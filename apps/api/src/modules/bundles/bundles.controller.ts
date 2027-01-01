@@ -7,14 +7,11 @@ import {
   Param,
   Delete,
   Query,
-  UseGuards,
 } from '@nestjs/common';
 import { BundlesService } from './bundles.service';
-import { CreateBundleDto, UpdateBundleDto, Bundle } from '@amana/core';
+import { CreateBundleDto, UpdateBundleDto } from '@amana/core';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '@amana/core';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { AuthUser } from '../auth/strategies/jwt.strategy';
 
 @Controller('bundles')
 export class BundlesController {
@@ -22,7 +19,7 @@ export class BundlesController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  create(@Body() createBundleDto: CreateBundleDto, @CurrentUser() user: AuthUser) {
+  create(@Body() createBundleDto: CreateBundleDto) {
     return this.bundlesService.create(createBundleDto);
   }
 

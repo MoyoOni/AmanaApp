@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { VendorsService } from './vendors.service';
 import { PrismaService } from '../../db/prisma.service';
-import { VendorStatus, Vendor, VendorDocument, ProcurementCategory } from '@prisma/client';
+import { Vendor, VendorDocument, ProcurementCategory } from '@prisma/client';
 
 describe('VendorsService', () => {
   let vendorsService: VendorsService;

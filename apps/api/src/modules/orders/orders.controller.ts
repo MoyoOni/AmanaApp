@@ -28,8 +28,9 @@ export class OrdersController {
   ) {
     try {
       return await this.ordersService.createFromQuote(quoteId, user.id);
-    } catch (error: any) {
-      throw new BadRequestException(error.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException(message);
     }
   }
 
@@ -66,10 +67,10 @@ export class OrdersController {
     return {
       data: orders,
       pagination: {
-        page: parseInt(page as any),
-        limit: parseInt(limit as any),
+        page: parseInt(String(page), 10),
+        limit: parseInt(String(limit), 10),
         total: orders.length,
-        totalPages: Math.ceil(orders.length / parseInt(limit as any)),
+        totalPages: Math.ceil(orders.length / parseInt(String(limit), 10)),
       },
     };
   }
@@ -83,13 +84,14 @@ export class OrdersController {
     try {
       const order = await this.ordersService.findOne(id, user.id, user.role);
       return order;
-    } catch (error: any) {
-      if (error.message.includes('not found')) {
-        throw new NotFoundException(error.message);
-      } else if (error.message.includes('Access denied')) {
-        throw new ForbiddenException(error.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (message.includes('not found')) {
+        throw new NotFoundException(message);
+      } else if (message.includes('Access denied')) {
+        throw new ForbiddenException(message);
       } else {
-        throw new BadRequestException(error.message);
+        throw new BadRequestException(message);
       }
     }
   }
@@ -107,13 +109,14 @@ export class OrdersController {
 
     try {
       return await this.ordersService.updateStatus(id, newStatus, user.id);
-    } catch (error: any) {
-      if (error.message.includes('not found')) {
-        throw new NotFoundException(error.message);
-      } else if (error.message.includes('Invalid status transition')) {
-        throw new BadRequestException(error.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (message.includes('not found')) {
+        throw new NotFoundException(message);
+      } else if (message.includes('Invalid status transition')) {
+        throw new BadRequestException(message);
       } else {
-        throw new BadRequestException(error.message);
+        throw new BadRequestException(message);
       }
     }
   }
@@ -135,11 +138,12 @@ export class OrdersController {
         ...progressData,
         completedAt: progressData.completedAt || new Date(),
       });
-    } catch (error: any) {
-      if (error.message.includes('not found')) {
-        throw new NotFoundException(error.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (message.includes('not found')) {
+        throw new NotFoundException(message);
       } else {
-        throw new BadRequestException(error.message);
+        throw new BadRequestException(message);
       }
     }
   }
@@ -161,13 +165,14 @@ export class OrdersController {
         order,
         trackingHistory: events,
       };
-    } catch (error: any) {
-      if (error.message.includes('not found')) {
-        throw new NotFoundException(error.message);
-      } else if (error.message.includes('Access denied')) {
-        throw new ForbiddenException(error.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (message.includes('not found')) {
+        throw new NotFoundException(message);
+      } else if (message.includes('Access denied')) {
+        throw new ForbiddenException(message);
       } else {
-        throw new BadRequestException(error.message);
+        throw new BadRequestException(message);
       }
     }
   }

@@ -3,14 +3,12 @@ import { IntegrationsService } from './integrations.service';
 import { PrismaService } from '../../db/prisma.service';
 import { HttpService } from '@nestjs/axios';
 import * as crypto from 'crypto';
-import { BadRequestException } from '@nestjs/common';
 import { of } from 'rxjs';
 import { Payment, AuditLog } from '@prisma/client';
 
 describe('IntegrationsService', () => {
   let service: IntegrationsService;
   let prisma: PrismaService;
-  let httpService: HttpService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -38,7 +36,6 @@ describe('IntegrationsService', () => {
 
     service = module.get<IntegrationsService>(IntegrationsService);
     prisma = module.get<PrismaService>(PrismaService);
-    httpService = module.get<HttpService>(HttpService);
   });
 
   it('should be defined', () => {

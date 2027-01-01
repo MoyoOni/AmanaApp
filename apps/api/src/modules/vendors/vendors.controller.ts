@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { ProcurementCategory } from '@prisma/client';
 import { IsString, IsOptional, IsArray, ArrayNotEmpty, IsIn } from 'class-validator';
@@ -7,9 +7,7 @@ import { Transform } from 'class-transformer';
 import { VendorsService } from './vendors.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { UserRole, VendorStatus } from '@prisma/client';
-import type { AuthUser } from '../auth/strategies/jwt.strategy';
 
 // Define DTOs directly in this file since they don't exist elsewhere
 export class RegisterVendorDto {
@@ -90,7 +88,7 @@ export class UpdateVendorProfileDto {
   @IsOptional()
   @Transform(({ value }) => (Array.isArray(value) ? value : [value]).map((v: string) => v.trim()))
   @IsIn(Object.values(ProcurementCategory), { each: true })
-  categories?: string[];
+  categories?: ProcurementCategory[];
 
   @IsArray()
   @IsString({ each: true })
@@ -124,7 +122,7 @@ export class VendorsController {
 
   @Post('register')
   @ApiOperation({ summary: 'Register as a vendor' })
-  async register(@Body() registerDto: RegisterVendorDto, @CurrentUser() user: AuthUser) {
+  async register(@Body() registerDto: RegisterVendorDto) {
     // Convert string categories to enum values
     const categories = registerDto.categories.map((cat: string) => cat as ProcurementCategory);
     
@@ -174,7 +172,6 @@ export class VendorsController {
   async updateProfile(
     @Param('id') id: string,
     @Body() updateDto: UpdateVendorProfileDto,
-    @CurrentUser() user: AuthUser,
   ) {
     // Convert string categories to enum values if provided
     if (updateDto.categories && updateDto.categories.length > 0) {

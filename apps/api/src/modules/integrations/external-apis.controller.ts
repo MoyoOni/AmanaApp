@@ -3,9 +3,7 @@ import {
   Get,
   Post,
   Body,
-  Query,
   Headers,
-  Req,
   Res,
   HttpCode,
   BadRequestException,
@@ -13,7 +11,7 @@ import {
   Param,
   UseGuards,
 } from '@nestjs/common';
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { IntegrationsService } from './integrations.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -54,7 +52,7 @@ export class ExternalApisController {
   async getSupportedIntegrations() {
     try {
       return await this.integrationsService.getSupportedIntegrations();
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException('Failed to retrieve supported integrations');
     }
   }

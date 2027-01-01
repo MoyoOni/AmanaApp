@@ -82,7 +82,7 @@ describe('UnityFundService', () => {
     });
 
     it('should throw BadRequestException if pool is not ACTIVE', async () => {
-      jest.spyOn(prisma.fundingPool, 'findUnique').mockResolvedValue({ status: 'CLOSED' } as FundingPool);
+      jest.spyOn(prisma.fundingPool, 'findUnique').mockResolvedValue({ status: 'COMPLETED' } as FundingPool);
       await expect(service.invest('user-1', { poolId: 'pool-1', amount: 5000 })).rejects.toThrow(BadRequestException);
     });
 

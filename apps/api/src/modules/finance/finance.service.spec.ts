@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceService } from './finance.service';
 import { PrismaService } from '../../db/prisma.service';
 import { ProcurementCategory, OrderStatus, Order, Request as PrismaRequest, Vendor } from '@prisma/client';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 describe('FinanceService', () => {
   let service: FinanceService;
