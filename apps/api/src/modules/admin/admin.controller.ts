@@ -66,8 +66,9 @@ export class AdminController {
   updateVendorStatus(
     @Param('id') id: string,
     @Body('status') status: string,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.adminService.updateVendorStatus(id, status);
+    return this.adminService.updateVendorStatus(id, status, user.id);
   }
 
   // Admin only: the linked user can change the bank details used for payouts

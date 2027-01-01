@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { OrderStatus } from '@prisma/client';
+import { OrderStatus, UserRole, VendorStatus } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
 
@@ -9,6 +9,14 @@ describe('AdminService', () => {
   const tx = {
     order: { findUniqueOrThrow: jest.fn(), update: jest.fn() },
     orderEvent: { create: jest.fn() },
+    vendor: { update: jest.fn() },
+    user: { updateMany: jest.fn() },
+    auditLog: { create: jest.fn() },
+  };
+  const prisma = {
+    $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    vendor: { findUnique: jest.fn() },
+    user: { findUnique: jest.fn() },
   };
   let service: AdminService;
 
@@ -19,7 +27,7 @@ describe('AdminService', () => {
         AdminService,
         {
           provide: PrismaService,
-          useValue: { $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx) },
+          useValue: prisma,
         },
       ],
     }).compile();
@@ -50,6 +58,60 @@ describe('AdminService', () => {
 
       await expect(service.updateOrderStatus('ord-1', 'NOPE', 'admin-1')).rejects.toThrow('invalid status');
       expect(tx.orderEvent.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('vendor role', () => {
+    const grant = { where: { id: 'user-1', role: UserRole.BUYER }, data: { role: UserRole.VENDOR } };
+
+    it('should turn the linked buyer into a vendor on approval and audit it', async () => {
+      tx.vendor.update.mockResolvedValue({ id: 'v-1', userId: 'user-1', status: VendorStatus.APPROVED });
+      tx.user.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.updateVendorStatus('v-1', 'APPROVED', 'admin-1');
+
+      expect(tx.user.updateMany).toHaveBeenCalledWith(grant);
+      expect(tx.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ actorId: 'admin-1', action: 'GRANT_VENDOR_ROLE', resourceId: 'user-1' }),
+      });
+    });
+
+    it('should not audit when the user is not a buyer', async () => {
+      tx.vendor.update.mockResolvedValue({ id: 'v-1', userId: 'user-1', status: VendorStatus.APPROVED });
+      tx.user.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.updateVendorStatus('v-1', 'APPROVED', 'admin-1');
+
+      expect(tx.auditLog.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the vendor is not approved', { userId: 'user-1', status: VendorStatus.SUSPENDED }],
+      ['no user is linked', { userId: null, status: VendorStatus.APPROVED }],
+    ])('should not grant the role when %s', async (_label, vendor) => {
+      tx.vendor.update.mockResolvedValue({ id: 'v-1', ...vendor });
+
+      await service.updateVendorStatus('v-1', vendor.status, 'admin-1');
+
+      expect(tx.user.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('should grant the role when a buyer is linked to an approved vendor', async () => {
+      prisma.vendor.findUnique.mockResolvedValue({ id: 'v-1', userId: null });
+      prisma.user.findUnique.mockResolvedValue({ id: 'user-1', role: UserRole.BUYER, vendorProfile: null });
+      tx.vendor.update.mockResolvedValue({ id: 'v-1', userId: 'user-1', status: VendorStatus.APPROVED });
+      tx.user.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.linkVendorUser('v-1', 'user-1', 'admin-1');
+
+      expect(tx.user.updateMany).toHaveBeenCalledWith(grant);
+    });
+
+    it('should refuse to link staff to a vendor', async () => {
+      prisma.vendor.findUnique.mockResolvedValue({ id: 'v-1', userId: null });
+      prisma.user.findUnique.mockResolvedValue({ id: 'user-1', role: UserRole.FINANCE, vendorProfile: null });
+
+      await expect(service.linkVendorUser('v-1', 'user-1', 'admin-1')).rejects.toThrow('must be a buyer or vendor');
     });
   });
 });

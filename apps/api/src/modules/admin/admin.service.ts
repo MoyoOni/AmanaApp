@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
 import {
-  RequestStatus, QuoteStatus, VendorStatus, VendorTier,
-  OrderStatus, ProcurementCategory, UserRole,
+  Prisma, RequestStatus, QuoteStatus, VendorStatus, VendorTier,
+  OrderStatus, ProcurementCategory, UserRole, Vendor,
 } from '@prisma/client';
 
 @Injectable()
@@ -79,10 +79,39 @@ export class AdminService {
     });
   }
 
-  async updateVendorStatus(vendorId: string, status: string) {
-    return this.prisma.vendor.update({
-      where: { id: vendorId },
-      data: { status: status as VendorStatus },
+  async updateVendorStatus(vendorId: string, status: string, updatedBy: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const vendor = await tx.vendor.update({
+        where: { id: vendorId },
+        data: { status: status as VendorStatus },
+      });
+      await this.grantVendorRole(tx, vendor, updatedBy);
+      return vendor;
+    });
+  }
+
+  private async grantVendorRole(
+    tx: Pick<Prisma.TransactionClient, 'auditLog'> & { user: Pick<Prisma.TransactionClient['user'], 'updateMany'> },
+    vendor: Vendor,
+    updatedBy: string,
+  ) {
+    if (vendor.status !== VendorStatus.APPROVED || !vendor.userId) return;
+
+    // Only buyers are converted, so approval can never replace an agent or staff role
+    const { count } = await tx.user.updateMany({
+      where: { id: vendor.userId, role: UserRole.BUYER },
+      data: { role: UserRole.VENDOR },
+    });
+    if (count === 0) return;
+
+    await tx.auditLog.create({
+      data: {
+        actorId: updatedBy,
+        action: 'GRANT_VENDOR_ROLE',
+        resource: 'USER',
+        resourceId: vendor.userId,
+        metadata: { vendorId: vendor.id },
+      },
     });
   }
 
@@ -94,7 +123,9 @@ export class AdminService {
       this.prisma.user.findUnique({ where: { id: userId }, include: { vendorProfile: true } }),
     ]);
     if (!vendor) throw new NotFoundException('Vendor not found');
-    if (user?.role !== UserRole.VENDOR) throw new BadRequestException('The user must have the VENDOR role');
+    if (user?.role !== UserRole.VENDOR && user?.role !== UserRole.BUYER) {
+      throw new BadRequestException('The user must be a buyer or vendor');
+    }
     if (user.vendorProfile && user.vendorProfile.id !== vendorId) {
       throw new ConflictException('This user is already linked to another vendor');
     }
@@ -110,6 +141,7 @@ export class AdminService {
           metadata: { previousUserId: vendor.userId, newUserId: userId },
         },
       });
+      await this.grantVendorRole(tx, updatedVendor, updatedBy);
       return updatedVendor;
     });
   }
