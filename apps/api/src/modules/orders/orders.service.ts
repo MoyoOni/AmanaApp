@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
 import { OrderStatus, Prisma } from '@prisma/client';
 
@@ -42,7 +42,7 @@ export class OrdersService {
             lineItems: true,
           },
         },
-        buyer: true,
+        buyer: { select: { id: true, name: true, email: true } },
       },
     });
 
@@ -51,7 +51,7 @@ export class OrdersService {
 
   async findAll(filters?: {
     buyerId?: string;
-    vendorId?: string;
+    vendorUserId?: string;
     status?: OrderStatus;
     startDate?: Date;
     endDate?: Date;
@@ -62,8 +62,8 @@ export class OrdersService {
       whereClause.buyerId = filters.buyerId;
     }
 
-    if (filters?.vendorId) {
-      whereClause.quote = { vendorId: filters.vendorId };
+    if (filters?.vendorUserId) {
+      whereClause.quote = { vendor: { userId: filters.vendorUserId } };
     }
 
     if (filters?.status) {
@@ -86,7 +86,7 @@ export class OrdersService {
             vendor: true,
           },
         },
-        buyer: true,
+        buyer: { select: { id: true, name: true, email: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -103,7 +103,7 @@ export class OrdersService {
             lineItems: true,
           },
         },
-        buyer: true,
+        buyer: { select: { id: true, name: true, email: true } },
         shipments: true,
         payments: true,
         disputes: true,
@@ -121,18 +121,17 @@ export class OrdersService {
         throw new Error('Access denied: Not authorized to view this order');
       }
       
-      if (userRole === 'VENDOR') {
-        const quote = await this.prisma.quote.findUnique({
-          where: { id: order.quoteId },
-        });
-        
-        if (!quote || quote.vendorId !== userId) {
-          throw new Error('Access denied: Not authorized to view this order');
-        }
+      if (userRole === 'VENDOR' && order.quote.vendor?.userId !== userId) {
+        throw new Error('Access denied: Not authorized to view this order');
       }
     }
 
     return order;
+  }
+
+  async assertVendorOwnsOrder(id: string, userId: string) {
+    const owned = await this.prisma.order.count({ where: { id, quote: { vendor: { userId } } } });
+    if (owned === 0) throw new ForbiddenException('You can only update your own orders');
   }
 
   async updateStatus(id: string, newStatus: OrderStatus, updatedBy: string) {
@@ -162,7 +161,7 @@ export class OrdersService {
             vendor: true,
           },
         },
-        buyer: true,
+        buyer: { select: { id: true, name: true, email: true } },
       },
     });
 

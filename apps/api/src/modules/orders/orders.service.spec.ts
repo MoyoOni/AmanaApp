@@ -93,7 +93,7 @@ describe('OrdersService', () => {
               lineItems: true,
             },
           },
-          buyer: true,
+          buyer: { select: { id: true, name: true, email: true } },
         },
       });
     });

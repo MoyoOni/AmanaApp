@@ -6,7 +6,7 @@ import { Prisma, QuoteStatus } from '@prisma/client';
 export class QuotesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createForVendor(vendorId: string, data: {
+  async createForVendor(userId: string, data: {
     requestId: string;
     totalAmount: number;
     validUntil: Date;
@@ -22,6 +22,9 @@ export class QuotesService {
     }[];
     buyerNotes?: string;
   }) {
+    const vendor = await this.prisma.vendor.findUnique({ where: { userId }, select: { id: true } });
+    if (!vendor) throw new ForbiddenException('No vendor profile is linked to your account');
+
     // Verify that the request exists and is in the right status
     const request = await this.prisma.request.findUnique({
       where: { id: data.requestId },
@@ -35,7 +38,7 @@ export class QuotesService {
     const quote = await this.prisma.quote.create({
       data: {
         requestId: data.requestId,
-        vendorId,
+        vendorId: vendor.id,
         totalAmount: data.totalAmount,
         validUntil: data.validUntil,
         deliveryWindowStart: data.deliveryWindowStart,
@@ -70,10 +73,10 @@ export class QuotesService {
     return quote;
   }
 
-  async findByVendor(vendorId: string, status?: QuoteStatus) {
+  async findByVendor(userId: string, status?: QuoteStatus) {
     return this.prisma.quote.findMany({
       where: {
-        vendorId,
+        vendor: { userId },
         ...(status && { status }),
       },
       include: {
@@ -94,9 +97,9 @@ export class QuotesService {
     });
   }
 
-  async findByIdAndVendor(id: string, vendorId: string) {
+  async findByIdAndVendor(id: string, userId: string) {
     const quote = await this.prisma.quote.findFirst({
-      where: { id, vendorId },
+      where: { id, vendor: { userId } },
       include: {
         request: {
           include: {
@@ -121,7 +124,7 @@ export class QuotesService {
     return quote;
   }
 
-  async update(id: string, vendorId: string, data: {
+  async update(id: string, userId: string, data: {
     totalAmount?: number;
     validUntil?: Date;
     deliveryWindowStart?: Date;
@@ -139,7 +142,7 @@ export class QuotesService {
   }) {
     // Check if the quote belongs to the vendor
     const existingQuote = await this.prisma.quote.findFirst({
-      where: { id, vendorId },
+      where: { id, vendor: { userId } },
     });
 
     if (!existingQuote) {
@@ -195,10 +198,10 @@ export class QuotesService {
     return updatedQuote;
   }
 
-  async send(id: string, vendorId: string) {
+  async send(id: string, userId: string) {
     // Verify the quote belongs to the vendor
     const quote = await this.prisma.quote.findFirst({
-      where: { id, vendorId },
+      where: { id, vendor: { userId } },
     });
 
     if (!quote) {
@@ -212,10 +215,10 @@ export class QuotesService {
     });
   }
 
-  async cancel(id: string, vendorId: string) {
+  async cancel(id: string, userId: string) {
     // Verify the quote belongs to the vendor
     const quote = await this.prisma.quote.findFirst({
-      where: { id, vendorId },
+      where: { id, vendor: { userId } },
     });
 
     if (!quote) {

@@ -44,10 +44,10 @@ export class DisputesController {
         throw new BadRequestException('Unauthorized to create dispute for this order');
       }
       if (user.role === UserRole.VENDOR) {
-        const quote = await this.disputesService['prisma'].quote.findUnique({
-          where: { id: order.quoteId },
+        const quote = await this.disputesService['prisma'].quote.findFirst({
+          where: { id: order.quoteId, vendor: { userId: user.id } },
         });
-        if (!quote || quote.vendorId !== user.id) {
+        if (!quote) {
           throw new BadRequestException('Unauthorized to create dispute for this order');
         }
       }
@@ -81,17 +81,9 @@ export class DisputesController {
 
     if (user.role !== UserRole.ADMIN && user.role !== UserRole.FINANCE) {
       if (user.role === UserRole.BUYER) {
-        const userOrders = await this.disputesService['prisma'].order.findMany({
-          where: { buyerId: user.id },
-          select: { id: true },
-        });
-        params.orderId = userOrders.map(o => o.id).join(',');
+        params.order = { buyerId: user.id };
       } else if (user.role === UserRole.VENDOR) {
-        const userOrders = await this.disputesService['prisma'].order.findMany({
-          where: { quote: { vendorId: user.id } },
-          select: { id: true },
-        });
-        params.orderId = userOrders.map(o => o.id).join(',');
+        params.order = { quote: { vendor: { userId: user.id } } };
       }
     }
 

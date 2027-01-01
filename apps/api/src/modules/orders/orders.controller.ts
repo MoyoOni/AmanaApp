@@ -46,7 +46,7 @@ export class OrdersController {
   ) {
     const filters: {
       buyerId?: string;
-      vendorId?: string;
+      vendorUserId?: string;
       status?: OrderStatus;
       startDate?: Date;
       endDate?: Date;
@@ -55,7 +55,7 @@ export class OrdersController {
     if (user.role === UserRole.BUYER) {
       filters.buyerId = user.id;
     } else if (user.role === UserRole.VENDOR) {
-      filters.vendorId = user.id;
+      filters.vendorUserId = user.id;
     }
 
     if (status) filters.status = status;
@@ -107,6 +107,14 @@ export class OrdersController {
       throw new BadRequestException('Status is required');
     }
 
+    if (user.role === UserRole.VENDOR) {
+      await this.ordersService.assertVendorOwnsOrder(id, user.id);
+      // Delivery makes an order eligible for payout, so Amana confirms it rather than the vendor
+      if (newStatus !== OrderStatus.IN_FULFILMENT) {
+        throw new ForbiddenException('Vendors can only move an order to IN_FULFILMENT');
+      }
+    }
+
     try {
       return await this.ordersService.updateStatus(id, newStatus, user.id);
     } catch (error: unknown) {
@@ -133,6 +141,8 @@ export class OrdersController {
       completedAt?: Date;
     },
   ) {
+    await this.ordersService.assertVendorOwnsOrder(id, user.id);
+
     try {
       return await this.ordersService.trackFulfillment(id, {
         ...progressData,

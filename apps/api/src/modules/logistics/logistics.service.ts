@@ -6,6 +6,13 @@ import { ShipmentStatus } from '@prisma/client';
 export class LogisticsService {
   constructor(private prisma: PrismaService) {}
 
+  async isOrderOfVendor(orderId: string, vendorId: string, userId: string) {
+    const owned = await this.prisma.order.count({
+      where: { id: orderId, quote: { vendorId, vendor: { userId } } },
+    });
+    return owned > 0;
+  }
+
   async createShipment(data: {
     orderId: string;
     vendorId: string;
@@ -39,21 +46,23 @@ export class LogisticsService {
     status?: ShipmentStatus;
     orderId?: string;
     vendorId?: string;
+    vendorUserId?: string;
     trackingRef?: string;
   }) {
-    const { status, orderId, vendorId, trackingRef } = params || {};
+    const { status, orderId, vendorId, vendorUserId, trackingRef } = params || {};
     
     return this.prisma.shipment.findMany({
       where: {
         status,
         orderId,
         vendorId,
+        vendor: vendorUserId ? { userId: vendorUserId } : undefined,
         trackingRef: trackingRef ? { contains: trackingRef, mode: 'insensitive' } : undefined,
       },
       include: {
         order: {
           include: {
-            buyer: true,
+            buyer: { select: { id: true, name: true, email: true } },
           },
         },
         vendor: true,
@@ -68,7 +77,7 @@ export class LogisticsService {
       include: {
         order: {
           include: {
-            buyer: true,
+            buyer: { select: { id: true, name: true, email: true } },
           },
         },
         vendor: true,

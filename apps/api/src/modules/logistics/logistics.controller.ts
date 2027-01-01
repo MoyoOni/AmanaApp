@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   Query,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { ShipmentStatus, UserRole } from '@prisma/client';
@@ -34,12 +35,13 @@ export class LogisticsController {
     },
     @CurrentUser() user: AuthUser,
   ) {
-    // Check if the user is a vendor and owns this shipment assignment
     if (user.role === UserRole.VENDOR) {
-      // Verify vendor has rights to this shipment
-      // This would involve checking if the vendor is assigned to the order
+      const { orderId, vendorId } = createShipmentDto;
+      if (!(await this.logisticsService.isOrderOfVendor(orderId, vendorId, user.id))) {
+        throw new ForbiddenException('You can only create shipments for your own orders');
+      }
     }
-    
+
     return this.logisticsService.createShipment(createShipmentDto);
   }
 
@@ -57,6 +59,7 @@ export class LogisticsController {
       status?: ShipmentStatus;
       orderId?: string;
       vendorId?: string;
+      vendorUserId?: string;
       trackingRef?: string;
     } = {};
 
@@ -67,7 +70,7 @@ export class LogisticsController {
     
     // If user is a vendor, only allow access to their shipments
     if (user.role === UserRole.VENDOR) {
-      filters.vendorId = user.id;
+      filters.vendorUserId = user.id;
     }
     
     return this.logisticsService.findAllShipments(filters);
@@ -87,7 +90,7 @@ export class LogisticsController {
     
     // Check permissions based on user role
     if (
-      user.role === UserRole.VENDOR && shipment.vendorId !== user.id ||
+      user.role === UserRole.VENDOR && shipment.vendor.userId !== user.id ||
       user.role === UserRole.BUYER && shipment.order.buyerId !== user.id
     ) {
       throw new NotFoundException('Shipment not found');
@@ -115,8 +118,11 @@ export class LogisticsController {
     // Verify permissions
     if (user.role === UserRole.VENDOR) {
       const shipment = await this.logisticsService.findShipmentById(id);
-      if (!shipment || shipment.vendorId !== user.id) {
+      if (!shipment || shipment.vendor.userId !== user.id) {
         throw new NotFoundException('Shipment not found or unauthorized');
+      }
+      if (updateShipmentDto.verifiedAt !== undefined || updateShipmentDto.verifiedBy !== undefined) {
+        throw new ForbiddenException('Delivery must be verified by Amana');
       }
     }
     
@@ -133,7 +139,7 @@ export class LogisticsController {
     // Verify permissions
     if (user.role === UserRole.VENDOR) {
       const shipment = await this.logisticsService.findShipmentById(id);
-      if (!shipment || shipment.vendorId !== user.id) {
+      if (!shipment || shipment.vendor.userId !== user.id) {
         throw new NotFoundException('Shipment not found or unauthorized');
       }
     }
@@ -161,7 +167,7 @@ export class LogisticsController {
     
     // Check permissions based on user role
     if (
-      user.role === UserRole.VENDOR && shipment.vendorId !== user.id ||
+      user.role === UserRole.VENDOR && shipment.vendor.userId !== user.id ||
       user.role === UserRole.BUYER && shipment.order.buyerId !== user.id
     ) {
       throw new NotFoundException('Shipment not found');

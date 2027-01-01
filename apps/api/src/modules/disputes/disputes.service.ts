@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
-import { DisputeStatus, DisputeType, DisputeSeverity } from '@prisma/client';
+import { DisputeStatus, DisputeType, DisputeSeverity, Prisma } from '@prisma/client';
 
 @Injectable()
 export class DisputesService {
@@ -25,9 +25,9 @@ export class DisputesService {
       },
       include: {
         order: {
-          include: { buyer: true },
+          include: { buyer: { select: { id: true, name: true, email: true } } },
         },
-        raisedBy: true,
+        raisedBy: { select: { id: true, name: true, email: true } },
       },
     });
   }
@@ -37,20 +37,21 @@ export class DisputesService {
     type?: DisputeType;
     severity?: DisputeSeverity;
     orderId?: string;
+    order?: Prisma.OrderWhereInput;
     page?: number;
     limit?: number;
   }) {
-    const { status, type, severity, orderId, page = 1, limit = 10 } = params || {};
+    const { status, type, severity, orderId, order, page = 1, limit = 10 } = params || {};
 
     const skip = (page - 1) * limit;
 
     const disputes = await this.prisma.dispute.findMany({
-      where: { status, type, severity, orderId },
+      where: { status, type, severity, orderId, order },
       include: {
         order: {
-          include: { buyer: true },
+          include: { buyer: { select: { id: true, name: true, email: true } } },
         },
-        raisedBy: true,
+        raisedBy: { select: { id: true, name: true, email: true } },
       },
       skip,
       take: limit,
@@ -58,7 +59,7 @@ export class DisputesService {
     });
 
     const total = await this.prisma.dispute.count({
-      where: { status, type, severity, orderId },
+      where: { status, type, severity, orderId, order },
     });
 
     return {
@@ -77,9 +78,9 @@ export class DisputesService {
       where: { id },
       include: {
         order: {
-          include: { buyer: true },
+          include: { buyer: { select: { id: true, name: true, email: true } } },
         },
-        raisedBy: true,
+        raisedBy: { select: { id: true, name: true, email: true } },
         attachments: true,
       },
     });
@@ -122,7 +123,7 @@ export class DisputesService {
       data: updateData,
       include: {
         order: true,
-        raisedBy: true,
+        raisedBy: { select: { id: true, name: true, email: true } },
       },
     });
 
@@ -164,7 +165,7 @@ export class DisputesService {
       },
       include: {
         order: true,
-        raisedBy: true,
+        raisedBy: { select: { id: true, name: true, email: true } },
       },
     });
 
@@ -205,7 +206,7 @@ export class DisputesService {
       },
       include: {
         order: true,
-        raisedBy: true,
+        raisedBy: { select: { id: true, name: true, email: true } },
       },
     });
 
@@ -247,7 +248,7 @@ export class DisputesService {
       },
       include: {
         order: true,
-        raisedBy: true,
+        raisedBy: { select: { id: true, name: true, email: true } },
       },
     });
 
