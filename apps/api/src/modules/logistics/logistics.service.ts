@@ -47,15 +47,17 @@ export class LogisticsService {
     orderId?: string;
     vendorId?: string;
     vendorUserId?: string;
+    buyerId?: string;
     trackingRef?: string;
   }) {
-    const { status, orderId, vendorId, vendorUserId, trackingRef } = params || {};
+    const { status, orderId, vendorId, vendorUserId, buyerId, trackingRef } = params || {};
     
     return this.prisma.shipment.findMany({
       where: {
         status,
         orderId,
         vendorId,
+        order: buyerId ? { buyerId } : undefined,
         vendor: vendorUserId ? { userId: vendorUserId } : undefined,
         trackingRef: trackingRef ? { contains: trackingRef, mode: 'insensitive' } : undefined,
       },

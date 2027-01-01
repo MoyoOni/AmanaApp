@@ -60,6 +60,7 @@ export class LogisticsController {
       orderId?: string;
       vendorId?: string;
       vendorUserId?: string;
+      buyerId?: string;
       trackingRef?: string;
     } = {};
 
@@ -68,9 +69,11 @@ export class LogisticsController {
     if (vendorId) filters.vendorId = vendorId;
     if (trackingRef) filters.trackingRef = trackingRef;
     
-    // If user is a vendor, only allow access to their shipments
+    // Buyers and vendors only have access to their own shipments
     if (user.role === UserRole.VENDOR) {
       filters.vendorUserId = user.id;
+    } else if (user.role === UserRole.BUYER) {
+      filters.buyerId = user.id;
     }
     
     return this.logisticsService.findAllShipments(filters);

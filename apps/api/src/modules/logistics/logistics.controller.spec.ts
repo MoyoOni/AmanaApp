@@ -10,7 +10,7 @@ import { LogisticsService } from './logistics.service';
 describe('LogisticsController vendor access', () => {
   const prisma = {
     order: { count: jest.fn() },
-    shipment: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+    shipment: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
   };
   const vendor = { id: 'user-1', email: 'vendor@test.ng', role: UserRole.VENDOR };
   let controller: LogisticsController;
@@ -49,5 +49,13 @@ describe('LogisticsController vendor access', () => {
     prisma.shipment.findUnique.mockResolvedValue({ id: 's-1', vendor: { userId: 'user-2' } });
 
     await expect(controller.updateShipment('s-1', { trackingRef: 'T1' }, vendor)).rejects.toThrow(NotFoundException);
+  });
+
+  it('should list only the shipments of the buyer', async () => {
+    await controller.findAllShipments({ id: 'user-1', email: 'buyer@test.ng', role: UserRole.BUYER });
+
+    expect(prisma.shipment.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ order: { buyerId: 'user-1' } }) }),
+    );
   });
 });
