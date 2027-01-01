@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "dev": "nest start --watch",
+    "dev": "pnpm --filter @amana/core build && nest start --watch",
     "build": "nest build",
     "start": "node dist/main",
     "test": "jest",
@@ -21,6 +21,7 @@
     "db:migration:create": "prisma migrate dev --create-only"
   },
   "dependencies": {
+    "@amana/core": "workspace:*",
     "@aws-sdk/client-s3": "^3.787.0",
     "@aws-sdk/s3-request-presigner": "^3.787.0",
     "@nestjs/axios": "^4.0.1",

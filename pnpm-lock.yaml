@@ -99,6 +99,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@amana/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@aws-sdk/client-s3':
         specifier: ^3.787.0
         version: 3.1040.0
