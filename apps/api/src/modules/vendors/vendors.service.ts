@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
 import { Prisma, VendorStatus, ProcurementCategory, OrderStatus } from '@prisma/client';
 
@@ -19,9 +19,14 @@ export class VendorsService {
     bankAccountNo?: string;
     bankAccountName?: string;
     description?: string;
-  }) {
+  }, userId?: string) {
+    if (userId && (await this.prisma.vendor.findUnique({ where: { userId } }))) {
+      throw new ConflictException('You already have a vendor profile');
+    }
+
     const vendor = await this.prisma.vendor.create({
       data: {
+        userId,
         legalName: vendorData.legalName,
         cacNumber: vendorData.cacNumber,
         tin: vendorData.tin,
@@ -99,6 +104,13 @@ export class VendorsService {
     }
 
     return vendor;
+  }
+
+  async assertOwnedBy(id: string, userId: string) {
+    const vendor = await this.prisma.vendor.findUnique({ where: { id }, select: { userId: true } });
+    if (vendor?.userId !== userId) {
+      throw new ForbiddenException('You can only access your own vendor profile');
+    }
   }
 
   async updateProfile(id: string, updateData: Partial<{

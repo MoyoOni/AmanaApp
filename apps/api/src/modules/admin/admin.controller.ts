@@ -70,6 +70,17 @@ export class AdminController {
     return this.adminService.updateVendorStatus(id, status);
   }
 
+  // Admin only: the linked user can change the bank details used for payouts
+  @Patch('vendors/:id/user')
+  @Roles(UserRole.ADMIN)
+  linkVendorUser(
+    @Param('id') id: string,
+    @Body('userId') userId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.adminService.linkVendorUser(id, userId, user.id);
+  }
+
   @Get('orders')
   getAllOrders(@Query('status') status?: string) {
     return this.adminService.getAllOrders({ status });

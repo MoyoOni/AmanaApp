@@ -27,6 +27,7 @@ model User {
   refreshTokens RefreshToken[]
   requests      Request[]
   investments   Investment[]
+  vendorProfile Vendor?
 
   @@map("users")
 }
@@ -44,6 +45,7 @@ model RefreshToken {
 
 model Vendor {
   id              String                @id @default(uuid())
+  userId          String?               @unique
   legalName       String
   cacNumber       String?               @unique
   tin             String?
@@ -67,6 +69,7 @@ model Vendor {
   rfqs            RFQ[]
   shipments       Shipment[]
   documents       VendorDocument[]
+  user            User?                 @relation(fields: [userId], references: [id])
 
   @@map("vendors")
 }

@@ -7,7 +7,9 @@ import { Transform } from 'class-transformer';
 import { VendorsService } from './vendors.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { UserRole, VendorStatus } from '@prisma/client';
+import type { AuthUser } from '../auth/strategies/jwt.strategy';
 
 // Define DTOs directly in this file since they don't exist elsewhere
 export class RegisterVendorDto {
@@ -122,14 +124,17 @@ export class VendorsController {
 
   @Post('register')
   @ApiOperation({ summary: 'Register as a vendor' })
-  async register(@Body() registerDto: RegisterVendorDto) {
+  async register(@Body() registerDto: RegisterVendorDto, @CurrentUser() user: AuthUser) {
     // Convert string categories to enum values
     const categories = registerDto.categories.map((cat: string) => cat as ProcurementCategory);
     
+    // Staff register vendors on someone else's behalf, so the profile must not belong to them
+    const isStaff = user.role === UserRole.ADMIN || user.role === UserRole.FINANCE;
+
     return await this.vendorsService.registerVendor({
       ...registerDto,
       categories,
-    });
+    }, isStaff ? undefined : user.id);
   }
 
   @Get()
@@ -162,7 +167,8 @@ export class VendorsController {
   @Get(':id')
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: 'Get vendor by ID' })
-  async findOne(@Param('id') id: string) {
+  async findOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    if (user.role === UserRole.VENDOR) await this.vendorsService.assertOwnedBy(id, user.id);
     return await this.vendorsService.findOne(id);
   }
 
@@ -172,7 +178,10 @@ export class VendorsController {
   async updateProfile(
     @Param('id') id: string,
     @Body() updateDto: UpdateVendorProfileDto,
+    @CurrentUser() user: AuthUser,
   ) {
+    await this.vendorsService.assertOwnedBy(id, user.id);
+
     // Convert string categories to enum values if provided
     if (updateDto.categories && updateDto.categories.length > 0) {
       const categories = updateDto.categories.map((cat: string) => cat as ProcurementCategory);

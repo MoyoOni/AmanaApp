@@ -1,8 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
 import {
   RequestStatus, QuoteStatus, VendorStatus, VendorTier,
-  OrderStatus, ProcurementCategory,
+  OrderStatus, ProcurementCategory, UserRole,
 } from '@prisma/client';
 
 @Injectable()
@@ -83,6 +83,34 @@ export class AdminService {
     return this.prisma.vendor.update({
       where: { id: vendorId },
       data: { status: status as VendorStatus },
+    });
+  }
+
+  async linkVendorUser(vendorId: string, userId: string, updatedBy: string) {
+    if (!userId) throw new BadRequestException('userId is required');
+
+    const [vendor, user] = await Promise.all([
+      this.prisma.vendor.findUnique({ where: { id: vendorId } }),
+      this.prisma.user.findUnique({ where: { id: userId }, include: { vendorProfile: true } }),
+    ]);
+    if (!vendor) throw new NotFoundException('Vendor not found');
+    if (user?.role !== UserRole.VENDOR) throw new BadRequestException('The user must have the VENDOR role');
+    if (user.vendorProfile && user.vendorProfile.id !== vendorId) {
+      throw new ConflictException('This user is already linked to another vendor');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updatedVendor = await tx.vendor.update({ where: { id: vendorId }, data: { userId } });
+      await tx.auditLog.create({
+        data: {
+          actorId: updatedBy,
+          action: 'LINK_VENDOR_USER',
+          resource: 'VENDOR',
+          resourceId: vendorId,
+          metadata: { previousUserId: vendor.userId, newUserId: userId },
+        },
+      });
+      return updatedVendor;
     });
   }
 

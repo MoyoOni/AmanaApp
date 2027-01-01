@@ -29,12 +29,20 @@ async function main() {
       update: {},
       create: { email: 'agent@test.ng', phone: '+2348000000004', name: 'Test Agent', passwordHash: password, role: UserRole.AGENT },
     }),
+    prisma.user.upsert({
+      where: { email: 'vendor@test.ng' },
+      update: {},
+      create: { email: 'vendor@test.ng', phone: '+2348000000005', name: 'Test Vendor', passwordHash: password, role: UserRole.VENDOR },
+    }),
   ]);
+
+  const vendorUser = await prisma.user.findUniqueOrThrow({ where: { email: 'vendor@test.ng' } });
 
   await prisma.vendor.upsert({
     where: { cacNumber: 'RC123456' },
-    update: {},
+    update: { userId: vendorUser.id },
     create: {
+      userId: vendorUser.id,
       legalName: 'BuildRight Nigeria Ltd',
       cacNumber: 'RC123456',
       contactName: 'Chukwu Emeka',
