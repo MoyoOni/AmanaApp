@@ -101,10 +101,23 @@ export class AdminService {
     });
   }
 
-  async updateOrderStatus(orderId: string, status: string) {
-    return this.prisma.order.update({
-      where: { id: orderId },
-      data: { status: status as OrderStatus },
+  async updateOrderStatus(orderId: string, status: string, updatedBy: string) {
+    // Payout eligibility reads this history, so the change and its event must succeed together
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
+      const updatedOrder = await tx.order.update({
+        where: { id: orderId },
+        data: { status: status as OrderStatus },
+      });
+      await tx.orderEvent.create({
+        data: {
+          orderId,
+          actorId: updatedBy,
+          event: `ORDER_STATUS_CHANGED_TO_${updatedOrder.status}`,
+          metadata: { previousStatus: order.status, newStatus: updatedOrder.status },
+        },
+      });
+      return updatedOrder;
     });
   }
 

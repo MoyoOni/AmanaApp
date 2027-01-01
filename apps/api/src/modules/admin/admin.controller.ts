@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
 import { UserRole } from '@amana/core';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthUser } from '../auth/strategies/jwt.strategy';
 import { AdminService } from './admin.service';
 
 @Controller('admin')
@@ -77,8 +79,9 @@ export class AdminController {
   updateOrderStatus(
     @Param('id') id: string,
     @Body('status') status: string,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.adminService.updateOrderStatus(id, status);
+    return this.adminService.updateOrderStatus(id, status, user.id);
   }
 
   @Get('reports/overview')
