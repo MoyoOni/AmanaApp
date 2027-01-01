@@ -95,6 +95,12 @@ describe('FinanceService', () => {
       await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow('has been disputed');
     });
 
+    it.each(['bankName', 'bankAccountNo', 'bankAccountName'])('should block a vendor without %s', async (field) => {
+      const vendor = { bankName: 'GTB', bankAccountNo: '1234567890', bankAccountName: 'Test Vendor', [field]: null };
+      mockOrder({ quote: { vendorId: 'ven-1', vendor } });
+      await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow('no complete bank details');
+    });
+
     it('should throw NotFoundException if the order does not exist', async () => {
       jest.spyOn(prisma.order, 'findUnique').mockResolvedValue(null);
       await expect(service.prepareVendorPayout('missing')).rejects.toThrow(NotFoundException);

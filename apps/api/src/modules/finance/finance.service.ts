@@ -92,13 +92,17 @@ export class FinanceService {
     const breakdown = this.calculateOrderFees(order.totalAmount, category);
     const { vendor, vendorId } = order.quote;
 
+    if (!vendor?.bankName || !vendor.bankAccountNo || !vendor.bankAccountName) {
+      throw new BadRequestException('The vendor has no complete bank details. Add them before preparing this payout.');
+    }
+
     return {
       orderId: order.id,
       vendorId,
       vendorBankDetails: {
-        bankName: vendor?.bankName,
-        accountNo: vendor?.bankAccountNo,
-        accountName: vendor?.bankAccountName
+        bankName: vendor.bankName,
+        accountNo: vendor.bankAccountNo,
+        accountName: vendor.bankAccountName
       },
       payoutBreakdown: breakdown,
       status: 'READY_FOR_SETTLEMENT'
