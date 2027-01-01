@@ -29,7 +29,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {/* O2: Highlight SLA breaches to ensure the 24h quote rule is met */}
         <div className={`p-6 rounded-lg shadow-sm border-l-4 ${metrics.slaBreaches > 0 ? 'bg-red-50 border-red-500' : 'bg-white border-green-500'}`}>
-          <h3 className="text-sm font-medium text-gray-500 mb-1">SLA Breaches (>24h No Quote)</h3>
+          <h3 className="text-sm font-medium text-gray-500 mb-1">SLA Breaches (&gt;24h No Quote)</h3>
           <p className={`text-3xl font-bold ${metrics.slaBreaches > 0 ? 'text-red-600' : 'text-gray-900'}`}>
             {metrics.slaBreaches}
           </p>
