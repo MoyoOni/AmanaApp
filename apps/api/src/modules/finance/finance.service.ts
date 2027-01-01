@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
-import { ProcurementCategory } from '@prisma/client';
+import { OrderStatus, ProcurementCategory } from '@prisma/client';
 
 @Injectable()
 export class FinanceService {
@@ -63,27 +63,42 @@ export class FinanceService {
   async prepareVendorPayout(orderId: string) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      include: { request: true, vendor: true }
+      include: {
+        request: true,
+        quote: { include: { vendor: true } },
+        disputes: { select: { id: true }, take: 1 },
+        // An order can be marked DISPUTED without a Dispute record
+        events: {
+          where: { event: `ORDER_STATUS_CHANGED_TO_${OrderStatus.DISPUTED}` },
+          select: { id: true },
+          take: 1,
+        },
+      },
     });
 
     if (!order) {
       throw new NotFoundException(`Order ${orderId} not found`);
     }
 
-    if (order.status !== 'DELIVERED' && order.status !== 'COMPLETED') {
+    if (order.status !== OrderStatus.DELIVERED && order.status !== OrderStatus.CLOSED) {
       throw new BadRequestException('Escrow funds can only be prepared for payout after delivery verification.');
+    }
+
+    if (order.disputes.length > 0 || order.events.length > 0) {
+      throw new BadRequestException('This order has been disputed. Finance must review the payout manually.');
     }
 
     const category = order.request?.category || 'UNKNOWN';
     const breakdown = this.calculateOrderFees(order.totalAmount, category);
+    const { vendor, vendorId } = order.quote;
 
     return {
       orderId: order.id,
-      vendorId: order.vendorId,
+      vendorId,
       vendorBankDetails: {
-        bankName: order.vendor?.bankName,
-        accountNo: order.vendor?.bankAccountNo,
-        accountName: order.vendor?.bankAccountName
+        bankName: vendor?.bankName,
+        accountNo: vendor?.bankAccountNo,
+        accountName: vendor?.bankAccountName
       },
       payoutBreakdown: breakdown,
       status: 'READY_FOR_SETTLEMENT'
@@ -99,14 +114,14 @@ export class FinanceService {
       where: {
         createdAt: { gte: startDate, lte: endDate },
       },
-      include: { request: true, vendor: true }
+      include: { request: true, quote: { include: { vendor: true } } }
     });
 
     let csv = 'OrderID,Date,Category,Vendor,GrossAmount,AmanaFee,NetPayout,Status\n';
     
     for (const order of orders) {
       const category = order.request?.category || 'UNKNOWN';
-      const vendorName = order.vendor?.legalName ? `"${order.vendor.legalName}"` : 'Unknown';
+      const vendorName = order.quote.vendor?.legalName ? `"${order.quote.vendor.legalName}"` : 'Unknown';
       const breakdown = this.calculateOrderFees(order.totalAmount, category);
       
       csv += `${order.id},${order.createdAt.toISOString()},${category},${vendorName},${breakdown.grossAmount},${breakdown.amanaFee},${breakdown.netVendorPayout},${order.status}\n`;

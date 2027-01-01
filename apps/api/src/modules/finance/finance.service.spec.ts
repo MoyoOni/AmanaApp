@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceService } from './finance.service';
 import { PrismaService } from '../../db/prisma.service';
-import { ProcurementCategory, OrderStatus, Order, Request as PrismaRequest, Vendor } from '@prisma/client';
-import { BadRequestException } from '@nestjs/common';
+import { ProcurementCategory, OrderStatus, Order } from '@prisma/client';
+import { NotFoundException } from '@nestjs/common';
 
 describe('FinanceService', () => {
   let service: FinanceService;
@@ -49,32 +49,76 @@ describe('FinanceService', () => {
   });
 
   describe('prepareVendorPayout', () => {
-    it('should throw BadRequestException if order is not DELIVERED or COMPLETED', async () => {
+    const mockOrder = (overrides: Record<string, unknown> = {}) =>
       jest.spyOn(prisma.order, 'findUnique').mockResolvedValue({
         id: 'ord-1',
-        status: OrderStatus.PROCESSING,
-      } as unknown as Order);
-
-      await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow(BadRequestException);
-    });
-
-    it('should prepare payout data accurately for a DELIVERED order', async () => {
-      const mockOrder = {
-        id: 'ord-2',
         status: OrderStatus.DELIVERED,
         totalAmount: 500000,
-        vendorId: 'ven-1',
         request: { category: ProcurementCategory.AV_SOUND },
-        vendor: { bankName: 'GTB', bankAccountNo: '1234567890', bankAccountName: 'Test Vendor' }
-      } as unknown as (Order & { request: PrismaRequest, vendor: Vendor });
+        quote: {
+          vendorId: 'ven-1',
+          vendor: { bankName: 'GTB', bankAccountNo: '1234567890', bankAccountName: 'Test Vendor' },
+        },
+        disputes: [],
+        events: [],
+        ...overrides,
+      } as unknown as Order);
 
-      jest.spyOn(prisma.order, 'findUnique').mockResolvedValue(mockOrder);
+    const payable: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.CLOSED];
 
-      const result = await service.prepareVendorPayout('ord-2');
-      
+    it.each(Object.values(OrderStatus).filter((status) => !payable.includes(status)))(
+      'should reject an order that is %s',
+      async (status) => {
+        mockOrder({ status });
+        await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow('after delivery verification');
+      },
+    );
+
+    it.each(payable)('should prepare payout data accurately for a %s order', async (status) => {
+      mockOrder({ status });
+
+      const result = await service.prepareVendorPayout('ord-1');
+
       expect(result.status).toBe('READY_FOR_SETTLEMENT');
+      expect(result.vendorId).toBe('ven-1');
       expect(result.payoutBreakdown.amanaFee).toBe(35000); // 7% margin for AV_SOUND
       expect(result.vendorBankDetails.accountNo).toBe('1234567890');
+    });
+
+    it.each(payable)('should block a %s order that has a dispute record', async (status) => {
+      mockOrder({ status, disputes: [{ id: 'dis-1' }] });
+      await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow('has been disputed');
+    });
+
+    it('should block an order that was marked DISPUTED without a dispute record', async () => {
+      mockOrder({ status: OrderStatus.CLOSED, events: [{ id: 'evt-1' }] });
+      await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow('has been disputed');
+    });
+
+    it('should throw NotFoundException if the order does not exist', async () => {
+      jest.spyOn(prisma.order, 'findUnique').mockResolvedValue(null);
+      await expect(service.prepareVendorPayout('missing')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('generateReconciliationCsv', () => {
+    it('should take the vendor name from the quote', async () => {
+      jest.spyOn(prisma.order, 'findMany').mockResolvedValue([
+        {
+          id: 'ord-1',
+          createdAt: new Date('2026-05-01T00:00:00Z'),
+          status: OrderStatus.CLOSED,
+          totalAmount: 100000,
+          request: { category: ProcurementCategory.CONSTRUCTION },
+          quote: { vendor: { legalName: 'Test Vendor Ltd' } },
+        },
+      ] as unknown as Order[]);
+
+      const csv = await service.generateReconciliationCsv(new Date('2026-05-01'), new Date('2026-05-31'));
+
+      expect(csv.split('\n')[1]).toBe(
+        'ord-1,2026-05-01T00:00:00.000Z,CONSTRUCTION,"Test Vendor Ltd",100000,3000,97000,CLOSED',
+      );
     });
   });
 });
