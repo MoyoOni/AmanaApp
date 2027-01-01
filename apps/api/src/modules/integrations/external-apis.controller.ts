@@ -100,6 +100,7 @@ export class ExternalApisController {
   }
 
   @Post('api-call')
+  @Roles(UserRole.ADMIN)
   async makeExternalApiCall(
     @Body() body: ApiCallDto,
     @Headers('x-api-key') apiKey?: string,
