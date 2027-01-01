@@ -89,7 +89,7 @@ describe('OrdersService', () => {
           request: true,
           quote: {
             include: {
-              vendor: true,
+              vendor: { select: { id: true, legalName: true } },
               lineItems: true,
             },
           },

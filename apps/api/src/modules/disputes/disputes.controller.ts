@@ -56,7 +56,7 @@ export class DisputesController {
     return this.disputesService.createDispute({
       ...createDisputeDto,
       raisedById: user.id,
-    }, user.role === UserRole.VENDOR);
+    }, user.role);
   }
 
   @Get()
@@ -87,7 +87,7 @@ export class DisputesController {
       }
     }
 
-    return this.disputesService.findAllDisputes(params, user.role === UserRole.VENDOR);
+    return this.disputesService.findAllDisputes(params, user.role);
   }
 
   @Get(':id')
@@ -96,7 +96,7 @@ export class DisputesController {
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
   ) {
-    const dispute = await this.disputesService.findDisputeById(id, user.role === UserRole.VENDOR);
+    const dispute = await this.disputesService.findDisputeById(id, user.role);
 
     if (!dispute) {
       throw new NotFoundException('Dispute not found');

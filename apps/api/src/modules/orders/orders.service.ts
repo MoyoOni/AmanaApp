@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../db/prisma.service';
+import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
 import { OrderStatus, Prisma, UserRole } from '@prisma/client';
 
 @Injectable()
@@ -38,7 +38,7 @@ export class OrdersService {
         request: true,
         quote: {
           include: {
-            vendor: true,
+            vendor: BUYER_VENDOR_VIEW,
             lineItems: true,
           },
         },
@@ -84,7 +84,7 @@ export class OrdersService {
         request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },
         quote: {
           include: {
-            vendor: true,
+            vendor: filters?.buyerId ? BUYER_VENDOR_VIEW : true,
           },
         },
         buyer: { select: { id: true, name: true, email: !isVendor } },
@@ -95,18 +95,19 @@ export class OrdersService {
 
   async findOne(id: string, userId: string, userRole: string) {
     const isVendor = userRole === UserRole.VENDOR;
+    const isBuyer = userRole === UserRole.BUYER;
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: {
         request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },
         quote: {
           include: {
-            vendor: true,
+            vendor: isBuyer ? BUYER_VENDOR_VIEW : true,
             lineItems: true,
           },
         },
         buyer: { select: { id: true, name: true, email: !isVendor } },
-        shipments: true,
+        shipments: { omit: { pickupAddress: isBuyer } },
         payments: true,
         disputes: true,
         events: true,

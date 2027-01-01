@@ -17,6 +17,11 @@ export const WITH_BANK_DETAILS = {
   bankAccountName: false,
 } satisfies Prisma.VendorOmit;
 
+// Buyers deal with vendors only through Amana, so they never get contact or registration details
+export const BUYER_VENDOR_VIEW = {
+  select: { id: true, legalName: true },
+} satisfies Prisma.VendorDefaultArgs;
+
 @Injectable()
 export class PrismaService extends PrismaClient<typeof clientOptions> implements OnModuleInit, OnModuleDestroy {
   constructor() {

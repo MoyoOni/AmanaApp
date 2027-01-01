@@ -1,10 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
-import { DisputeStatus, DisputeType, DisputeSeverity, Prisma } from '@prisma/client';
+import { DisputeStatus, DisputeType, DisputeSeverity, Prisma, UserRole } from '@prisma/client';
 
 @Injectable()
 export class DisputesService {
   constructor(private prisma: PrismaService) {}
+
+  // The other party may have raised the dispute, so their contact details stay with staff
+  private raisedByFields(role: UserRole) {
+    const isStaff = role === UserRole.ADMIN || role === UserRole.FINANCE;
+    return { id: true, name: role !== UserRole.BUYER, email: isStaff };
+  }
 
   async createDispute(data: {
     orderId: string;
@@ -13,7 +19,7 @@ export class DisputesService {
     severity: DisputeSeverity;
     description: string;
     evidenceUrls?: string[];
-  }, isVendor: boolean) {
+  }, role: UserRole) {
     return this.prisma.dispute.create({
       data: {
         orderId: data.orderId,
@@ -25,9 +31,9 @@ export class DisputesService {
       },
       include: {
         order: {
-          include: { buyer: { select: { id: true, name: true, email: !isVendor } } },
+          include: { buyer: { select: { id: true, name: true, email: role !== UserRole.VENDOR } } },
         },
-        raisedBy: { select: { id: true, name: true, email: !isVendor } },
+        raisedBy: { select: this.raisedByFields(role) },
       },
     });
   }
@@ -40,7 +46,7 @@ export class DisputesService {
     order?: Prisma.OrderWhereInput;
     page?: number;
     limit?: number;
-  }, isVendor: boolean) {
+  }, role: UserRole) {
     const { status, type, severity, orderId, order, page = 1, limit = 10 } = params;
 
     const skip = (page - 1) * limit;
@@ -49,9 +55,9 @@ export class DisputesService {
       where: { status, type, severity, orderId, order },
       include: {
         order: {
-          include: { buyer: { select: { id: true, name: true, email: !isVendor } } },
+          include: { buyer: { select: { id: true, name: true, email: role !== UserRole.VENDOR } } },
         },
-        raisedBy: { select: { id: true, name: true, email: !isVendor } },
+        raisedBy: { select: this.raisedByFields(role) },
       },
       skip,
       take: limit,
@@ -73,14 +79,14 @@ export class DisputesService {
     };
   }
 
-  async findDisputeById(id: string, isVendor: boolean) {
+  async findDisputeById(id: string, role: UserRole) {
     return this.prisma.dispute.findUnique({
       where: { id },
       include: {
         order: {
-          include: { buyer: { select: { id: true, name: true, email: !isVendor } } },
+          include: { buyer: { select: { id: true, name: true, email: role !== UserRole.VENDOR } } },
         },
-        raisedBy: { select: { id: true, name: true, email: !isVendor } },
+        raisedBy: { select: this.raisedByFields(role) },
         attachments: true,
       },
     });

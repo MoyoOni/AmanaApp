@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../db/prisma.service';
-import { ShipmentStatus } from '@prisma/client';
+import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
+import { ShipmentStatus, UserRole } from '@prisma/client';
 
 @Injectable()
 export class LogisticsService {
@@ -61,28 +61,31 @@ export class LogisticsService {
         vendor: vendorUserId ? { userId: vendorUserId } : undefined,
         trackingRef: trackingRef ? { contains: trackingRef, mode: 'insensitive' } : undefined,
       },
+      omit: { pickupAddress: Boolean(buyerId) },
       include: {
         order: {
           include: {
             buyer: { select: { id: true, name: true, email: !vendorUserId } },
           },
         },
-        vendor: true,
+        vendor: buyerId ? BUYER_VENDOR_VIEW : true,
       },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async findShipmentById(id: string, isVendor: boolean) {
+  async findShipmentById(id: string, role: UserRole) {
+    const isBuyer = role === UserRole.BUYER;
     return this.prisma.shipment.findUnique({
       where: { id },
+      omit: { pickupAddress: isBuyer },
       include: {
         order: {
           include: {
-            buyer: { select: { id: true, name: true, email: !isVendor } },
+            buyer: { select: { id: true, name: true, email: role !== UserRole.VENDOR } },
           },
         },
-        vendor: true,
+        vendor: isBuyer ? BUYER_VENDOR_VIEW : true,
         attachments: true,
       },
     });
@@ -152,14 +155,16 @@ export class LogisticsService {
     });
   }
 
-  async getShipmentTrackingHistory(shipmentId: string) {
+  async getShipmentTrackingHistory(shipmentId: string, role: UserRole) {
+    const isBuyer = role === UserRole.BUYER;
     // This would typically involve getting status change history
     // For now, we'll return the shipment itself with its status history
     const shipment = await this.prisma.shipment.findUnique({
       where: { id: shipmentId },
+      omit: { pickupAddress: isBuyer },
       include: {
         order: true,
-        vendor: true,
+        vendor: isBuyer ? BUYER_VENDOR_VIEW : true,
       },
     });
 

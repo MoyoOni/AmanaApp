@@ -91,4 +91,17 @@ describe('OrdersController vendor access', () => {
     expect(prisma.order.findMany).toHaveBeenCalledWith(expect.objectContaining({ include }));
     expect(prisma.order.findUnique).toHaveBeenCalledWith(expect.objectContaining({ include }));
   });
+
+  it('should show buyers only the business name of the vendor', async () => {
+    const buyer = { id: 'user-1', email: 'buyer@test.ng', role: UserRole.BUYER };
+    prisma.order.findMany.mockResolvedValue([]);
+    prisma.order.findUnique.mockResolvedValue({ buyerId: 'user-1', quote: {} });
+
+    await controller.findAllOrders(buyer);
+    await controller.findOneOrder(buyer, 'ord-1');
+
+    for (const query of [prisma.order.findMany, prisma.order.findUnique]) {
+      expect(query.mock.calls[0][0].include.quote.include.vendor).toEqual({ select: { id: true, legalName: true } });
+    }
+  });
 });
