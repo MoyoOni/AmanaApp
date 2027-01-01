@@ -60,7 +60,10 @@ export class AuthService {
   // ─── Login ────────────────────────────────────────────────────────────────
 
   async login(dto: LoginDto, ipAddress?: string, userAgent?: string) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      omit: { passwordHash: false, mfaSecret: false },
+    });
     if (!user || !user.isActive) throw new UnauthorizedException('Invalid credentials');
 
     const passwordMatch = await bcrypt.compare(dto.password, user.passwordHash);
@@ -148,7 +151,7 @@ export class AuthService {
     const userId = await this.redis.get(`mfa:pending:${mfaToken}`);
     if (!userId) throw new UnauthorizedException('MFA token expired or invalid');
 
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, omit: { mfaSecret: false } });
     if (!user || !user.mfaSecret) throw new UnauthorizedException();
 
     const valid = await this.isValidMfaCode(code, user.mfaSecret);
@@ -261,7 +264,7 @@ export class AuthService {
   }
 
   async disableMfa(userId: string, code: string) {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, omit: { mfaSecret: false } });
     if (!user.mfaEnabled || !user.mfaSecret) throw new BadRequestException('MFA is not enabled');
 
     const valid = await this.isValidMfaCode(code, user.mfaSecret);
@@ -369,7 +372,7 @@ export class AuthService {
   // ─── Validate user (used by local strategy internally) ───────────────────
 
   async validateUser(email: string, password: string): Promise<AuthUser | null> {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.prisma.user.findUnique({ where: { email }, omit: { passwordHash: false } });
     if (!user || !user.isActive) return null;
     const match = await bcrypt.compare(password, user.passwordHash);
     return match ? { id: user.id, email: user.email, role: user.role } : null;
