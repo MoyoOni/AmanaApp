@@ -16,6 +16,11 @@ export interface AuthTokens {
   tokenType: string;
 }
 
+export interface MfaSetupChallenge {
+  requiresMfaSetup: true;
+  mfaToken: string;
+}
+
 export interface MfaChallenge {
   requiresMfa: true;
   mfaToken: string;

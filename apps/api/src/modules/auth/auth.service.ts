@@ -71,7 +71,10 @@ export class AuthService {
     const hasMfaEnabled = user.mfaEnabled && user.mfaSecret;
     
     if (requiresMfaForRole && !hasMfaEnabled) {
-      throw new UnauthorizedException(`MFA is required for ${user.role} role. Please enable MFA.`);
+      // Setup needs a login and login needs MFA, so hand out a token that can only be used for setup
+      const mfaToken = uuidv4();
+      await this.redis.setex(`mfa:setup-login:${mfaToken}`, MFA_PENDING_TTL_SECONDS, user.id);
+      return { requiresMfaSetup: true, mfaToken };
     }
 
     // E31: Audit log for login attempt
@@ -100,7 +103,7 @@ export class AuthService {
       }
 
       if (!user.mfaSecret) throw new UnauthorizedException('MFA not configured');
-      const valid = otpVerify({ token: dto.mfaCode, secret: user.mfaSecret });
+      const valid = await this.isValidMfaCode(dto.mfaCode, user.mfaSecret);
       if (!valid) {
         // E31: Audit log for failed MFA attempt
         await this.prisma.auditLog.create({
@@ -148,7 +151,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || !user.mfaSecret) throw new UnauthorizedException();
 
-    const valid = otpVerify({ token: code, secret: user.mfaSecret });
+    const valid = await this.isValidMfaCode(code, user.mfaSecret);
     if (!valid) {
       // E31: Audit log for failed MFA verification during login completion
       await this.prisma.auditLog.create({
@@ -187,6 +190,45 @@ export class AuthService {
     return this.issueTokenPair(user);
   }
 
+  // ─── MFA: first-time setup during login ───────────────────────────────────
+
+  async initiateMfaSetupLogin(mfaToken: string) {
+    const user = await this.getMfaSetupLoginUser(mfaToken);
+    return this.initiateMfaSetup(user.id);
+  }
+
+  async completeMfaSetupLogin(mfaToken: string, code: string, ipAddress?: string, userAgent?: string) {
+    const user = await this.getMfaSetupLoginUser(mfaToken);
+    await this.confirmMfaSetup(user.id, code);
+    await this.redis.del(`mfa:setup-login:${mfaToken}`);
+
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'MFA_SETUP_LOGIN_COMPLETED',
+        resource: 'USER',
+        resourceId: user.id,
+        metadata: {
+          userAgent: userAgent || 'Unknown',
+          ipAddress: ipAddress || 'Unknown',
+          role: user.role,
+        },
+      },
+    });
+
+    return this.issueTokenPair({ ...user, mfaEnabled: true });
+  }
+
+  private async getMfaSetupLoginUser(mfaToken: string) {
+    const userId = await this.redis.get(`mfa:setup-login:${mfaToken}`);
+    if (!userId) throw new UnauthorizedException('MFA setup session expired — please sign in again');
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !user.isActive) throw new UnauthorizedException();
+    if (user.mfaEnabled) throw new ConflictException('MFA already enabled');
+    return user;
+  }
+
   // ─── MFA: setup ───────────────────────────────────────────────────────────
 
   async initiateMfaSetup(userId: string) {
@@ -207,7 +249,7 @@ export class AuthService {
     const secret = await this.redis.get(`mfa:setup:${userId}`);
     if (!secret) throw new BadRequestException('MFA setup session expired — please start again');
 
-    const valid = otpVerify({ token: code, secret });
+    const valid = await this.isValidMfaCode(code, secret);
     if (!valid) throw new UnauthorizedException('Invalid code — check your authenticator app');
 
     await this.prisma.user.update({
@@ -222,7 +264,7 @@ export class AuthService {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!user.mfaEnabled || !user.mfaSecret) throw new BadRequestException('MFA is not enabled');
 
-    const valid = otpVerify({ token: code, secret: user.mfaSecret });
+    const valid = await this.isValidMfaCode(code, user.mfaSecret);
     if (!valid) throw new UnauthorizedException('Invalid MFA code');
 
     await this.prisma.user.update({
@@ -335,6 +377,13 @@ export class AuthService {
 
   // ─── Internal ─────────────────────────────────────────────────────────────
 
+  private async isValidMfaCode(code: string, secret: string): Promise<boolean> {
+    // otplib throws on non-digits, and otherwise resolves to an object that is truthy even for a wrong code
+    if (!/^\d{6}$/.test(code)) return false;
+    const result = await otpVerify({ token: code, secret });
+    return result.valid;
+  }
+
   private async issueTokenPair(user: {
     id: string;
     name: string;
@@ -355,6 +404,8 @@ export class AuthService {
     const refreshToken = this.jwt.sign(payload, {
       secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
       expiresIn: refreshExpiresIn,
+      // Tokens issued in the same second would otherwise be identical and break the unique constraint
+      jwtid: uuidv4(),
     });
 
     const expiresAt = new Date();

@@ -27,6 +27,7 @@ export default function LoginPage() {
   const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
   const [isMfaRequired, setIsMfaRequired] = useState(false);
   const [mfaToken, setMfaToken] = useState('');
+  const [mfaSetup, setMfaSetup] = useState<{ secret: string; qrCodeDataUrl: string } | null>(null);
   const [loading, setLoading] = useState(false);
   
   const { setAuth } = useAuthStore();
@@ -48,10 +49,10 @@ export default function LoginPage() {
       
       if (isMfaRequired) {
         // Complete MFA flow
-        const result = await authApi.completeMfa({
-          mfaToken,
-          code: data.mfaCode!,
-        });
+        const payload = { mfaToken, code: data.mfaCode ?? '' };
+        const result = mfaSetup
+          ? await authApi.completeMfaSetup(payload)
+          : await authApi.completeMfa(payload);
         
         setAuth(result.user, result.accessToken, result.refreshToken);
         toast.success('Login successful!');
@@ -64,7 +65,12 @@ export default function LoginPage() {
           password: data.password,
         });
         
-        if ('requiresMfa' in result) {
+        if ('requiresMfaSetup' in result) {
+          const setup = await authApi.startMfaSetup(result.mfaToken);
+          setMfaToken(result.mfaToken);
+          setMfaSetup(setup);
+          setIsMfaRequired(true);
+        } else if ('requiresMfa' in result) {
           // MFA required
           setIsMfaRequired(true);
           setMfaToken(result.mfaToken);
@@ -97,7 +103,9 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Welcome Back</h1>
           <p className="text-gray-600 mt-2">
-            {isMfaRequired 
+            {mfaSetup
+              ? 'Set up two-factor authentication to continue'
+              : isMfaRequired 
               ? 'Enter your MFA code' 
               : 'Sign in to your account'}
           </p>
@@ -134,6 +142,19 @@ export default function LoginPage() {
                 )}
               </div>
             </>
+          )}
+
+          {mfaSetup && (
+            <div className="text-center">
+              <p className="text-sm text-gray-600">
+                Your role requires two-factor authentication. Scan this code with an authenticator app.
+              </p>
+              <img src={mfaSetup.qrCodeDataUrl} alt="QR code for your authenticator app" className="mx-auto my-4" />
+              <p className="text-sm text-gray-500">
+                Can&apos;t scan it? Enter this key instead:
+                <span className="block font-mono break-all text-gray-900 mt-1">{mfaSetup.secret}</span>
+              </p>
+            </div>
           )}
 
           {isMfaRequired && (

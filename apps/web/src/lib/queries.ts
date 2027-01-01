@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { AuthTokens, MfaChallenge, UserProfile, RequestDetail } from '@/types';
+import type { AuthTokens, MfaChallenge, MfaSetupChallenge, UserProfile, RequestDetail } from '@/types';
 import type { ProcurementCategory, RequestUrgency } from '@amana/core';
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
@@ -9,10 +9,16 @@ export const authApi = {
     api.post<{ user: UserProfile } & AuthTokens>('/auth/signup', data).then((r) => r.data),
 
   login: (data: { email: string; password: string; mfaCode?: string }) =>
-    api.post<(AuthTokens & { user: UserProfile }) | MfaChallenge>('/auth/login', data).then((r) => r.data),
+    api.post<(AuthTokens & { user: UserProfile }) | MfaChallenge | MfaSetupChallenge>('/auth/login', data).then((r) => r.data),
 
   completeMfa: (data: { mfaToken: string; code: string }) =>
     api.post<AuthTokens & { user: UserProfile }>('/auth/mfa/complete', data).then((r) => r.data),
+
+  startMfaSetup: (mfaToken: string) =>
+    api.post<{ secret: string; qrCodeDataUrl: string }>('/auth/login/mfa/setup', { mfaToken }).then((r) => r.data),
+
+  completeMfaSetup: (data: { mfaToken: string; code: string }) =>
+    api.post<AuthTokens & { user: UserProfile }>('/auth/login/mfa/setup/verify', data).then((r) => r.data),
 
   refresh: (refreshToken: string) =>
     api.post<AuthTokens>('/auth/refresh', { refreshToken }).then((r) => r.data),

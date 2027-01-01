@@ -13,7 +13,8 @@ import { UserRole } from '@prisma/client';
 jest.mock('otplib', () => ({
   generateSecret: jest.fn().mockReturnValue('MOCK_SECRET_BASE32'),
   generateURI: jest.fn().mockReturnValue('otpauth://totp/Amana:test%40example.ng?secret=MOCK&issuer=Amana'),
-  verify: jest.fn().mockReturnValue(true),
+  // Same shape as the real library: async, and an object even when the code is wrong
+  verify: jest.fn(async ({ token }: { token: string }) => ({ valid: token === '123456' })),
 }));
 
 // qrcode is also ESM; mock it
@@ -41,6 +42,7 @@ const prismaMock = {
   user: {
     findFirst: jest.fn(),
     findUnique: jest.fn(),
+    findUniqueOrThrow: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
   },
@@ -168,6 +170,72 @@ describe('AuthService', () => {
 
       expect(result).toHaveProperty('requiresMfa', true);
       expect(result).toHaveProperty('mfaToken');
+    });
+  });
+
+  describe('MFA codes', () => {
+    const mfaUser = { ...mockUser, mfaEnabled: true, mfaSecret: 'secret' };
+    const credentials = { email: 'ada@example.ng', password: 'password123' };
+
+    beforeEach(() => {
+      prismaMock.user.findUnique.mockResolvedValue(mfaUser);
+      prismaMock.user.findUniqueOrThrow.mockResolvedValue(mfaUser);
+      redisMock.get.mockResolvedValue('user-1');
+    });
+
+    it.each(['000000', 'abcdef'])('rejects the wrong code %s everywhere', async (code) => {
+      await expect(service.login({ ...credentials, mfaCode: code })).rejects.toThrow('Invalid MFA code');
+      await expect(service.completeMfaLogin('token', code)).rejects.toThrow('Invalid MFA code');
+      await expect(service.confirmMfaSetup('user-1', code)).rejects.toThrow('Invalid code');
+      await expect(service.disableMfa('user-1', code)).rejects.toThrow('Invalid MFA code');
+      expect(jwtMock.sign).not.toHaveBeenCalled();
+      expect(prismaMock.user.update).not.toHaveBeenCalled();
+    });
+
+    it('accepts the right code', async () => {
+      await expect(service.login({ ...credentials, mfaCode: '123456' })).resolves.toHaveProperty('accessToken');
+      await expect(service.completeMfaLogin('token', '123456')).resolves.toHaveProperty('accessToken');
+    });
+  });
+
+  describe('required MFA setup', () => {
+    const redisStore = (entries: Record<string, string>) =>
+      redisMock.get.mockImplementation(async (key: string) => entries[key] ?? null);
+
+    it.each([UserRole.ADMIN, UserRole.FINANCE])('gives %s a setup token instead of access', async (role) => {
+      prismaMock.user.findUnique.mockResolvedValue({ ...mockUser, role });
+
+      const result = await service.login({ email: 'ada@example.ng', password: 'password123' });
+
+      expect(result).toEqual({ requiresMfaSetup: true, mfaToken: expect.any(String) });
+      expect(jwtMock.sign).not.toHaveBeenCalled();
+    });
+
+    it('grants access only after the code is confirmed', async () => {
+      prismaMock.user.findUnique.mockResolvedValue({ ...mockUser, role: UserRole.ADMIN });
+      redisStore({ 'mfa:setup-login:tok': 'user-1', 'mfa:setup:user-1': 'secret' });
+
+      await expect(service.completeMfaSetupLogin('tok', '000000')).rejects.toThrow(UnauthorizedException);
+      expect(jwtMock.sign).not.toHaveBeenCalled();
+
+      const result = await service.completeMfaSetupLogin('tok', '123456');
+      expect(result).toHaveProperty('accessToken');
+      expect(prismaMock.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        data: { mfaEnabled: true, mfaSecret: 'secret' },
+      });
+      expect(redisMock.del).toHaveBeenCalledWith('mfa:setup-login:tok');
+    });
+
+    it('does not accept a normal MFA login token for setup', async () => {
+      redisStore({ 'mfa:pending:tok': 'user-1' });
+      await expect(service.initiateMfaSetupLogin('tok')).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('cannot replace MFA that is already enabled', async () => {
+      prismaMock.user.findUnique.mockResolvedValue({ ...mockUser, mfaEnabled: true, mfaSecret: 'secret' });
+      redisStore({ 'mfa:setup-login:tok': 'user-1', 'mfa:setup:user-1': 'other' });
+      await expect(service.completeMfaSetupLogin('tok', '123456')).rejects.toThrow(ConflictException);
     });
   });
 
