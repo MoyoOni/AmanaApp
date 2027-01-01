@@ -20,6 +20,8 @@ export default [
     },
     rules: {
       ...tsPlugin.configs.recommended.rules,
+      // tsc already reports undefined names and knows the jest, browser and node globals
+      'no-undef': 'off',
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/explicit-function-return-type': 'off',
