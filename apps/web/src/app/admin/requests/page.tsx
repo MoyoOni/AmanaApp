@@ -66,10 +66,6 @@ export default function AdminRequestsPage() {
     );
   });
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
-  };
-
   const formatBudget = (min?: number, max?: number) => {
     if (!min && !max) return 'Not specified';
     if (!min) return `Up to ₦${max?.toLocaleString()}`;
@@ -159,7 +155,7 @@ export default function AdminRequestsPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.urgency}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatBudget(request.budgetMin, request.budgetMax)}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <RequestStatusBadge status={request.status.toLowerCase()} />
+                    <RequestStatusBadge status={request.status} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">

@@ -78,7 +78,7 @@ interface OrderReportItem {
 interface RevenueReport {
   totalRevenue: number;
   dailyRevenue: Record<string, number>;
-  payments: Array<any>;
+  payments: unknown[];
   count: number;
 }
 

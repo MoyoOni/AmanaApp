@@ -1,9 +1,8 @@
 import { Badge } from '@amana/ui';
 import { requestStatusVariant, requestStatusLabel } from '@/lib/status';
-import type { RequestStatus } from '@/types';
 
 interface RequestStatusBadgeProps {
-  status: RequestStatus;
+  status: string;
 }
 
 export function RequestStatusBadge({ status }: RequestStatusBadgeProps) {

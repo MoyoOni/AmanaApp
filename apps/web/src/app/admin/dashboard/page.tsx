@@ -119,7 +119,7 @@ export default function AdminDashboardPage() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.buyer.name}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.category}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <RequestStatusBadge status={request.status.toLowerCase()} />
+                      <RequestStatusBadge status={request.status} />
                     </td>
                   </tr>
                 ))}

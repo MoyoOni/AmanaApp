@@ -9,7 +9,7 @@ interface Payment {
   gateway: string;
   type: string;
   description?: string;
-  gatewayMetadata?: any;
+  gatewayMetadata?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
 }
@@ -19,7 +19,7 @@ interface CreateEscrowPaymentDto {
   amount: number;
   currency?: string;
   gateway: string;
-  gatewayMetadata?: any;
+  gatewayMetadata?: Record<string, unknown>;
   description?: string;
 }
 

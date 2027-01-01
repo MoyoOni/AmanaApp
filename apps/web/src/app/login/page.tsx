@@ -12,7 +12,6 @@ import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
 import { authApi } from '@/lib/queries';
 import { useAuthStore } from '@/store/auth';
-import type { AuthTokens, MfaChallenge, UserProfile } from '@/types';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email'),

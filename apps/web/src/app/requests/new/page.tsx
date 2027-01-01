@@ -1,24 +1,9 @@
-  // Define options for selects
-  const categoryOptions = [
-    { value: ProcurementCategory.CONSTRUCTION, label: 'Construction' },
-    { value: ProcurementCategory.AV_SOUND, label: 'AV & Sound' },
-    { value: ProcurementCategory.SOLAR_POWER, label: 'Solar & Power' },
-    { value: ProcurementCategory.RETAIL_FITOUT, label: 'Retail Fit-out' },
-    { value: ProcurementCategory.FMCG_WHOLESALE, label: 'FMCG Wholesale' },
-    { value: ProcurementCategory.SME_EQUIPMENT, label: 'SME Equipment' },
-    { value: ProcurementCategory.OTHER, label: 'Other' },
-  ];
-
-  const urgencyOptions = [
-    { value: RequestUrgency.FLEXIBLE, label: 'Flexible timeline' },
-    { value: RequestUrgency.SOON, label: 'Needed soon' },
-    { value: RequestUrgency.URGENT, label: 'Urgent' },
-  ];
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { isAxiosError } from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -44,6 +29,23 @@ const requestSchema = z.object({
   budgetMax: z.number().nonnegative('Maximum budget must be non-negative').optional(),
 });
 
+// Define options for selects
+const categoryOptions = [
+  { value: ProcurementCategory.CONSTRUCTION, label: 'Construction' },
+  { value: ProcurementCategory.AV_SOUND, label: 'AV & Sound' },
+  { value: ProcurementCategory.SOLAR_POWER, label: 'Solar & Power' },
+  { value: ProcurementCategory.RETAIL_FITOUT, label: 'Retail Fit-out' },
+  { value: ProcurementCategory.FMCG_WHOLESALE, label: 'FMCG Wholesale' },
+  { value: ProcurementCategory.SME_EQUIPMENT, label: 'SME Equipment' },
+  { value: ProcurementCategory.OTHER, label: 'Other' },
+];
+
+const urgencyOptions = [
+  { value: RequestUrgency.FLEXIBLE, label: 'Flexible timeline' },
+  { value: RequestUrgency.SOON, label: 'Needed soon' },
+  { value: RequestUrgency.URGENT, label: 'Urgent' },
+];
+
 type FormData = z.infer<typeof requestSchema>;
 
 export default function CreateRequestPage() {
@@ -65,7 +67,7 @@ export default function CreateRequestPage() {
     },
   });
 
-  const { register, handleSubmit, formState: { errors }, watch } = form;
+  const { register, handleSubmit, formState: { errors } } = form;
 
   const onSubmit = async (data: FormData) => {
     try {
@@ -90,9 +92,10 @@ export default function CreateRequestPage() {
       toast.success('Request submitted successfully!');
       router.push('/dashboard');
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to create request:', error);
-      toast.error(error?.response?.data?.message || 'Failed to create request');
+      const message = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
+      toast.error(message || 'Failed to create request');
     } finally {
       setLoading(false);
     }

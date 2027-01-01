@@ -1,7 +1,7 @@
 import { apiClient } from './api-client';
 import { DisputeStatus, DisputeType, DisputeSeverity } from '@amana/core';
 
-interface Dispute {
+export interface Dispute {
   id: string;
   orderId: string;
   raisedById: string;

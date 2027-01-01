@@ -74,13 +74,6 @@ export default function AdminQuotesPage() {
     return new Date(dateString).toLocaleDateString();
   };
 
-  const formatDeliveryWindow = (start?: string, end?: string) => {
-    if (!start && !end) return 'Not specified';
-    if (!start) return `Until ${formatDate(end!)}`;
-    if (!end) return `From ${formatDate(start)}`;
-    return `${formatDate(start)} to ${formatDate(end)}`;
-  };
-
   if (loading) {
     return (
       <AdminLayout>
@@ -154,7 +147,7 @@ export default function AdminQuotesPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{quote.totalAmount.toLocaleString()}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(quote.validUntil)}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <RequestStatusBadge status={quote.status.toLowerCase()} />
+                    <RequestStatusBadge status={quote.status} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {quote.isRecommended ? '✅ Yes' : 'No'}

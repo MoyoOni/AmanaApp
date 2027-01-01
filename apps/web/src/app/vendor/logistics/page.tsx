@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { VendorLayout } from '../layout';
 import { Button } from '@amana/ui';
-import { logisticsApi } from '@/lib/logistics-api';
-import { Shipment, ShipmentStatus } from '@amana/core';
+import { logisticsApi, type Shipment, type ShipmentTrackingEntry } from '@/lib/logistics-api';
+import { ShipmentStatus } from '@amana/core';
 import { RequestStatusBadge } from '@/components/ui/status';
 
 export default function VendorLogisticsPage() {
@@ -14,7 +14,7 @@ export default function VendorLogisticsPage() {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [trackingModalOpen, setTrackingModalOpen] = useState(false);
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
-  const [trackingHistory, setTrackingHistory] = useState<any>(null);
+  const [trackingHistory, setTrackingHistory] = useState<ShipmentTrackingEntry[] | null>(null);
 
   useEffect(() => {
     const fetchShipments = async () => {
@@ -119,7 +119,7 @@ export default function VendorLogisticsPage() {
                     {shipment.eta ? new Date(shipment.eta).toLocaleDateString() : '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <RequestStatusBadge status={shipment.status.toLowerCase()} />
+                    <RequestStatusBadge status={shipment.status} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex flex-col space-y-2">
@@ -176,14 +176,14 @@ export default function VendorLogisticsPage() {
               <div className="mb-4">
                 <h4 className="font-medium">Shipment #{selectedShipment.id.substring(0, 8)}...</h4>
                 <p className="text-sm text-gray-600">Order: {selectedShipment.orderId.substring(0, 8)}...</p>
-                <p className="text-sm text-gray-600">Status: <RequestStatusBadge status={selectedShipment.status.toLowerCase()} /></p>
+                <p className="text-sm text-gray-600">Status: <RequestStatusBadge status={selectedShipment.status} /></p>
               </div>
               
               {trackingHistory && trackingHistory.length > 0 ? (
                 <div className="space-y-3">
                   <h4 className="font-medium">Tracking History</h4>
                   <ul className="space-y-2">
-                    {trackingHistory.map((entry: any, index: number) => (
+                    {trackingHistory.map((entry, index) => (
                       <li key={index} className="flex items-start">
                         <div className="mr-3 mt-1 w-2 h-2 rounded-full bg-blue-500"></div>
                         <div>

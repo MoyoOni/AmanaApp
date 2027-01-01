@@ -173,7 +173,7 @@ export default function AdminReportsPage() {
           <div className="space-y-3">
             {stats?.breakdowns.orders.map((item) => (
               <div key={item.status} className="flex justify-between items-center">
-                <span className="capitalize"><RequestStatusBadge status={item.status.toLowerCase()} /></span>
+                <span className="capitalize"><RequestStatusBadge status={item.status} /></span>
                 <span className="font-medium">{item._count}</span>
               </div>
             ))}

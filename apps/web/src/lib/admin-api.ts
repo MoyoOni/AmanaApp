@@ -15,9 +15,10 @@ interface AdminRequest {
     name: string;
   };
   status: string;
-  date: string;
+  createdAt: string;
   urgency: string;
-  budget: string;
+  budgetMin?: number;
+  budgetMax?: number;
 }
 
 interface AdminQuote {
@@ -31,9 +32,10 @@ interface AdminQuote {
   };
   totalAmount: number;
   status: string;
-  validityDate: string;
-  deliveryWindow: string;
-  dateCreated: string;
+  validUntil: string;
+  deliveryWindowStart?: string;
+  deliveryWindowEnd?: string;
+  createdAt: string;
   isRecommended: boolean;
 }
 
@@ -51,7 +53,7 @@ interface AdminVendor {
   vettingStatus: string;
   tier: string;
   performanceScore: number;
-  dateRegistered: string;
+  createdAt: string;
   bankDetails: string;
 }
 
@@ -67,9 +69,9 @@ interface AdminOrder {
   };
   totalAmount: number;
   status: string;
-  dateCreated: string;
-  estimatedDelivery: string;
-  escrowStatus: string;
+  createdAt: string;
+  estimatedDelivery?: string;
+  escrowStatus?: string;
 }
 
 interface ReportOverview {
@@ -95,7 +97,7 @@ export const adminApi = {
     return apiClient.get('/admin/dashboard/stats');
   },
 
-  getRecentRequests(limit?: number): Promise<any[]> {
+  getRecentRequests(limit?: number): Promise<AdminRequest[]> {
     return apiClient.get(`/admin/dashboard/recent-requests${limit ? `?limit=${limit}` : ''}`);
   },
 
@@ -107,7 +109,7 @@ export const adminApi = {
     return apiClient.get(`/admin/requests?${queryParams.toString()}`);
   },
 
-  updateRequestStatus(requestId: string, status: string): Promise<any> {
+  updateRequestStatus(requestId: string, status: string): Promise<unknown> {
     return apiClient.patch(`/admin/requests/${requestId}/status`, { status });
   },
 
@@ -119,7 +121,7 @@ export const adminApi = {
     return apiClient.get(`/admin/quotes?${queryParams.toString()}`);
   },
 
-  updateQuoteStatus(quoteId: string, status: string): Promise<any> {
+  updateQuoteStatus(quoteId: string, status: string): Promise<unknown> {
     return apiClient.patch(`/admin/quotes/${quoteId}/status`, { status });
   },
 
@@ -132,7 +134,7 @@ export const adminApi = {
     return apiClient.get(`/admin/vendors?${queryParams.toString()}`);
   },
 
-  updateVettingStatus(vendorId: string, status: string): Promise<any> {
+  updateVettingStatus(vendorId: string, status: string): Promise<unknown> {
     return apiClient.patch(`/admin/vendors/${vendorId}/status`, { status });
   },
 
@@ -144,7 +146,7 @@ export const adminApi = {
     return apiClient.get(`/admin/orders?${queryParams.toString()}`);
   },
 
-  updateOrderStatus(orderId: string, status: string): Promise<any> {
+  updateOrderStatus(orderId: string, status: string): Promise<unknown> {
     return apiClient.patch(`/admin/orders/${orderId}/status`, { status });
   },
 

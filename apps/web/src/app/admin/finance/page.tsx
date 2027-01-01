@@ -16,7 +16,7 @@ interface Payment {
   gateway: string;
   type: string;
   description?: string;
-  gatewayMetadata?: any;
+  gatewayMetadata?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
 }
@@ -32,7 +32,6 @@ interface FinancialReport {
 export default function AdminFinancePage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [escrowBalance, setEscrowBalance] = useState<number>(0);
   const [financialReport, setFinancialReport] = useState<FinancialReport | null>(null);
   const [selectedAction, setSelectedAction] = useState<string>('view');
   const [actionData, setActionData] = useState({
@@ -48,10 +47,6 @@ export default function AdminFinancePage() {
         // Fetch all payments
         const paymentsData = await financeApi.getOrderPayments('');
         setPayments(paymentsData);
-
-        // Fetch escrow balance
-        const balance = await financeApi.getEscrowBalance();
-        setEscrowBalance(balance);
 
         // Fetch financial report
         const report = await financeApi.getFinancialReport();
@@ -95,14 +90,11 @@ export default function AdminFinancePage() {
       const paymentsData = await financeApi.getOrderPayments('');
       setPayments(paymentsData);
 
-      const balance = await financeApi.getEscrowBalance();
-      setEscrowBalance(balance);
-
       const report = await financeApi.getFinancialReport();
       setFinancialReport(report);
     } catch (error) {
       console.error('Error performing action:', error);
-      alert(`Error: ${error.message || 'An error occurred'}`);
+      alert(`Error: ${(error instanceof Error && error.message) || 'An error occurred'}`);
     }
   };
 
@@ -249,7 +241,7 @@ export default function AdminFinancePage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.gateway}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.type}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <RequestStatusBadge status={payment.status.toLowerCase()} />
+                    <RequestStatusBadge status={payment.status} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(payment.createdAt).toLocaleDateString()}

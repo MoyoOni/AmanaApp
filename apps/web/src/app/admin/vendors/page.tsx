@@ -75,10 +75,6 @@ export default function AdminVendorsPage() {
     );
   });
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
-  };
-
   if (loading) {
     return (
       <AdminLayout>
@@ -177,7 +173,7 @@ export default function AdminVendorsPage() {
                     {vendor.performanceScore}/100
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <RequestStatusBadge status={vendor.vettingStatus.toLowerCase()} />
+                    <RequestStatusBadge status={vendor.vettingStatus} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">

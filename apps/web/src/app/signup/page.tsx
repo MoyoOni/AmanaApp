@@ -12,7 +12,6 @@ import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
 import { authApi } from '@/lib/queries';
 import { useAuthStore } from '@/store/auth';
-import type { UserProfile } from '@/types';
 
 const signupSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),

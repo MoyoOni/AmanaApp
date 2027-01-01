@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
-import { logisticsApi } from '@/lib/logistics-api';
-import { Shipment, ShipmentStatus } from '@amana/core';
+import { logisticsApi, type Shipment } from '@/lib/logistics-api';
+import { ShipmentStatus } from '@amana/core';
 import { RequestStatusBadge } from '@/components/ui/status';
 
 export default function AdminLogisticsPage() {
@@ -261,7 +261,7 @@ export default function AdminLogisticsPage() {
                     {shipment.eta ? new Date(shipment.eta).toLocaleDateString() : '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <RequestStatusBadge status={shipment.status.toLowerCase()} />
+                    <RequestStatusBadge status={shipment.status} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex flex-col space-y-2">

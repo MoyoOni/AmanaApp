@@ -4,19 +4,9 @@ import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
-import { disputesApi } from '@/lib/disputes-api';
-import { Dispute, DisputeStatus, DisputeType, DisputeSeverity } from '@amana/core';
+import { disputesApi, type Dispute } from '@/lib/disputes-api';
+import { DisputeStatus, DisputeType, DisputeSeverity } from '@amana/core';
 import { RequestStatusBadge } from '@/components/ui/status';
-
-interface DisputeWithPagination {
-  data: Dispute[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-}
 
 export default function AdminDisputesPage() {
   const [disputes, setDisputes] = useState<Dispute[]>([]);
@@ -228,7 +218,7 @@ export default function AdminDisputesPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dispute.raisedBy.name}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <RequestStatusBadge status={dispute.status.toLowerCase()} />
+                    <RequestStatusBadge status={dispute.status} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex flex-col space-y-2">

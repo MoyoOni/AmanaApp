@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { isAxiosError } from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -10,7 +11,6 @@ import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select } from '@/components/ui/select';
 import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
 import { quotesApi, type CreateQuotePayload } from '@/lib/quotes-api';
@@ -65,10 +65,10 @@ export default function CreateQuotePage() {
     },
   });
 
-  const { register, handleSubmit, formState: { errors }, watch, setValue } = form;
+  const { register, handleSubmit, formState: { errors }, setValue } = form;
 
   // Handle line item changes
-  const updateLineItem = (index: number, field: keyof LineItem, value: any) => {
+  const updateLineItem = (index: number, field: keyof LineItem, value: string | number) => {
     setLineItems(prevItems => {
       const updated = [...prevItems];
       const currentItem = updated[index];
@@ -182,9 +182,10 @@ export default function CreateQuotePage() {
       toast.success('Quote created successfully!');
       router.push('/vendor/quotes');
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to create quote:', error);
-      toast.error(error?.response?.data?.message || 'Failed to create quote');
+      const message = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
+      toast.error(message || 'Failed to create quote');
     } finally {
       setLoading(false);
     }

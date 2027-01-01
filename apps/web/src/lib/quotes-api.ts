@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { RequestDetail, UserProfile } from '@/types';
+import type { RequestDetail } from '@/types';
 
 // ─── Quotes API ────────────────────────────────────────────────────────────────
 

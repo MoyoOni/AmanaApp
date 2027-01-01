@@ -10,7 +10,7 @@ import Link from 'next/link';
 import type { UserProfile } from '@/types';
 
 export default function ProfilePage() {
-  const { user, isHydrated, isAuthenticated } = useAuthStore();
+  const { isHydrated, isAuthenticated } = useAuthStore();
   const { data: profile, isLoading, isError, refetch } = useQuery<UserProfile>({
     queryKey: ['profile'],
     queryFn: authApi.me,

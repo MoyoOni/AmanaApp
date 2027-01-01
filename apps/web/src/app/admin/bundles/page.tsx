@@ -45,7 +45,9 @@ export default function AdminBundlesPage() {
 
   const handleComponentChange = (index: number, field: string, value: string | number) => {
     const updatedComponents = [...formData.components];
-    updatedComponents[index] = { ...updatedComponents[index], [field]: value };
+    const current = updatedComponents[index];
+    if (!current) return;
+    updatedComponents[index] = { ...current, [field]: value };
     setFormData(prev => ({ ...prev, components: updatedComponents }));
   };
 
@@ -305,7 +307,7 @@ export default function AdminBundlesPage() {
                   <div className="col-span-1">
                     <Button 
                       type="button" 
-                      variant="destructive" 
+                      variant="danger" 
                       size="sm"
                       onClick={() => removeComponent(index)}
                     >
@@ -385,7 +387,7 @@ export default function AdminBundlesPage() {
                         Edit
                       </Button>
                       <Button 
-                        variant="destructive" 
+                        variant="danger" 
                         size="sm"
                         onClick={() => handleDelete(bundle.id)}
                       >

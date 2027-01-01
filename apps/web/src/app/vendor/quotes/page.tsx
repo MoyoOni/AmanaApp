@@ -145,7 +145,7 @@ export default function VendorQuotesPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredQuotes.map((quote: any) => (
+              {filteredQuotes.map((quote) => (
                 <tr key={quote.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <Link href={`/vendor/quotes/${quote.id}`} className="text-blue-600 hover:underline">

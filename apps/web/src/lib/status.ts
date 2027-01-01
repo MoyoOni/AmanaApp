@@ -2,7 +2,7 @@ import type { RequestStatus, QuoteStatus } from '@amana/core';
 
 type BadgeVariant = 'default' | 'success' | 'warning' | 'error' | 'info' | 'muted';
 
-export function requestStatusVariant(status: RequestStatus): BadgeVariant {
+export function requestStatusVariant(status: string): BadgeVariant {
   switch (status) {
     case 'SUBMITTED':
     case 'UNDER_REVIEW':
@@ -25,8 +25,8 @@ export function requestStatusVariant(status: RequestStatus): BadgeVariant {
   }
 }
 
-export function requestStatusLabel(status: RequestStatus): string {
-  const labels: Record<RequestStatus, string> = {
+export function requestStatusLabel(status: string): string {
+  const labels: Record<RequestStatus, string> & Record<string, string | undefined> = {
     DRAFT: 'Draft',
     SUBMITTED: 'Submitted',
     UNDER_REVIEW: 'Under Review',
