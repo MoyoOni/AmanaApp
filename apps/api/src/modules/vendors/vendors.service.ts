@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../db/prisma.service';
+import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import { Prisma, VendorStatus, ProcurementCategory, OrderStatus } from '@prisma/client';
 
 @Injectable()
@@ -25,6 +25,7 @@ export class VendorsService {
     }
 
     const vendor = await this.prisma.vendor.create({
+      omit: WITH_BANK_DETAILS,
       data: {
         userId,
         legalName: vendorData.legalName,
@@ -74,6 +75,7 @@ export class VendorsService {
     }
 
     return this.prisma.vendor.findMany({
+      omit: WITH_BANK_DETAILS,
       where: whereClause,
       include: {
         quotes: {
@@ -86,13 +88,14 @@ export class VendorsService {
     });
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, hideBudget: boolean) {
     const vendor = await this.prisma.vendor.findUnique({
+      omit: WITH_BANK_DETAILS,
       where: { id },
       include: {
         quotes: {
           include: {
-            request: true,
+            request: { omit: { budgetMin: hideBudget, budgetMax: hideBudget } },
           },
         },
         documents: true,
@@ -136,6 +139,7 @@ export class VendorsService {
     }
 
     const updatedVendor = await this.prisma.vendor.update({
+      omit: WITH_BANK_DETAILS,
       where: { id },
       data: {
         ...updateData,

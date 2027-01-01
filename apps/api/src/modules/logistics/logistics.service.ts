@@ -62,7 +62,7 @@ export class LogisticsService {
       include: {
         order: {
           include: {
-            buyer: { select: { id: true, name: true, email: true } },
+            buyer: { select: { id: true, name: true, email: !vendorUserId } },
           },
         },
         vendor: true,
@@ -71,13 +71,13 @@ export class LogisticsService {
     });
   }
 
-  async findShipmentById(id: string) {
+  async findShipmentById(id: string, isVendor: boolean) {
     return this.prisma.shipment.findUnique({
       where: { id },
       include: {
         order: {
           include: {
-            buyer: { select: { id: true, name: true, email: true } },
+            buyer: { select: { id: true, name: true, email: !isVendor } },
           },
         },
         vendor: true,

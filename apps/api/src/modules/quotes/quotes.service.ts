@@ -81,12 +81,12 @@ export class QuotesService {
       },
       include: {
         request: {
+          omit: { budgetMin: true, budgetMax: true },
           include: {
             buyer: {
               select: {
                 id: true,
                 name: true,
-                email: true,
               },
             },
           },
@@ -102,12 +102,12 @@ export class QuotesService {
       where: { id, vendor: { userId } },
       include: {
         request: {
+          omit: { budgetMin: true, budgetMax: true },
           include: {
             buyer: {
               select: {
                 id: true,
                 name: true,
-                email: true,
               },
             },
             attachments: true,

@@ -9,7 +9,7 @@ import { OrdersService } from './orders.service';
 
 describe('OrdersController vendor access', () => {
   const prisma = {
-    order: { count: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+    order: { count: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
     orderEvent: { create: jest.fn() },
   };
   const vendor = { id: 'user-1', email: 'vendor@test.ng', role: UserRole.VENDOR };
@@ -70,5 +70,25 @@ describe('OrdersController vendor access', () => {
     expect(prisma.order.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: { status: OrderStatus.DELIVERED } }),
     );
+  });
+
+  it.each([
+    [UserRole.VENDOR, true],
+    [UserRole.BUYER, false],
+    [UserRole.ADMIN, false],
+  ])('should decide for %s whether buyer email and budget are hidden', async (role, hidden) => {
+    const user = { id: 'user-1', email: 'user@test.ng', role };
+    prisma.order.findMany.mockResolvedValue([]);
+    prisma.order.findUnique.mockResolvedValue({ buyerId: 'user-1', quote: { vendor: { userId: 'user-1' } } });
+
+    await controller.findAllOrders(user);
+    await controller.findOneOrder(user, 'ord-1');
+
+    const include = expect.objectContaining({
+      request: { omit: { budgetMin: hidden, budgetMax: hidden } },
+      buyer: { select: { id: true, name: true, email: !hidden } },
+    });
+    expect(prisma.order.findMany).toHaveBeenCalledWith(expect.objectContaining({ include }));
+    expect(prisma.order.findUnique).toHaveBeenCalledWith(expect.objectContaining({ include }));
   });
 });

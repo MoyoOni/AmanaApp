@@ -1,11 +1,21 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
 
-// Queries that include a user would otherwise return these to the client.
+// Queries that include a user or vendor would otherwise return these to the client.
 // Code that needs them must opt in with `omit: { passwordHash: false }`.
 const clientOptions = {
-  omit: { user: { passwordHash: true, mfaSecret: true } },
+  omit: {
+    user: { passwordHash: true, mfaSecret: true },
+    vendor: { bankName: true, bankAccountNo: true, bankAccountName: true },
+  },
 } satisfies Prisma.PrismaClientOptions;
+
+// Only for payouts, staff and the vendor themselves: buyers must pay through escrow
+export const WITH_BANK_DETAILS = {
+  bankName: false,
+  bankAccountNo: false,
+  bankAccountName: false,
+} satisfies Prisma.VendorOmit;
 
 @Injectable()
 export class PrismaService extends PrismaClient<typeof clientOptions> implements OnModuleInit, OnModuleDestroy {

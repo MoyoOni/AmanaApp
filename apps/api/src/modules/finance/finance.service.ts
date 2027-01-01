@@ -1,5 +1,5 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../../db/prisma.service';
+import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import { OrderStatus, ProcurementCategory } from '@prisma/client';
 
 @Injectable()
@@ -65,7 +65,7 @@ export class FinanceService {
       where: { id: orderId },
       include: {
         request: true,
-        quote: { include: { vendor: true } },
+        quote: { include: { vendor: { omit: WITH_BANK_DETAILS } } },
         disputes: { select: { id: true }, take: 1 },
         // An order can be marked DISPUTED without a Dispute record
         events: {

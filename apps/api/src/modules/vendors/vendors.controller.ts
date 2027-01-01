@@ -169,7 +169,7 @@ export class VendorsController {
   @ApiOperation({ summary: 'Get vendor by ID' })
   async findOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     if (user.role === UserRole.VENDOR) await this.vendorsService.assertOwnedBy(id, user.id);
-    return await this.vendorsService.findOne(id);
+    return await this.vendorsService.findOne(id, user.role === UserRole.VENDOR);
   }
 
   @Patch(':id')

@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../db/prisma.service';
+import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import {
   Prisma, RequestStatus, QuoteStatus, VendorStatus, VendorTier,
   OrderStatus, ProcurementCategory, UserRole, Vendor,
@@ -70,6 +70,7 @@ export class AdminService {
 
   async getAllVendors(filter: { status?: string; tier?: string; category?: string } = {}) {
     return this.prisma.vendor.findMany({
+      omit: WITH_BANK_DETAILS,
       where: {
         ...(filter.status && { status: filter.status as VendorStatus }),
         ...(filter.tier && { tier: filter.tier as VendorTier }),

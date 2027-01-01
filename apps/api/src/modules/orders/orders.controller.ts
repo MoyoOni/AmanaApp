@@ -116,7 +116,7 @@ export class OrdersController {
     }
 
     try {
-      return await this.ordersService.updateStatus(id, newStatus, user.id);
+      return await this.ordersService.updateStatus(id, newStatus, user.id, user.role === UserRole.VENDOR);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       if (message.includes('not found')) {

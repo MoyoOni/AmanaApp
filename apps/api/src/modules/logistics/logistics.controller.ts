@@ -82,7 +82,7 @@ export class LogisticsController {
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
   ) {
-    const shipment = await this.logisticsService.findShipmentById(id);
+    const shipment = await this.logisticsService.findShipmentById(id, user.role === UserRole.VENDOR);
     
     if (!shipment) {
       throw new NotFoundException('Shipment not found');
@@ -117,7 +117,7 @@ export class LogisticsController {
   ) {
     // Verify permissions
     if (user.role === UserRole.VENDOR) {
-      const shipment = await this.logisticsService.findShipmentById(id);
+      const shipment = await this.logisticsService.findShipmentById(id, user.role === UserRole.VENDOR);
       if (!shipment || shipment.vendor.userId !== user.id) {
         throw new NotFoundException('Shipment not found or unauthorized');
       }
@@ -138,7 +138,7 @@ export class LogisticsController {
   ) {
     // Verify permissions
     if (user.role === UserRole.VENDOR) {
-      const shipment = await this.logisticsService.findShipmentById(id);
+      const shipment = await this.logisticsService.findShipmentById(id, user.role === UserRole.VENDOR);
       if (!shipment || shipment.vendor.userId !== user.id) {
         throw new NotFoundException('Shipment not found or unauthorized');
       }
@@ -159,7 +159,7 @@ export class LogisticsController {
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
   ) {
-    const shipment = await this.logisticsService.findShipmentById(id);
+    const shipment = await this.logisticsService.findShipmentById(id, user.role === UserRole.VENDOR);
     
     if (!shipment) {
       throw new NotFoundException('Shipment not found');

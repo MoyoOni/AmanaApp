@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { VendorsService } from './vendors.service';
-import { PrismaService } from '../../db/prisma.service';
+import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import { Vendor, VendorDocument, ProcurementCategory } from '@prisma/client';
 
 describe('VendorsService', () => {
@@ -66,6 +66,7 @@ describe('VendorsService', () => {
 
       expect(result).toEqual(expectedVendor);
       expect(prismaService.vendor.create).toHaveBeenCalledWith({
+        omit: WITH_BANK_DETAILS,
         data: {
           legalName: 'Test Vendor',
           contactName: 'John Doe',
@@ -85,7 +86,9 @@ describe('VendorsService', () => {
 
       await vendorsService.registerVendor(data, 'user-1');
 
-      expect(prismaService.vendor.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: 'user-1' }) });
+      expect(prismaService.vendor.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ userId: 'user-1' }) }),
+      );
     });
 
     it('should reject a second profile for the same user', async () => {

@@ -13,7 +13,7 @@ export class DisputesService {
     severity: DisputeSeverity;
     description: string;
     evidenceUrls?: string[];
-  }) {
+  }, isVendor: boolean) {
     return this.prisma.dispute.create({
       data: {
         orderId: data.orderId,
@@ -25,14 +25,14 @@ export class DisputesService {
       },
       include: {
         order: {
-          include: { buyer: { select: { id: true, name: true, email: true } } },
+          include: { buyer: { select: { id: true, name: true, email: !isVendor } } },
         },
-        raisedBy: { select: { id: true, name: true, email: true } },
+        raisedBy: { select: { id: true, name: true, email: !isVendor } },
       },
     });
   }
 
-  async findAllDisputes(params?: {
+  async findAllDisputes(params: {
     status?: DisputeStatus;
     type?: DisputeType;
     severity?: DisputeSeverity;
@@ -40,8 +40,8 @@ export class DisputesService {
     order?: Prisma.OrderWhereInput;
     page?: number;
     limit?: number;
-  }) {
-    const { status, type, severity, orderId, order, page = 1, limit = 10 } = params || {};
+  }, isVendor: boolean) {
+    const { status, type, severity, orderId, order, page = 1, limit = 10 } = params;
 
     const skip = (page - 1) * limit;
 
@@ -49,9 +49,9 @@ export class DisputesService {
       where: { status, type, severity, orderId, order },
       include: {
         order: {
-          include: { buyer: { select: { id: true, name: true, email: true } } },
+          include: { buyer: { select: { id: true, name: true, email: !isVendor } } },
         },
-        raisedBy: { select: { id: true, name: true, email: true } },
+        raisedBy: { select: { id: true, name: true, email: !isVendor } },
       },
       skip,
       take: limit,
@@ -73,14 +73,14 @@ export class DisputesService {
     };
   }
 
-  async findDisputeById(id: string) {
+  async findDisputeById(id: string, isVendor: boolean) {
     return this.prisma.dispute.findUnique({
       where: { id },
       include: {
         order: {
-          include: { buyer: { select: { id: true, name: true, email: true } } },
+          include: { buyer: { select: { id: true, name: true, email: !isVendor } } },
         },
-        raisedBy: { select: { id: true, name: true, email: true } },
+        raisedBy: { select: { id: true, name: true, email: !isVendor } },
         attachments: true,
       },
     });

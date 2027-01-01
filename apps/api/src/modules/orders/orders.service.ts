@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
-import { OrderStatus, Prisma } from '@prisma/client';
+import { OrderStatus, Prisma, UserRole } from '@prisma/client';
 
 @Injectable()
 export class OrdersService {
@@ -56,6 +56,7 @@ export class OrdersService {
     startDate?: Date;
     endDate?: Date;
   }) {
+    const isVendor = Boolean(filters?.vendorUserId);
     const whereClause: Prisma.OrderWhereInput = {};
 
     if (filters?.buyerId) {
@@ -80,30 +81,31 @@ export class OrdersService {
     return this.prisma.order.findMany({
       where: whereClause,
       include: {
-        request: true,
+        request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },
         quote: {
           include: {
             vendor: true,
           },
         },
-        buyer: { select: { id: true, name: true, email: true } },
+        buyer: { select: { id: true, name: true, email: !isVendor } },
       },
       orderBy: { createdAt: 'desc' },
     });
   }
 
   async findOne(id: string, userId: string, userRole: string) {
+    const isVendor = userRole === UserRole.VENDOR;
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: {
-        request: true,
+        request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },
         quote: {
           include: {
             vendor: true,
             lineItems: true,
           },
         },
-        buyer: { select: { id: true, name: true, email: true } },
+        buyer: { select: { id: true, name: true, email: !isVendor } },
         shipments: true,
         payments: true,
         disputes: true,
@@ -134,7 +136,7 @@ export class OrdersService {
     if (owned === 0) throw new ForbiddenException('You can only update your own orders');
   }
 
-  async updateStatus(id: string, newStatus: OrderStatus, updatedBy: string) {
+  async updateStatus(id: string, newStatus: OrderStatus, updatedBy: string, isVendor: boolean) {
     const order = await this.prisma.order.findUnique({
       where: { id },
     });
@@ -155,13 +157,13 @@ export class OrdersService {
         status: newStatus,
       },
       include: {
-        request: true,
+        request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },
         quote: {
           include: {
             vendor: true,
           },
         },
-        buyer: { select: { id: true, name: true, email: true } },
+        buyer: { select: { id: true, name: true, email: !isVendor } },
       },
     });
 
