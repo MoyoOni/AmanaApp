@@ -34,7 +34,7 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 29 P0 · 35 P1 · 18 P2 · 1 P3
+**Open tasks:** 29 P0 · 37 P1 · 18 P2 · 1 P3
 
 ---
 
@@ -80,7 +80,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-001 | 🔴 P0 | S | **Fix staff sign-in after two-factor setup** | The sign-in screen sends the code to `/auth/mfa/complete`, which does not exist (404). Admin and Finance staff can sign in once, then never again. | Staff can sign out and back in with a code. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-002 | 🔴 P0 | S | **Lock a quote once it is approved** | A vendor can change an approved quote (₦900,000 to ₦1 in our test) or re-send it, which sets it back to Sent. | Approved, rejected, expired and cancelled quotes cannot be edited, sent or moved back. | PRD 3.6 | 🔄 Built, needs a check |
 | AM-003 | 🔴 P0 | S | **Check quote amounts on the server** | The API accepted a total of −₦100, and a total of ₦5 for items worth ₦500. | The server works out the total from the items and refuses zero or negative amounts. | PRD 3.6 | 🔄 Built, needs a check |
-| AM-004 | 🔴 P0 | M | **Only approved, assigned vendors can quote** | A suspended vendor could quote, on a request never assigned to them, in a category they do not serve. | The API checks vendor status and assignment. A buyer also cannot approve an open quote from a suspended vendor, which is still possible. Needs D-02 and AM-030. | BRD 4.1, DRD 2.4 | ⬜ |
+| AM-004 | 🔴 P0 | M | **Only approved, assigned vendors can quote** | A suspended vendor could quote, on a request never assigned to them, in a category they do not serve. | The API checks vendor status and assignment. Built so far: suspended and deactivated vendors cannot quote, and buyers cannot see or approve their open quotes. Needs D-02 and AM-030. | BRD 4.1, DRD 2.4 | ⬜ |
 | AM-005 | 🔴 P0 | M | **Make agent cash collection safe, or switch it off** | Collecting ₦50 marked a cancelled ₦900,000 order as Paid. The daily limit is ignored: ₦5m passed a ₦1,000 limit. | Limit enforced, part-payments tracked, order steps followed, history recorded. Switch the route off until then (D-08). | PRD 3.12 | 🔄 Switched off; safe version not built |
 | AM-006 | 🔴 P0 | S | **Switch off UnityFund investing** | Any signed-in user can record an active investment with a promised return, without paying. The BRD and PRD place this after the MVP. | The investing route is unavailable until D-07 is decided. | BRD 6.2, PRD 5 | 🔄 Built, needs a check |
 | AM-007 | 🔴 P0 | S | **Secure the payment start route** | Any signed-in user can start a payment for any order, and the browser chooses the amount. | Only the order's buyer can pay, and the server sets the amount. | PRD 3.7 | ⬜ |
@@ -93,6 +93,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-014 | 🟠 P1 | M | **Keep buyers and vendors from swapping contact details** | Free-text fields can carry phone numbers and emails, which bypasses Amana. | Contact details in notes and descriptions are flagged or hidden. | BRD 6.3 | ⬜ |
 | AM-015 | 🟠 P1 | S | **Set exact permissions for Finance** | Finance can approve vendors and change orders, the same as Admin. The documents do not say if that is intended. | Permissions match the decision in D-09. | PRD 3.1 | ⬜ |
 | AM-016 | 🟠 P1 | M | **Update packages with known security problems** | The production audit shows 69 high and 49 moderate advisories. | No high advisories left without a written reason. | Launch E28 | ⬜ |
+| AM-017 | 🟠 P1 | S | **Keep sign-in redirects inside Amana** | A link to the sign-in page can carry any web address, and the user is sent there after signing in. | Only pages inside Amana are accepted. | Architecture 7.2 | ⬜ |
 
 ### Milestone 2: One complete order, from request to payout
 
@@ -147,8 +148,8 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
 | UX-01 | 🔴 P0 | S | **Restore button and badge styling** | The web app does not load styles used only by shared components. Small buttons are 20px tall, and some status badges have no background. | Buttons and badges look as designed on every page. | DRD 4.4 | 🔄 Built, needs a check |
-| UX-02 | 🔴 P0 | M | **Menu on phones for vendors and staff** | Below laptop size the sidebar disappears and nothing replaces it. Buyers do have a phone menu. | Every role can reach every section on a phone. | DRD 1, 3 | ⬜ |
-| UX-03 | 🔴 P0 | S | **Send each role to its own home after sign-in** | Everyone lands on the buyer dashboard, including vendors and staff. | Vendors reach the vendor portal and staff the admin area. | DRD 3 | ⬜ |
+| UX-02 | 🔴 P0 | M | **Menu on phones for vendors and staff** | Below laptop size the sidebar disappears and nothing replaces it. Buyers do have a phone menu. | Every role can reach every section on a phone. | DRD 1, 3 | 🔄 Built, needs a check |
+| UX-03 | 🔴 P0 | S | **Send each role to its own home after sign-in** | Everyone lands on the buyer dashboard, including vendors and staff. | Vendors reach the vendor portal and staff the admin area. | DRD 3 | 🔄 Built, needs a check |
 | UX-04 | 🟠 P1 | S | **Remove or finish dead buttons and links** | View, Export Data, Add Vendor, Run Report, Generate Report, Send and Manage. | Nothing on screen does nothing. | DRD 1 | ⬜ |
 | UX-05 | 🟠 P1 | S | **Replace made-up figures** | The vendor dashboard shows two invented quotes. | Real numbers, or an honest empty state. | DRD 2.4 | ⬜ |
 | UX-06 | 🟠 P1 | M | **Home page that explains and reassures** | No Sign In link, no explanation of how Amana works, and no contact. | Visitors understand the service, can sign in and can reach support. | DRD 2.1 | ⬜ |
@@ -164,6 +165,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | ⬜ |
 | UX-17 | 🟡 P2 | S | **App icons** | The install icons do not exist, so the app cannot be installed properly on Android. | App installs with the Amana icon. | Launch E22 | ⬜ |
 | UX-18 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | ⬜ |
+| UX-19 | 🟠 P1 | S | **Sign out on a phone for buyers** | The only Sign out button is in the sidebar, which buyers do not get on a phone. | Buyers can sign out from their profile on any device. | PRD 3.1 | ⬜ |
 
 ### Engineering and launch
 
