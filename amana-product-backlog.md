@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 12 P0 · 16 P1 · 9 P2 · 1 P3
+**Open tasks:** 11 P0 · 16 P1 · 9 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 45
+**Built, waiting for someone else to check:** 46
 
 ---
 
@@ -112,7 +112,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-028 | 🔴 P0 | M | **Vendor request list** | To quote, a vendor must type in a request ID that the app never shows them. | Vendor opens an assigned request and quotes from it. Needs AM-030. | DRD 2.4 | 🔄 Built, needs a check |
 | AM-029 | 🔴 P0 | M | **Vendor quote pages** | View and Edit lead to "page not found", and Send does nothing. | Vendors can view, edit, send and cancel a quote, and save a draft. | DRD 2.4 | 🔄 Built, needs a check |
 | AM-030 | 🔴 P0 | L | **Invite vendors to quote (RFQ)** | The database has a table for this, but no code uses it. | Staff pick vetted vendors by category and region, set a deadline and see responses. | PRD 3.4, Runbook 3.2 | 🔄 Built, needs a check |
-| AM-031 | 🔴 P0 | L | **Request review workspace** | Staff can only change a status; View does nothing. Requests have no structured list of items. | Staff turn a request into items and quantities, use a checklist, add notes and see files. | PRD 3.4, DRD 2.3 | ⬜ |
+| AM-031 | 🔴 P0 | L | **Request review workspace** | Staff can only change a status; View does nothing. Requests have no structured list of items. | Staff turn a request into items and quantities, use a checklist, add notes and see files. Files need AM-027. The checklist is the same for every category until Ops writes the per-category ones. | PRD 3.4, DRD 2.3 | 🔄 Built, needs a check |
 | AM-032 | 🟠 P1 | M | **Quote curation** | Vendor quotes go straight to the buyer. Staff cannot compare, annotate or recommend. | Staff choose which 1–3 quotes the buyer sees and mark one as recommended. | BRD 4.1, PRD 3.4 | 🔄 Built, needs a check |
 | AM-033 | 🟠 P1 | S | **Keep request status in step with its order** | A request stays Approved after its order is delivered or closed. | Request status follows the order. | PRD 3.2 | 🔄 Built, needs a check |
 | AM-034 | 🟠 P1 | M | **Delivery verification** | A delivery marked Delivered does not update the order, and there is no approval screen. | Staff review proof and approve; only then can funds be released. | PRD 3.9, BRD 4.1 | ⬜ |
@@ -286,7 +286,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 **📋 Features**
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
-| 🔴 **P0** | Request management dashboard (review, assign, escalate) | 🔄 | Status changes only; AM-031 |
+| 🔴 **P0** | Request management dashboard (review, assign, escalate) | 🔄 | Review is built, not checked (AM-031); assigning and escalating are not |
 | 🔴 **P0** | Vendor onboarding and approval workflow | 🔄 | Status changes only; AM-046 |
 | 🔴 **P0** | Quote curation and approval | 🔄 | Built, not checked; AM-032 |
 | 🔴 **P0** | Order tracking and fulfillment oversight | 🔄 | AM-034 |
