@@ -102,9 +102,11 @@ model Request {
   urgency         RequestUrgency      @default(FLEXIBLE)
   status          RequestStatus       @default(DRAFT)
   internalNotes   String?
+  bundleId        String?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   attachments     Attachment[]
+  bundle          Bundle?             @relation(fields: [bundleId], references: [id])
   orders          Order[]
   quotes          Quote[]
   buyer           User                @relation(fields: [buyerId], references: [id])
@@ -331,6 +333,7 @@ model Bundle {
   isActive    Boolean             @default(true)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
+  requests    Request[]
 
   @@map("bundles")
 }
@@ -476,19 +479,19 @@ enum NotificationStatus {
 }
 
 model FundingPool {
-  id                  String        @id @default(uuid())
-  name                String
-  description         String
-  totalAmount         Int
-  fundedAmount        Int           @default(0)
-  minInvestment       Int
-  maxInvestment       Int
-  expectedReturnRate  Float
-  durationMonths      Int
-  status              PoolStatus
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-  investments         Investment[]
+  id                 String       @id @default(uuid())
+  name               String
+  description        String
+  totalAmount        Int
+  fundedAmount       Int          @default(0)
+  minInvestment      Int
+  maxInvestment      Int
+  expectedReturnRate Float
+  durationMonths     Int
+  status             PoolStatus
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  investments        Investment[]
 }
 
 enum PoolStatus {
@@ -498,17 +501,17 @@ enum PoolStatus {
 }
 
 model Investment {
-  id            String      @id @default(uuid())
-  userId        String
-  poolId        String
-  amount        Int
-  status        InvestmentStatus
-  payoutAmount  Int?
-  payoutDate    DateTime?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-  user          User        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  pool          FundingPool @relation(fields: [poolId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  id           String           @id @default(uuid())
+  userId       String
+  poolId       String
+  amount       Int
+  status       InvestmentStatus
+  payoutAmount Int?
+  payoutDate   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pool         FundingPool      @relation(fields: [poolId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 }
 
 enum InvestmentStatus {

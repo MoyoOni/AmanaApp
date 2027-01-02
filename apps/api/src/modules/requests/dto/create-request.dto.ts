@@ -1,4 +1,4 @@
-import { IsEnum, IsString, IsOptional, IsInt, Min, IsNotEmpty, MaxLength } from 'class-validator';
+import { IsEnum, IsString, IsOptional, IsInt, IsUUID, Min, IsNotEmpty, MaxLength } from 'class-validator';
 import { ProcurementCategory, RequestUrgency } from '@prisma/client';
 
 export class CreateRequestDto {
@@ -43,4 +43,8 @@ export class CreateRequestDto {
   @Min(0)
   @IsOptional()
   budgetMax?: number;
+
+  @IsUUID()
+  @IsOptional()
+  bundleId?: string;
 }

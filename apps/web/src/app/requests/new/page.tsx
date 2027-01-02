@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import { isAxiosError } from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -14,13 +14,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
 import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
+import { errorMessage } from '@/lib/api';
+import { bundlesApi } from '@/lib/bundles-api';
 import { requestsApi, type CreateRequestPayload } from '@/lib/queries';
-import { ProcurementCategory, RequestUrgency } from '@amana/core';
+import { ProcurementCategory, RequestUrgency, type Bundle } from '@amana/core';
+
+// The API refuses longer descriptions
+const MAX_DESCRIPTION = 2000;
 
 const requestSchema = z.object({
   category: z.nativeEnum(ProcurementCategory),
   subCategory: z.string().optional(),
-  description: z.string().min(10, 'Description must be at least 10 characters'),
+  description: z.string().min(10, 'Description must be at least 10 characters').max(MAX_DESCRIPTION, 'Description must be at most 2,000 characters'),
   deliveryCity: z.string().min(2, 'Delivery city must be at least 2 characters'),
   deliveryLga: z.string().min(2, 'Delivery LGA must be at least 2 characters'),
   deliveryAddress: z.string().min(5, 'Delivery address must be at least 5 characters'),
@@ -48,8 +53,23 @@ const urgencyOptions = [
 
 type FormData = z.infer<typeof requestSchema>;
 
+function describeBundle(bundle: Bundle): string {
+  const items = bundle.components.map((item) => `- ${item.quantity} ${item.unit} ${item.name}`);
+  return [bundle.name, bundle.description, ...(items.length > 0 ? ['', 'Includes:', ...items] : [])].join('\n').slice(0, MAX_DESCRIPTION);
+}
+
 export default function CreateRequestPage() {
+  // next build requires a Suspense boundary around useSearchParams
+  return (
+    <Suspense>
+      <CreateRequestForm />
+    </Suspense>
+  );
+}
+
+function CreateRequestForm() {
   const router = useRouter();
+  const bundleId = useSearchParams().get('bundleId');
   const [loading, setLoading] = useState(false);
   
   const form = useForm<FormData>({
@@ -67,7 +87,28 @@ export default function CreateRequestPage() {
     },
   });
 
-  const { register, handleSubmit, formState: { errors } } = form;
+  const { register, handleSubmit, formState: { errors }, setValue } = form;
+
+  const { data: bundle, isError: isBundleMissing } = useQuery({
+    queryKey: ['bundle', bundleId],
+    queryFn: async () => {
+      const found = await bundlesApi.getBundle(bundleId ?? '');
+      if (!found.isActive) throw new Error('This bundle is no longer offered');
+      return found;
+    },
+    retry: 1,
+    enabled: Boolean(bundleId),
+    // Fetching again would overwrite what the buyer has typed
+    staleTime: Infinity,
+  });
+
+  useEffect(() => {
+    if (!bundle) return;
+    setValue('category', bundle.category);
+    setValue('description', describeBundle(bundle));
+    setValue('budgetMin', bundle.priceMinNgn ?? undefined);
+    setValue('budgetMax', bundle.priceMaxNgn ?? undefined);
+  }, [bundle, setValue]);
 
   const onSubmit = async (data: FormData) => {
     try {
@@ -84,6 +125,7 @@ export default function CreateRequestPage() {
         urgency: data.urgency,
         budgetMin: data.budgetMin,
         budgetMax: data.budgetMax,
+        bundleId: bundle?.id,
       };
       
       // Make API call
@@ -94,8 +136,7 @@ export default function CreateRequestPage() {
       router.refresh();
     } catch (error: unknown) {
       console.error('Failed to create request:', error);
-      const message = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
-      toast.error(message || 'Failed to create request');
+      toast.error(errorMessage(error, 'Failed to create request'));
     } finally {
       setLoading(false);
     }
@@ -109,6 +150,16 @@ export default function CreateRequestPage() {
       />
 
       <Card className="p-6 mt-6">
+        {bundle && (
+          <p className="mb-6 rounded-lg bg-gray-50 p-3 text-sm">
+            Based on the <strong>{bundle.name}</strong> bundle. Change anything you need.
+          </p>
+        )}
+        {isBundleMissing && (
+          <p className="mb-6 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            We could not load this bundle. You can still describe what you need below.
+          </p>
+        )}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <div>
             <Label htmlFor="category">Category *</Label>
@@ -204,7 +255,7 @@ export default function CreateRequestPage() {
               <Input
                 id="budgetMin"
                 type="number"
-                step="1000"
+                step="1"
                 {...register('budgetMin', { valueAsNumber: true })}
                 placeholder="0"
                 onChange={(e) => {
@@ -223,7 +274,7 @@ export default function CreateRequestPage() {
             <Input
               id="budgetMax"
               type="number"
-              step="1000"
+              step="1"
               {...register('budgetMax', { valueAsNumber: true })}
               placeholder="Maximum amount you're willing to spend"
               onChange={(e) => {

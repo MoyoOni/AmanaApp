@@ -41,6 +41,7 @@ export interface CreateRequestPayload {
   urgency?: RequestUrgency;
   budgetMin?: number;
   budgetMax?: number;
+  bundleId?: string;
 }
 
 export const requestsApi = {

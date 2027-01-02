@@ -68,6 +68,7 @@ export interface RequestDetail {
   budgetMax?: number | null;
   createdAt: string;
   updatedAt: string;
+  bundle?: { id: string; name: string } | null;
   quotes?: Quote[];
   _count?: { quotes: number };
 }

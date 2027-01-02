@@ -138,7 +138,8 @@ export default function RequestDetailPage() {
           <Card className="p-6">
             <h3 className="text-lg font-medium mb-4">Request Details</h3>
             <div className="prose max-w-none">
-              <p>{request.description}</p>
+              <p className="whitespace-pre-line">{request.description}</p>
+              {request.bundle && <p className="mt-3 text-sm text-gray-500">Bundle: {request.bundle.name}</p>}
             </div>
           </Card>
 

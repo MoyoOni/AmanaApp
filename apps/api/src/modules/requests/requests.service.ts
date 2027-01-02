@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { RequestStatus, RequestUrgency } from '@prisma/client';
 
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
@@ -10,6 +10,11 @@ export class RequestsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(buyerId: string, dto: CreateRequestDto) {
+    if (dto.bundleId) {
+      const bundles = await this.prisma.bundle.count({ where: { id: dto.bundleId, isActive: true } });
+      if (bundles === 0) throw new BadRequestException('This bundle is no longer available');
+    }
+
     return this.prisma.request.create({
       data: {
         buyerId,
@@ -22,6 +27,7 @@ export class RequestsService {
         urgency: dto.urgency ?? RequestUrgency.FLEXIBLE,
         budgetMin: dto.budgetMin,
         budgetMax: dto.budgetMax,
+        bundleId: dto.bundleId,
         status: RequestStatus.SUBMITTED,
       },
     });
@@ -46,12 +52,11 @@ export class RequestsService {
               { status: 'SENT', NOT: { vendor: { status: { in: BLOCKED_VENDOR_STATUSES } } } },
             ],
           },
-          // Staff notes are for staff only
-          omit: { adminNotes: true },
           include: { lineItems: true, vendor: BUYER_VENDOR_VIEW },
           orderBy: { isRecommended: 'desc' },
         },
         attachments: true,
+        bundle: { select: { id: true, name: true } },
       },
     });
     if (!request) throw new NotFoundException('Request not found');

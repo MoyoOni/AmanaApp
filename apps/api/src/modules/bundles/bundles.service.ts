@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
 import { ProcurementCategory } from '@prisma/client';
 import { CreateBundleDto, UpdateBundleDto } from '@amana/core';
@@ -35,8 +35,10 @@ export class BundlesService {
     });
   }
 
-  async findOne(id: string): Promise<BundleRecord | null> {
-    return this.prisma.bundle.findUnique({ where: { id } });
+  async findOne(id: string): Promise<BundleRecord> {
+    const bundle = await this.prisma.bundle.findUnique({ where: { id } });
+    if (!bundle) throw new NotFoundException('Bundle not found');
+    return bundle;
   }
 
   async update(id: string, dto: UpdateBundleDto): Promise<BundleRecord> {
