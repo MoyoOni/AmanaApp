@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
 import type { BundleAddOn } from '@amana/core';
-import { BundleFacts, TierBadge } from '@/components/bundles/bundle-facts';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { BundleFacts } from '@/components/bundles/bundle-facts';
+import { BuyerPage } from '@/components/layout/buyer-page';
 import { Card } from '@/components/ui/card';
+import { LinkButton } from '@/components/ui/link-button';
 import { LoadState } from '@/components/ui/load-state';
 import { VettedVendorsNote } from '@/components/ui/trust-note';
 import { bundlesApi } from '@/lib/bundles-api';
@@ -20,25 +20,21 @@ export default function BundlePage() {
 
   if (!bundle) {
     return (
-      <DashboardLayout title="Bundles & Catalogs">
+      <BuyerPage title="Bundle" back={{ label: 'Bundles', href: '/bundles' }}>
         <LoadState isLoading={isLoading} what="this bundle" onRetry={refetch} />
-      </DashboardLayout>
+      </BuyerPage>
     );
   }
 
   const requestUrl = `/requests/new?bundleId=${bundle.id}${addOns.length > 0 ? `&addOns=${addOns.join(',')}` : ''}`;
 
   return (
-    <DashboardLayout title="Bundles & Catalogs">
-      <Link href={`/bundles?category=${bundle.category}`} className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">
-        ← Other sizes
-      </Link>
-      <Card className="max-w-3xl space-y-6 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className="text-2xl font-bold">{bundle.name}</h2>
-          <TierBadge tier={bundle.tier} />
-        </div>
-        <p className="text-gray-600">{bundle.description}</p>
+    <BuyerPage
+      title={bundle.name}
+      intro={bundle.description}
+      back={{ label: 'Other sizes', href: `/bundles?category=${bundle.category}` }}
+    >
+      <Card className="max-w-3xl space-y-6 p-5 sm:p-6">
         <BundleFacts bundle={bundle} />
 
         <details open className="border-t border-gray-200 pt-4">
@@ -84,17 +80,14 @@ export default function BundlePage() {
         )}
 
         {bundle.isActive ? (
-          <Link
-            href={requestUrl}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-6 font-medium text-white hover:opacity-90 sm:w-auto"
-          >
+          <LinkButton href={requestUrl} variant="accent" className="min-h-13 w-full font-display text-2xl font-bold sm:w-auto sm:px-10">
             Request this Bundle
-          </Link>
+          </LinkButton>
         ) : (
-          <p className="rounded-lg bg-gray-50 p-3 text-sm">This bundle is no longer offered.</p>
+          <p className="rounded-lg bg-surface p-3 text-sm">This bundle is no longer offered.</p>
         )}
         <VettedVendorsNote />
       </Card>
-    </DashboardLayout>
+    </BuyerPage>
   );
 }

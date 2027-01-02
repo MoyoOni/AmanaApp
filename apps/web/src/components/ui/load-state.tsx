@@ -20,7 +20,7 @@ export function LoadState({ isLoading, what, onRetry }: LoadStateProps) {
   }
   return (
     <Card className="p-6 text-center">
-      <p className="text-red-600 mb-4">We could not load {what}. Please check your connection and try again.</p>
+      <p className="text-signal mb-4">We could not load {what}. Please check your connection and try again.</p>
       <Button variant="secondary" onClick={onRetry}>
         Try again
       </Button>

@@ -1,18 +1,18 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { Menu } from 'lucide-react';
 import { Sidebar, type NavItem } from './sidebar';
-import { Header } from './header';
 
 interface PortalShellProps {
   navItems: NavItem[];
+  // Names the area on a phone, where the sidebar is hidden
   title: string;
-  subtitle: string;
   children: ReactNode;
 }
 
 // The page frame for vendors and staff. Below laptop size the sidebar opens from a menu button.
-export function PortalShell({ navItems, title, subtitle, children }: PortalShellProps) {
+export function PortalShell({ navItems, title, children }: PortalShellProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -30,13 +30,23 @@ export function PortalShell({ navItems, title, subtitle, children }: PortalShell
   }, [isMenuOpen]);
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-surface">
       <Sidebar navItems={navItems} isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
       <div className="flex flex-col flex-1 overflow-hidden lg:pl-60" inert={isMenuOpen}>
-        <Header title={title} subtitle={subtitle} isPageHeading={false} onMenuClick={() => setIsMenuOpen(true)} />
+        <div className="flex h-16 shrink-0 items-center gap-2 bg-primary px-4 text-white lg:hidden">
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(true)}
+            aria-label="Open menu"
+            className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-white/10"
+          >
+            <Menu className="h-6 w-6" aria-hidden="true" />
+          </button>
+          <p className="font-display text-2xl font-extrabold">{title}</p>
+        </div>
 
-        <main className="flex-1 overflow-y-auto p-6 bg-gray-50">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-surface">
           <div className="max-w-7xl mx-auto">{children}</div>
         </main>
       </div>

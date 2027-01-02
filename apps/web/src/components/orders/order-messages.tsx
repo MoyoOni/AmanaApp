@@ -36,7 +36,7 @@ export function OrderMessages({ orderId, viewer }: { orderId: string; viewer: 'b
 
   return (
     <Card className="p-4 sm:p-6">
-      <h2 className="text-lg font-medium">{viewer === 'buyer' ? 'Messages with Amana' : 'Messages with the buyer'}</h2>
+      <h2 className="text-2xl font-bold">{viewer === 'buyer' ? 'Messages with Amana' : 'Messages with the buyer'}</h2>
       {messages.length === 0 ? (
         <p className="mt-3 text-sm text-gray-500">
           {viewer === 'buyer' ? 'No messages yet. Ask us anything about this order.' : 'No messages yet.'}

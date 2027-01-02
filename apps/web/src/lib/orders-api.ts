@@ -1,4 +1,4 @@
-import type { OrderStatus, PaymentStatus, ShipmentStatus } from '@amana/core';
+import { UNPAID_ORDER_STATUSES, type OrderStatus, type PaymentStatus, type ShipmentStatus } from '@amana/core';
 
 import { api } from './api';
 import type { ShipmentTrackingEntry } from './logistics-api';
@@ -43,5 +43,11 @@ export const ordersApi = {
 
   sendMessage: (id: string, body: string) => api.post(`/orders/${id}/messages`, { body }),
 
+  // The server sets the amount. The buyer pays on Paystack's page and comes back to this app.
+  startPayment: (orderId: string) =>
+    api.post<{ authorizationUrl: string }>('/integration/initiate-payment', { orderId }).then((r) => r.data),
+
   startFulfilment: (id: string) => api.patch(`/orders/${id}/status`, { status: 'IN_FULFILMENT' }),
 };
+
+export const isAwaitingPayment = ({ status }: Pick<Order, 'status'>) => UNPAID_ORDER_STATUSES.some((unpaid) => unpaid === status);

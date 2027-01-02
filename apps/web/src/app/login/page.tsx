@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -108,10 +109,13 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
-      <Card className="w-full max-w-md p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Welcome Back</h1>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-primary p-4">
+      <Link href="/" className="font-display text-4xl font-extrabold uppercase leading-none text-white">
+        Amana
+      </Link>
+      <Card className="w-full max-w-md p-6 sm:p-8">
+        <div className="mb-6">
+          <h1 className="text-4xl font-extrabold leading-none">Welcome Back</h1>
           <p className="text-gray-600 mt-2">
             {mfaSetup
               ? 'Set up two-factor authentication to continue'
@@ -134,7 +138,7 @@ function LoginForm() {
                   autoComplete="email"
                 />
                 {errors.email && (
-                  <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
+                  <p className="text-signal text-sm mt-1">{errors.email.message}</p>
                 )}
               </div>
 
@@ -148,7 +152,7 @@ function LoginForm() {
                   autoComplete="current-password"
                 />
                 {errors.password && (
-                  <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
+                  <p className="text-signal text-sm mt-1">{errors.password.message}</p>
                 )}
               </div>
             </>
@@ -179,7 +183,7 @@ function LoginForm() {
                 maxLength={6}
               />
               {errors.mfaCode && (
-                <p className="text-red-500 text-sm mt-1">{errors.mfaCode.message}</p>
+                <p className="text-signal text-sm mt-1">{errors.mfaCode.message}</p>
               )}
               <p className="text-sm text-gray-500 mt-2">
                 Enter the 6-digit code from your authenticator app
@@ -188,10 +192,10 @@ function LoginForm() {
           )}
 
           {errors.root && (
-            <p className="text-red-500 text-sm">{errors.root.message}</p>
+            <p className="text-signal text-sm">{errors.root.message}</p>
           )}
 
-          <Button type="submit" disabled={loading} className="w-full">
+          <Button type="submit" disabled={loading} className="min-h-12 w-full text-base">
             {loading ? 'Processing...' : isMfaRequired ? 'Verify Code' : 'Sign In'}
           </Button>
         </form>
@@ -199,9 +203,9 @@ function LoginForm() {
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-600">
             Don't have an account?{' '}
-            <a href="/signup" className="inline-flex min-h-11 items-center font-medium text-primary hover:text-primary-dark">
+            <Link href="/signup" className="inline-flex min-h-11 items-center font-medium text-primary hover:text-primary-dark">
               Sign up
-            </a>
+            </Link>
           </p>
         </div>
       </Card>

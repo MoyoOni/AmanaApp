@@ -112,34 +112,34 @@ export default function AdminDisputesPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Dispute Resolution Center</h1>
-        <p className="text-gray-600">Handle disputes between buyers, vendors, and Amana</p>
+        <h1 className="text-4xl font-extrabold leading-none">Dispute Resolution Center</h1>
+        <p className="mt-2 text-gray-600">Handle disputes between buyers, vendors, and Amana</p>
       </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
         <Card className="p-4 text-center">
-          <h3 className="text-lg font-medium text-gray-900">Total</h3>
+          <h3 className="font-display text-2xl font-bold text-gray-900">Total</h3>
           <p className="text-2xl font-bold mt-2">{stats.total}</p>
         </Card>
         
         <Card className="p-4 text-center">
-          <h3 className="text-lg font-medium text-gray-900">Open</h3>
-          <p className="text-2xl font-bold mt-2 text-yellow-600">{stats.open}</p>
+          <h3 className="font-display text-2xl font-bold text-gray-900">Open</h3>
+          <p className="text-2xl font-bold mt-2">{stats.open}</p>
         </Card>
         
         <Card className="p-4 text-center">
-          <h3 className="text-lg font-medium text-gray-900">Investigating</h3>
+          <h3 className="font-display text-2xl font-bold text-gray-900">Investigating</h3>
           <p className="text-2xl font-bold mt-2 text-primary">{stats.underInvestigation}</p>
         </Card>
         
         <Card className="p-4 text-center">
-          <h3 className="text-lg font-medium text-gray-900">Resolved</h3>
-          <p className="text-2xl font-bold mt-2 text-green-600">{stats.resolved}</p>
+          <h3 className="font-display text-2xl font-bold text-gray-900">Resolved</h3>
+          <p className="text-2xl font-bold mt-2">{stats.resolved}</p>
         </Card>
         
         <Card className="p-4 text-center">
-          <h3 className="text-lg font-medium text-gray-900">Closed</h3>
+          <h3 className="font-display text-2xl font-bold text-gray-900">Closed</h3>
           <p className="text-2xl font-bold mt-2 text-gray-600">{stats.closed}</p>
         </Card>
       </div>
@@ -147,7 +147,7 @@ export default function AdminDisputesPage() {
       {/* Filters */}
       <Card className="p-6 mb-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <h2 className="text-xl font-semibold">Disputes</h2>
+          <h2 className="text-2xl font-bold">Disputes</h2>
           
           <div className="flex flex-wrap gap-3">
             <select aria-label="Filter by status" 
@@ -218,10 +218,10 @@ export default function AdminDisputesPage() {
                   <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{orderRef(dispute.order)}</td>
                   <td data-label="Type" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{readableCode(dispute.type)}</td>
                   <td data-label="Severity" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    <span className={`px-2 py-1 text-xs rounded-full ${
-                      dispute.severity === 'CRITICAL' ? 'bg-red-100 text-red-800' :
-                      dispute.severity === 'MAJOR' ? 'bg-orange-100 text-orange-800' :
-                      'bg-yellow-100 text-yellow-800'
+                    <span className={`px-2 py-1 text-xs rounded-md ${
+                      dispute.severity === 'CRITICAL' ? 'bg-signal text-white' :
+                      dispute.severity === 'MAJOR' ? 'bg-accent text-text' :
+                      'bg-surface-alt text-primary-dark'
                     }`}>
                       {readableCode(dispute.severity)}
                     </span>

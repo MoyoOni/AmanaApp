@@ -1,14 +1,15 @@
 import React from 'react';
 import { cn } from './cn';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-[#0F4C75] text-white hover:bg-[#0a3558] focus-visible:ring-[#0F4C75]',
-  secondary: 'border-2 border-[#0F4C75] text-[#0F4C75] hover:bg-blue-50 focus-visible:ring-[#0F4C75]',
+  primary: 'bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary',
+  accent: 'bg-accent text-text hover:bg-accent-dark focus-visible:ring-primary',
+  secondary: 'border-2 border-primary text-primary hover:bg-surface-alt focus-visible:ring-primary',
   ghost: 'text-gray-600 hover:bg-gray-100 focus-visible:ring-gray-400',
-  danger: 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500',
+  danger: 'bg-signal text-white hover:bg-signal/90 focus-visible:ring-signal',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

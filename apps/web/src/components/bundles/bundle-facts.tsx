@@ -1,23 +1,15 @@
 import { Banknote, Truck, Users, Zap } from 'lucide-react';
-import { ProcurementCategory, type Bundle } from '@amana/core';
+import { BUNDLE_TIERS, ProcurementCategory, type Bundle } from '@amana/core';
+import { StageBars } from '@/components/projects/stage-mark';
 
-// Each tier has its own colour and icon, so they are told apart without reading
-const TIER_STYLES: Record<string, { badge: string; accent: string; icon: string }> = {
-  Basic: { badge: 'bg-gray-100 text-gray-800', accent: 'border-t-gray-400', icon: '★' },
-  Standard: { badge: 'bg-blue-100 text-blue-900', accent: 'border-t-blue-600', icon: '★★' },
-  Pro: { badge: 'bg-amber-100 text-amber-900', accent: 'border-t-amber-500', icon: '★★★' },
-};
-const OTHER_TIER = { badge: 'bg-gray-100 text-gray-800', accent: 'border-t-gray-300', icon: '' };
-
-export const tierAccent = (tier: string) => (TIER_STYLES[tier] ?? OTHER_TIER).accent;
-
-export function TierBadge({ tier }: { tier: string }) {
-  const { badge, icon } = TIER_STYLES[tier] ?? OTHER_TIER;
+// Basic fills one bar, Standard two and Pro three. A tier typed in by hand has no bars.
+export function TierMark({ tier }: { tier: string }) {
+  const size = BUNDLE_TIERS.findIndex((known) => known === tier) + 1;
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${badge}`}>
-      {icon && <span aria-hidden="true">{icon}</span>}
+    <p className="flex items-center justify-between gap-3 bg-primary px-5 py-3 font-display text-2xl font-extrabold uppercase leading-none text-white">
       {tier}
-    </span>
+      {size > 0 && <StageBars done={size} total={BUNDLE_TIERS.length} />}
+    </p>
   );
 }
 

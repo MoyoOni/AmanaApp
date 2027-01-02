@@ -154,7 +154,7 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
 
   const saveDraft = () =>
     save(getValues(), true, () => {
-      toast.success('Draft saved. You can finish it from My Requests.');
+      toast.success('Draft saved. You can finish it from Requests.');
       router.push('/dashboard/requests');
     });
 
@@ -180,9 +180,9 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
   ];
 
   return (
-    <Card className="p-4 sm:p-6 mt-6">
+    <Card className="max-w-3xl p-4 sm:p-6">
       {isOffline && !isSubmitted && (
-        <p role="status" className="mb-6 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+        <p role="status" className="mb-6 rounded-lg bg-accent p-3 text-sm text-text">
           You’re offline – we’ll send this request as soon as you reconnect.
         </p>
       )}
@@ -190,10 +190,10 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
         <p className="text-sm text-gray-500">
           Step {step + 1} of {STEPS.length}
         </p>
-        <h2 className="text-lg font-semibold">{STEPS[step]?.title}</h2>
+        <h2 className="text-3xl font-extrabold">{STEPS[step]?.title}</h2>
         <div className="mt-2 flex gap-1" aria-hidden="true">
           {STEPS.map(({ title }, index) => (
-            <span key={title} className={`h-1.5 flex-1 rounded-full ${index <= step ? 'bg-primary' : 'bg-gray-200'}`} />
+            <span key={title} className={`h-3 flex-1 border-2 border-primary ${index <= step ? 'bg-primary' : ''}`} />
           ))}
         </div>
       </div>
@@ -332,8 +332,8 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
 
 function KeptForLater({ isDraft }: { isDraft: boolean }) {
   return (
-    <Card className="p-6 mt-6 text-center" role="status">
-      <h2 className="text-xl font-semibold">{isDraft ? 'Draft saved on this device' : 'Request saved on this device'}</h2>
+    <Card className="max-w-3xl p-6" role="status">
+      <h2 className="text-3xl font-extrabold">{isDraft ? 'Draft saved on this device' : 'Request saved on this device'}</h2>
       <p className="mt-3">
         {isDraft
           ? 'You’re offline – we’ll save this draft to your account as soon as you reconnect.'
@@ -344,7 +344,7 @@ function KeptForLater({ isDraft }: { isDraft: boolean }) {
         href="/dashboard/requests"
         className="mt-6 inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark"
       >
-        Go to My Requests
+        Go to Requests
       </Link>
     </Card>
   );
@@ -352,8 +352,8 @@ function KeptForLater({ isDraft }: { isDraft: boolean }) {
 
 function Confirmation({ request }: { request: RequestDetail }) {
   return (
-    <Card className="p-6 mt-6 text-center" role="status">
-      <h2 className="text-xl font-semibold">Request submitted</h2>
+    <Card className="max-w-3xl p-6" role="status">
+      <h2 className="text-3xl font-extrabold">Request submitted</h2>
       <p className="mt-3">
         We’ve received your request. Our team will review and share curated quotes within <strong>24 business hours</strong>.
       </p>

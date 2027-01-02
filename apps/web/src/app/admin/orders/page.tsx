@@ -47,13 +47,13 @@ export default function AdminOrdersPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Manage Orders</h1>
-        <p className="text-gray-600">Track and manage order fulfillment</p>
+        <h1 className="text-4xl font-extrabold leading-none">Manage Orders</h1>
+        <p className="mt-2 text-gray-600">Track and manage order fulfillment</p>
       </div>
 
       <Card className="p-6 mb-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <h2 className="text-xl font-semibold">All Orders</h2>
+          <h2 className="text-2xl font-bold">All Orders</h2>
           
           <div className="flex flex-wrap gap-3">
             <select aria-label="Filter by status" 

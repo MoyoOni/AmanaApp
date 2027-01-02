@@ -6,7 +6,7 @@ export default function VendorOrdersPage() {
     <div className="max-w-4xl mx-auto">
       <Header title="Orders" />
       <div className="mt-6">
-        <OrderList basePath="/vendor/orders" emptyText="You have no orders yet. One appears here when a buyer approves your quote." />
+        <OrderList viewer="vendor" emptyText="You have no orders yet. One appears here when a buyer approves your quote." />
       </div>
     </div>
   );

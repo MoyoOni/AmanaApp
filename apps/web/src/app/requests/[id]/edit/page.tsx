@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
-import { Header } from '@/components/layout/header';
+import { BuyerPage } from '@/components/layout/buyer-page';
 import { RequestForm } from '@/components/requests/request-form';
 import { Card } from '@/components/ui/card';
 import { LoadState } from '@/components/ui/load-state';
@@ -20,17 +20,16 @@ export default function EditRequestPage() {
   });
 
   return (
-    <div className="p-4 sm:p-6 max-w-3xl mx-auto">
-      <Header title="Edit Request" action={{ label: 'Back to Request', href: `/requests/${id}` }} />
+    <BuyerPage title="Edit Request" back={{ label: 'Your request', href: `/requests/${id}` }}>
       {!request ? (
         <LoadState isLoading={isLoading} what="this request" onRetry={refetch} />
       ) : canEditRequest(request.status) ? (
         <RequestForm request={request} />
       ) : (
-        <Card className="p-6 mt-6 text-center">
+        <Card className="p-6">
           <p>This request can no longer be changed, because Amana has started to review it.</p>
         </Card>
       )}
-    </div>
+    </BuyerPage>
   );
 }

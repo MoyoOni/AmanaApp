@@ -69,8 +69,8 @@ export default function AdminReportsPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Business Intelligence & Analytics</h1>
-        <p className="text-gray-600">Totals and status breakdowns for internal teams</p>
+        <h1 className="text-4xl font-extrabold leading-none">Business Intelligence & Analytics</h1>
+        <p className="mt-2 text-gray-600">Totals and status breakdowns for internal teams</p>
       </div>
 
       {/* Stats Cards */}
@@ -113,7 +113,7 @@ export default function AdminReportsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         {/* Request Status Breakdown */}
         <Card className="p-6">
-          <h3 className="text-lg font-semibold mb-4">Request Status Breakdown</h3>
+          <h3 className="font-display text-2xl font-bold mb-4">Request Status Breakdown</h3>
           <div className="space-y-3">
             {stats?.breakdowns.requests.map((item) => (
               <div key={item.status} className="flex justify-between items-center">
@@ -126,7 +126,7 @@ export default function AdminReportsPage() {
         
         {/* Order Status Breakdown */}
         <Card className="p-6">
-          <h3 className="text-lg font-semibold mb-4">Order Status Breakdown</h3>
+          <h3 className="font-display text-2xl font-bold mb-4">Order Status Breakdown</h3>
           <div className="space-y-3">
             {stats?.breakdowns.orders.map((item) => (
               <div key={item.status} className="flex justify-between items-center">

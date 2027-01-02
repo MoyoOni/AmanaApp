@@ -56,11 +56,11 @@ export default function AdminFinancePage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Finance & Escrow</h1>
-        <p className="text-gray-600">View payments and escrow totals</p>
+        <h1 className="text-4xl font-extrabold leading-none">Finance & Escrow</h1>
+        <p className="mt-2 text-gray-600">View payments and escrow totals</p>
       </div>
 
-      <h2 className="text-xl font-semibold mb-4">Escrow payments by status</h2>
+      <h2 className="text-2xl font-bold mb-4">Escrow payments by status</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {Object.values(PaymentStatus).map((status) => {
           const matching = totals.filter((total) => total.status === status);
@@ -82,7 +82,7 @@ export default function AdminFinancePage() {
 
       <Card className="p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold">Latest 50 Payments</h2>
+          <h2 className="text-2xl font-bold">Latest 50 Payments</h2>
           <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}

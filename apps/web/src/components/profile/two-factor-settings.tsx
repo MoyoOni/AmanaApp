@@ -51,7 +51,7 @@ export function TwoFactorSettings({ profile }: { profile: UserProfile }) {
     <Card className="p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-lg font-medium">Two-factor authentication</h3>
+          <h3 className="font-display text-2xl font-bold">Two-factor authentication</h3>
           <p className="text-sm text-gray-600">
             {isOn
               ? 'On. We ask for a code from your authenticator app when you sign in.'

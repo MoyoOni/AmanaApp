@@ -70,13 +70,13 @@ export function ReviewRequest({ request, onDone }: ReviewRequestProps) {
   return (
     <Card className="space-y-6 p-6">
       <div>
-        <h2 className="text-xl font-semibold">Review</h2>
+        <h2 className="text-2xl font-bold">Review</h2>
         <p className="text-sm text-gray-600">Turn the request into a clear list. Vendors see this list and price each item.</p>
         {request.status === RequestStatus.SUBMITTED && (
           <p className="text-sm text-gray-600">Once you save, the buyer can no longer change the request.</p>
         )}
         {canEdit && request.rfqs.length > 0 && (
-          <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="mt-2 rounded-lg bg-accent p-3 text-sm text-text">
             Vendors are already invited. Quotes they have sent do not change when you change this list.
           </p>
         )}
@@ -139,7 +139,7 @@ export function ReviewRequest({ request, onDone }: ReviewRequestProps) {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="min-h-11 text-red-600"
+                  className="min-h-11 text-signal"
                   aria-label={`Remove item ${index + 1}`}
                   onClick={() => setRows(rows.filter(({ key }) => key !== row.key))}
                 >

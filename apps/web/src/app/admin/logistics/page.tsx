@@ -137,8 +137,8 @@ export default function AdminLogisticsPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Logistics & Shipments</h1>
-        <p className="text-gray-600">Manage order deliveries, tracking, and acceptance</p>
+        <h1 className="text-4xl font-extrabold leading-none">Logistics & Shipments</h1>
+        <p className="mt-2 text-gray-600">Manage order deliveries, tracking, and acceptance</p>
       </div>
 
       <div className="flex justify-between mb-6">
@@ -165,7 +165,7 @@ export default function AdminLogisticsPage() {
 
       {showCreateForm && (
         <Card className="p-6 mb-6">
-          <h2 className="text-xl font-semibold mb-4">Create New Shipment</h2>
+          <h2 className="text-2xl font-bold mb-4">Create New Shipment</h2>
           
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -267,7 +267,7 @@ export default function AdminLogisticsPage() {
       )}
 
       <Card className="p-6">
-        <h2 className="text-xl font-semibold mb-4">Shipments</h2>
+        <h2 className="text-2xl font-bold mb-4">Shipments</h2>
         
         <div className="overflow-x-auto">
           <table className="phone-cards min-w-full divide-y divide-gray-200">

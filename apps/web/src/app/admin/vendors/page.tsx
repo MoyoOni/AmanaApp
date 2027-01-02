@@ -46,13 +46,13 @@ export default function AdminVendorsPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Manage Vendors</h1>
-        <p className="text-gray-600">Review and manage vendor profiles</p>
+        <h1 className="text-4xl font-extrabold leading-none">Manage Vendors</h1>
+        <p className="mt-2 text-gray-600">Review and manage vendor profiles</p>
       </div>
 
       <Card className="p-6 mb-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <h2 className="text-xl font-semibold">All Vendors</h2>
+          <h2 className="text-2xl font-bold">All Vendors</h2>
           
           <div className="flex flex-wrap gap-3">
             <select aria-label="Filter by status" 
@@ -123,10 +123,10 @@ export default function AdminVendorsPage() {
                     {vendor.regions.join(', ')}
                   </td>
                   <td data-label="Tier" className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                      ${vendor.tier === VendorTier.GOLD ? 'bg-yellow-100 text-yellow-800' : 
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-md 
+                      ${vendor.tier === VendorTier.GOLD ? 'bg-accent text-text' : 
                         vendor.tier === VendorTier.SILVER ? 'bg-gray-100 text-gray-800' : 
-                        'bg-orange-100 text-orange-800'}`}>
+                        'bg-surface-alt text-primary-dark'}`}>
                       {vendor.tier}
                     </span>
                   </td>

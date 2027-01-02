@@ -1,125 +1,51 @@
 'use client';
 
-import { useEffect } from 'react';
-import { Button } from '@amana/ui';
-import { useLogout } from '@/lib/use-logout';
-import { useAuthStore } from '@/store/auth';
-import { LoadState } from '@/components/ui/load-state';
-import { Card } from '@/components/ui/card';
-import { TwoFactorSettings } from '@/components/profile/two-factor-settings';
-import { Header } from '@/components/layout/header';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '@amana/ui';
+import { BuyerPage } from '@/components/layout/buyer-page';
+import { TwoFactorSettings } from '@/components/profile/two-factor-settings';
+import { LoadState } from '@/components/ui/load-state';
 import { authApi } from '@/lib/queries';
-import Link from 'next/link';
-import type { UserProfile } from '@/types';
-import { formatDate } from '@/lib/status';
+import { formatDate, readableCode } from '@/lib/status';
+import { useLogout } from '@/lib/use-logout';
 
 export default function ProfilePage() {
-  const { isHydrated, isAuthenticated } = useAuthStore();
   const signOut = useLogout();
-  const { data: profile, isLoading, isError, refetch } = useQuery<UserProfile>({
-    queryKey: ['profile'],
-    queryFn: authApi.me,
-    enabled: isHydrated && isAuthenticated,
-  });
-
-  useEffect(() => {
-    if (isHydrated && isAuthenticated) {
-      refetch();
-    }
-  }, [isHydrated, isAuthenticated, refetch]);
-
-  if (!isHydrated) {
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] p-6">
-        <h2 className="text-xl font-semibold mb-4">Please sign in to view your profile</h2>
-        <Link href="/login" className="px-6 py-3 bg-primary text-white rounded-md hover:bg-primary-dark transition-colors">
-          Sign In
-        </Link>
-      </div>
-    );
-  }
+  const { data: profile, isLoading, refetch } = useQuery({ queryKey: ['profile'], queryFn: authApi.me, refetchOnMount: 'always' });
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
-      <Header 
-        title="My Profile" 
-        action={{ label: 'Back to Dashboard', href: '/dashboard' }} 
-      />
-
-      {isLoading ? (
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-        </div>
-      ) : isError ? (
-        <LoadState isLoading={false} what="your profile" onRetry={refetch} />
-      ) : !profile ? (
-        <Card className="p-6 text-center">
-          <p className="text-gray-500">Profile not found.</p>
-        </Card>
+    <BuyerPage title={profile?.name ?? 'Profile'} intro={profile?.email}>
+      {!profile ? (
+        <LoadState isLoading={isLoading} what="your profile" onRetry={refetch} />
       ) : (
-        <div className="space-y-6">
-          <Card className="p-6">
-            <div className="flex items-center">
-              <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center text-white text-xl font-bold mr-4">
-                {profile.name.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <h2 className="text-xl font-semibold">{profile.name}</h2>
-                <p className="text-gray-600">{profile.email}</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6">
-            <h3 className="text-lg font-medium mb-4">Personal Information</h3>
-            <div className="space-y-4">
-              <div>
-                <h4 className="text-sm font-medium text-gray-500">Full Name</h4>
-                <p className="font-medium">{profile.name}</p>
-              </div>
-              <div>
-                <h4 className="text-sm font-medium text-gray-500">Email</h4>
-                <p className="font-medium">{profile.email}</p>
-              </div>
-              <div>
-                <h4 className="text-sm font-medium text-gray-500">Phone</h4>
-                <p className="font-medium">{profile.phone}</p>
-              </div>
-              <div>
-                <h4 className="text-sm font-medium text-gray-500">Account Type</h4>
-                <p className="font-medium">{profile.role}</p>
-              </div>
-              <div>
-                <h4 className="text-sm font-medium text-gray-500">Member Since</h4>
-                <p className="font-medium">{formatDate(profile.createdAt)}</p>
-              </div>
-            </div>
-          </Card>
+        <div className="max-w-3xl space-y-6">
+          <section aria-labelledby="details" className="rounded-lg bg-white">
+            <h2 id="details" className="p-4 text-2xl font-bold sm:px-6">
+              Your details
+            </h2>
+            <dl className="divide-y-2 divide-surface border-t-2 border-surface">
+              {[
+                ['Name', profile.name],
+                ['Email', profile.email],
+                ['Phone', profile.phone],
+                ['Account type', readableCode(profile.role)],
+                ['Member since', formatDate(profile.createdAt)],
+              ].map(([label, value]) => (
+                <div key={label} className="grid grid-cols-[7rem_1fr] gap-3 px-4 py-3 sm:px-6">
+                  <dt className="text-gray-600">{label}</dt>
+                  <dd className="min-w-0 break-words font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
 
           <TwoFactorSettings profile={profile} />
 
-          <div className="flex justify-end gap-3">
-            <Button variant="secondary" onClick={signOut}>
-              Sign out
-            </Button>
-            <Link 
-              href="/dashboard" 
-              className="inline-flex min-h-11 items-center px-4 py-2 bg-primary text-white rounded-md hover:bg-primary-dark"
-            >
-              Back to Dashboard
-            </Link>
-          </div>
+          <Button variant="secondary" className="min-h-11" onClick={signOut}>
+            Sign out
+          </Button>
         </div>
       )}
-    </div>
+    </BuyerPage>
   );
 }

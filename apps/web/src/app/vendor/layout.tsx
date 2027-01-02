@@ -8,7 +8,7 @@ import { useAuthStore } from '@/store/auth';
 import { UserRole } from '@amana/core';
 
 const vendorNavItems = [
-  { label: 'Dashboard', href: '/vendor/dashboard', icon: <House className="w-5 h-5" /> },
+  { label: 'Home', href: '/vendor/dashboard', icon: <House className="w-5 h-5" /> },
   { label: 'Requests', href: '/vendor/requests', icon: <ClipboardList className="w-5 h-5" /> },
   { label: 'Quotes', href: '/vendor/quotes', icon: <FileText className="w-5 h-5" /> },
   { label: 'Orders', href: '/vendor/orders', icon: <ShoppingBag className="w-5 h-5" /> },
@@ -40,8 +40,7 @@ export function VendorLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <PortalShell
-      title="Vendor Portal"
-      subtitle="Manage quotes, orders, and performance"
+      title="Amana vendors"
       navItems={vendorNavItems}
     >
       {children}

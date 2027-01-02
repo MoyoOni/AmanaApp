@@ -3,7 +3,7 @@
 import { Suspense, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
-import { Header } from '@/components/layout/header';
+import { BuyerPage } from '@/components/layout/buyer-page';
 import { RequestForm } from '@/components/requests/request-form';
 import { LoadState } from '@/components/ui/load-state';
 import { Card } from '@/components/ui/card';
@@ -40,34 +40,32 @@ function CreateRequest() {
 
   if (waitingId) {
     return (
-      <div className="p-4 sm:p-6 max-w-3xl mx-auto">
-        <Header title="Edit Request" action={{ label: 'Back to My Requests', href: '/dashboard/requests' }} />
+      <BuyerPage title="Edit Request" back={{ label: 'Requests', href: '/dashboard/requests' }}>
         {waiting ? (
           <RequestForm waiting={waiting} />
         ) : (
-          <Card className="p-6 mt-6 text-center">
-            <p>This request has already been sent. You can find it in My Requests.</p>
+          <Card className="p-6">
+            <p>This request has already been sent. You can find it in Requests.</p>
           </Card>
         )}
-      </div>
+      </BuyerPage>
     );
   }
 
   return (
-    <div className="p-4 sm:p-6 max-w-3xl mx-auto">
-      <Header title="Create New Request" action={{ label: 'Back to Dashboard', href: '/dashboard' }} />
+    <BuyerPage title="Create Request" back={{ label: 'Home', href: '/dashboard' }}>
 
       {bundle && (
-        <p className="mt-6 rounded-lg bg-gray-50 p-3 text-sm">
+        <p className="rounded-lg bg-white p-3 text-sm">
           Based on the <strong>{bundle.name}</strong> bundle. Change anything you need.
         </p>
       )}
       {isError && (
-        <p className="mt-6 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p className="rounded-lg border-2 border-signal bg-white p-3 text-sm text-signal">
           We could not load this bundle. You can still describe what you need below.
         </p>
       )}
       {isLoading ? <LoadState isLoading what="this bundle" onRetry={refetch} /> : <RequestForm bundle={bundle} addOns={bundle?.addOns.filter((addOn) => wantedAddOns.includes(addOn))} />}
-    </div>
+    </BuyerPage>
   );
 }

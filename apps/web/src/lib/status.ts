@@ -12,7 +12,10 @@ export const orderRef = ({ number }: { number: number }) => `AM-${number}`;
 // A draft can be saved before it has a description
 export function requestTitle(description: string): string {
   if (!description) return 'Untitled draft';
-  return description.length > 50 ? `${description.substring(0, 50)}...` : description;
+  if (description.length <= 50) return description;
+  const cut = description.slice(0, 50);
+  // Ends on a whole word where there is one
+  return `${cut.slice(0, cut.lastIndexOf(' ') + 1 || 50).trimEnd()}…`;
 }
 
 type BadgeVariant = 'default' | 'success' | 'warning' | 'error' | 'info' | 'muted';
@@ -142,4 +145,9 @@ export function urgencyLabel(urgency: string): string {
     URGENT: 'Urgent',
   };
   return labels[urgency] ?? urgency;
+}
+
+// Valid through the whole of its last day, as the API checks it
+export function isQuoteOpen({ status, validUntil }: { status: string; validUntil: string | Date }): boolean {
+  return status === 'SENT' && new Date(validUntil).getTime() >= new Date().setUTCHours(0, 0, 0, 0);
 }

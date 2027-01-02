@@ -145,8 +145,8 @@ export default function AdminBundlesPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Manage Bundles</h1>
-        <p className="text-gray-600">Create and manage pre-configured procurement bundles</p>
+        <h1 className="text-4xl font-extrabold leading-none">Manage Bundles</h1>
+        <p className="mt-2 text-gray-600">Create and manage pre-configured procurement bundles</p>
       </div>
 
       <div className="flex justify-between mb-6">
@@ -164,7 +164,7 @@ export default function AdminBundlesPage() {
 
       {showCreateForm && (
         <Card className="p-6 mb-6">
-          <h2 className="text-xl font-semibold mb-4">
+          <h2 className="text-2xl font-bold mb-4">
             {editingBundle ? 'Edit Bundle' : 'Create New Bundle'}
           </h2>
           
@@ -414,7 +414,7 @@ export default function AdminBundlesPage() {
       )}
 
       <Card className="p-6">
-        <h2 className="text-xl font-semibold mb-4">Existing Bundles</h2>
+        <h2 className="text-2xl font-bold mb-4">Existing Bundles</h2>
         
         <div className="overflow-x-auto">
           <table className="phone-cards min-w-full divide-y divide-gray-200">
@@ -446,8 +446,8 @@ export default function AdminBundlesPage() {
                     ₦{bundle.priceMinNgn?.toLocaleString() || '0'} - ₦{bundle.priceMaxNgn?.toLocaleString() || '∞'}
                   </td>
                   <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                      ${bundle.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-md 
+                      ${bundle.isActive ? 'bg-primary text-white' : 'bg-gray-200 text-gray-700'}`}>
                       {bundle.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>

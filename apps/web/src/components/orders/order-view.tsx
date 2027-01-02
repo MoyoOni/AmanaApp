@@ -5,18 +5,21 @@ import { toast } from 'sonner';
 import { Button } from '@amana/ui';
 import { DeliveryHistory } from '@/components/logistics/delivery-history';
 import { QuoteSummary } from '@/components/quotes/quote-summary';
+import { StageTrack } from '@/components/projects/stage-track';
 import { Card } from '@/components/ui/card';
+import { LinkButton } from '@/components/ui/link-button';
 import { LoadState } from '@/components/ui/load-state';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { errorMessage } from '@/lib/api';
-import { ordersApi, type Order } from '@/lib/orders-api';
+import { isAwaitingPayment, ordersApi, type Order } from '@/lib/orders-api';
+import { orderStage } from '@/lib/stages';
 import { formatDate, formatNgn, orderRef } from '@/lib/status';
 
 type Viewer = 'buyer' | 'vendor';
 
 const NEXT_STEP: Record<Order['status'], Record<Viewer, string>> = {
   CONFIRMED: {
-    buyer: 'Your order is confirmed. Payment comes next.',
+    buyer: 'Your order is confirmed. Work starts once you have paid.',
     vendor: 'The buyer has approved your quote. Please wait for payment before you start.',
   },
   PENDING_PAYMENT: {
@@ -64,14 +67,26 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
       <Card className="p-4 sm:p-6">
         <div className="flex justify-between items-start gap-4">
           <div className="min-w-0">
-            <p className="font-medium break-words">{order.request.description}</p>
+            <h2 className="break-words font-sans text-lg font-semibold leading-snug">{order.request.description}</h2>
             <p className="text-sm text-gray-500 mt-1">Order {orderRef(order)}, placed {formatDate(order.createdAt)}</p>
           </div>
           <div className="flex-shrink-0">
             <RequestStatusBadge status={order.status} />
           </div>
         </div>
-        <p className="mt-4 rounded-lg bg-gray-50 p-3 text-sm text-gray-900">{NEXT_STEP[order.status][viewer]}</p>
+        <div className="my-5">
+          <StageTrack done={orderStage(order.status, viewer).done} />
+        </div>
+        <p>{NEXT_STEP[order.status][viewer]}</p>
+        {viewer === 'buyer' && isAwaitingPayment(order) && (
+          <LinkButton
+            href={`/dashboard/orders/${order.id}/pay`}
+            variant="accent"
+            className="mt-4 min-h-13 w-full font-display text-2xl font-bold sm:w-auto sm:px-10"
+          >
+            Pay {formatNgn(order.totalAmount)}
+          </LinkButton>
+        )}
         {viewer === 'vendor' && order.status === 'PAID' && (
           <div className="mt-4 flex justify-end">
             <Button
@@ -85,7 +100,7 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
       </Card>
 
       <Card className="p-4 sm:p-6">
-        <h2 className="text-lg font-medium mb-3">Payment</h2>
+        <h2 className="mb-3 text-2xl font-bold">Payment</h2>
         {order.payments.length === 0 ? (
           <p className="text-sm text-gray-500">No payment yet.</p>
         ) : (
@@ -103,7 +118,7 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
       </Card>
 
       <Card className="p-4 sm:p-6">
-        <h2 className="text-lg font-medium mb-3">Delivery</h2>
+        <h2 className="mb-3 text-2xl font-bold">Delivery</h2>
         <p className="text-sm text-gray-500 mb-3">
           To {order.request.deliveryAddress}, {order.request.deliveryLga}, {order.request.deliveryCity}
         </p>
@@ -129,7 +144,7 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
       </Card>
 
       <Card className="p-4 sm:p-6">
-        <h2 className="text-lg font-medium mb-3">
+        <h2 className="mb-3 text-2xl font-bold">
           {viewer === 'buyer' ? order.quote.vendor?.legalName ?? 'Quote' : `Order for ${order.buyer.name}`}
         </h2>
         <QuoteSummary quote={order.quote} />

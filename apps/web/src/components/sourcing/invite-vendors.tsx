@@ -33,7 +33,7 @@ export function InviteVendors({ request, isOpen, onDone }: InviteVendorsProps) {
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Invited vendors</h2>
+        <h2 className="text-2xl font-bold">Invited vendors</h2>
         {isOpen && !isChoosing && <Button onClick={() => setIsChoosing(true)}>Invite vendors</Button>}
       </div>
 
@@ -44,7 +44,7 @@ export function InviteVendors({ request, isOpen, onDone }: InviteVendorsProps) {
           {request.rfqs.map((rfq) => (
             <li key={rfq.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3">
               <span className="font-medium">{rfq.vendor.legalName}</span>
-              <span className={rfq.isLate ? 'text-red-700' : 'text-gray-600'}>
+              <span className={rfq.isLate ? 'text-signal' : 'text-gray-600'}>
                 {replyState(rfq)} · Deadline {formatDate(rfq.deadline)}
               </span>
             </li>
@@ -120,7 +120,7 @@ function InviteForm({ request, onCancel, onDone }: { request: SourcingRequest; o
                   vendor.servesArea ? 'Serves this area' : `Serves ${vendor.regions.join(', ') || 'no listed area'}`,
                 ].join(' · ')}
               </span>
-              {!vendor.canSignIn && <span className="block text-red-700">Has no login yet, so cannot be invited</span>}
+              {!vendor.canSignIn && <span className="block text-signal">Has no login yet, so cannot be invited</span>}
             </span>
           </label>
         ))}

@@ -41,7 +41,7 @@ export default function VendorQuotesPage() {
   if (!isAuthenticated || !user || user.role !== 'VENDOR') {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-6">
-        <h2 className="text-xl font-semibold mb-4">Access Denied</h2>
+        <h2 className="text-2xl font-bold mb-4">Access Denied</h2>
         <p className="text-gray-600 mb-4">Only vendors can access this area</p>
         <Link href="/login" className="px-6 py-3 bg-primary text-white rounded-md hover:bg-primary-dark transition-colors">
           Sign In
@@ -55,7 +55,7 @@ export default function VendorQuotesPage() {
     : quotes.filter(quote => quote.status === statusFilter);
 
   return (
-    <div className="p-6">
+    <div>
       <Header 
         title="My Quotes" 
         action={{ label: 'Requests to Quote', href: '/vendor/requests' }} 
@@ -97,7 +97,7 @@ export default function VendorQuotesPage() {
             onClick={() => setStatusFilter(QuoteStatus.APPROVED)}
             className={`px-4 py-2 rounded-md text-sm font-medium ${
               statusFilter === QuoteStatus.APPROVED
-                ? 'bg-green-600 text-white'
+                ? 'bg-primary text-white'
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >
@@ -107,7 +107,7 @@ export default function VendorQuotesPage() {
             onClick={() => setStatusFilter(QuoteStatus.REJECTED)}
             className={`px-4 py-2 rounded-md text-sm font-medium ${
               statusFilter === QuoteStatus.REJECTED
-                ? 'bg-red-600 text-white'
+                ? 'bg-primary text-white'
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >
@@ -176,7 +176,7 @@ export default function VendorQuotesPage() {
                           Edit
                         </Link>
                         <button
-                          className="text-green-600 hover:underline disabled:opacity-50"
+                          className="text-primary hover:underline disabled:opacity-50"
                           disabled={isPending}
                           onClick={() => act(quote, 'send')}
                         >

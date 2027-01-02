@@ -6,19 +6,6 @@ import { PortalShell } from '@/components/layout/portal-shell';
 import { useAuthStore } from '@/store/auth';
 import { UserRole } from '@amana/core';
 
-const adminNavItems = [
-  { name: 'Dashboard', href: '/admin/dashboard' },
-  { name: 'Requests', href: '/admin/requests' },
-  { name: 'Quotes', href: '/admin/quotes' },
-  { name: 'Vendors', href: '/admin/vendors' },
-  { name: 'Orders', href: '/admin/orders' },
-  { name: 'Bundles', href: '/admin/bundles' },
-  { name: 'Logistics', href: '/admin/logistics' },
-  { name: 'Finance', href: '/admin/finance' },
-  { name: 'Disputes', href: '/admin/disputes' },
-  { name: 'Reports', href: '/admin/reports' },
-];
-
 interface AdminLayoutProps {
   children: ReactNode;
 }
@@ -48,17 +35,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   return (
     <PortalShell
-      title="Admin Command Center"
-      subtitle="Manage requests, vendors, quotes and orders"
-      navItems={adminNavItems.map(item => ({
-        href: item.href,
-        label: item.name,
-        icon: (
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-        )
-      }))}
+      title="Amana staff"
+      // The sidebar shows the staff menu from the role
+      navItems={[]}
     >
       {children}
     </PortalShell>

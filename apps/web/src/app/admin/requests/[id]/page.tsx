@@ -41,7 +41,7 @@ export default function AdminRequestPage() {
           ← All requests
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">Request {requestRef(request)}</h1>
+          <h1 className="text-4xl font-extrabold leading-none">Request {requestRef(request)}</h1>
           <RequestStatusBadge status={request.status} />
         </div>
       </div>

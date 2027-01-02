@@ -49,7 +49,7 @@ export default function VendorQuotePage() {
 
           {OPEN_QUOTE_STATUSES.some((status) => status === quote.status) && (
             <div className="flex flex-wrap justify-end gap-3">
-              <Button variant="ghost" className="text-red-600" disabled={isPending} onClick={() => act(quote, 'cancel')}>
+              <Button variant="ghost" className="text-signal" disabled={isPending} onClick={() => act(quote, 'cancel')}>
                 Cancel quote
               </Button>
               {quote.status === QuoteStatus.DRAFT && (

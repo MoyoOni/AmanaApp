@@ -82,8 +82,8 @@ export default function VendorLogisticsPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">My Shipments</h1>
-        <p className="text-gray-600">Manage and track your deliveries</p>
+        <h1 className="text-4xl font-extrabold leading-none">My Shipments</h1>
+        <p className="mt-2 text-gray-600">Manage and track your deliveries</p>
       </div>
 
       <div className="flex justify-between mb-6">
@@ -102,7 +102,7 @@ export default function VendorLogisticsPage() {
       </div>
 
       <Card className="p-6">
-        <h2 className="text-xl font-semibold mb-4">Active Shipments</h2>
+        <h2 className="text-2xl font-bold mb-4">Active Shipments</h2>
         
         <div className="overflow-x-auto">
           <table className="phone-cards min-w-full divide-y divide-gray-200">
@@ -173,7 +173,7 @@ export default function VendorLogisticsPage() {
           <div className="bg-white rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Tracking Details</h3>
+                <h3 className="font-display text-2xl font-bold">Tracking Details</h3>
                 <Button 
                   variant="ghost" 
                   onClick={() => setTrackingModalOpen(false)}

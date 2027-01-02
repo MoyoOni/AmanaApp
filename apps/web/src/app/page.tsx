@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { LinkButton } from '@/components/ui/link-button';
+
 const STEPS = [
   { title: 'Tell us what you need', text: 'Describe your project, or start from a ready-made bundle.' },
   { title: 'Compare curated quotes', text: 'Our team reviews your request and brings you quotes from vetted vendors.' },
@@ -7,63 +9,64 @@ const STEPS = [
   { title: 'Receive your delivery', text: 'The vendor is paid only after delivery is verified.' },
 ];
 
+const CATEGORIES = ['Construction', 'AV & Sound', 'Solar & Power', 'Retail Fit-out'];
+
 export default function HomePage() {
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex max-w-4xl items-center justify-between p-4 sm:p-6">
-        <span className="text-xl font-bold text-primary">Amana</span>
-        <Link href="/login" className="inline-flex min-h-11 items-center px-3 font-semibold text-primary hover:underline">
-          Sign In
-        </Link>
-      </header>
-      <main className="mx-auto max-w-4xl px-4 pb-16 sm:px-6">
-        <section className="py-10 text-center">
-          <h1 className="text-3xl font-bold text-primary sm:text-4xl">Trusted procurement for Nigerian businesses</h1>
-          <p className="mx-auto mt-4 max-w-xl text-gray-600">
-            Construction, AV and sound, solar and power, and retail fit-outs for businesses, contractors, churches, clinics and
-            schools.
+      <div className="bg-primary text-white">
+        <header className="mx-auto flex max-w-5xl items-center justify-between px-5 pt-4 lg:px-10">
+          <span className="font-display text-3xl font-extrabold uppercase leading-none">Amana</span>
+          <Link href="/login" className="inline-flex min-h-11 items-center px-2 font-semibold hover:underline">
+            Sign In
+          </Link>
+        </header>
+        <section className="mx-auto max-w-5xl px-5 pb-12 pt-10 lg:px-10 lg:pb-20 lg:pt-20">
+          <h1 className="max-w-[14ch] text-6xl font-extrabold leading-[0.92] lg:text-8xl lg:leading-[0.92]">Trusted procurement for Nigerian businesses</h1>
+          <p className="mt-5 max-w-[52ch] text-lg text-white/90">
+            For businesses, contractors, churches, clinics and schools. Your money is held until delivery is verified.
           </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/requests/new" className="rounded-lg bg-primary px-6 py-3 font-semibold text-white hover:bg-primary-dark">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <LinkButton href="/requests/new" variant="accent" className="min-h-14 font-display text-2xl font-bold sm:px-10">
               Create Request
-            </Link>
-            <Link href="/bundles" className="rounded-lg border-2 border-primary px-6 py-3 font-semibold text-primary hover:bg-blue-50">
+            </LinkButton>
+            <LinkButton href="/bundles" className="min-h-14 border-2 border-white text-lg">
               Browse Bundles
-            </Link>
+            </LinkButton>
           </div>
-          <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-600">
-            <li>🔒 Secure Escrow</li>
-            <li>✅ Vetted Vendors</li>
-            <li>📦 Tracked Delivery</li>
-          </ul>
         </section>
-        <section aria-labelledby="how">
-          <h2 id="how" className="text-center text-2xl font-semibold">
-            How Amana works
-          </h2>
-          <ol className="mt-6 grid gap-4 sm:grid-cols-2">
-            {STEPS.map(({ title, text }, index) => (
-              <li key={title} className="flex gap-4 rounded-xl border border-border bg-white p-5">
-                <span
-                  className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white"
-                  aria-hidden="true"
-                >
-                  {index + 1}
-                </span>
-                <div>
-                  <h3 className="font-semibold">{title}</h3>
-                  <p className="mt-1 text-sm text-gray-600">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-8 text-center text-sm text-gray-600">
-            New to Amana?{' '}
-            <Link href="/signup" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
-              Create an account
-            </Link>
-          </p>
-        </section>
+        <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-x-5 px-5 font-display text-2xl font-bold lg:grid-cols-4 lg:px-10" aria-label="What we supply">
+          {CATEGORIES.map((category) => (
+            <li key={category} className="border-t-2 border-white/40 py-3">
+              {category}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <main className="mx-auto max-w-5xl px-5 py-12 lg:px-10 lg:py-20">
+        <h2 className="text-4xl font-extrabold lg:text-5xl">How Amana works</h2>
+        <ol className="mt-6 divide-y-2 divide-surface overflow-hidden rounded-lg bg-white">
+          {STEPS.map(({ title, text }, index) => (
+            <li key={title} className="flex items-stretch">
+              <span
+                className="flex w-20 shrink-0 items-center justify-center bg-primary font-display text-5xl font-extrabold text-white lg:w-28"
+                aria-hidden="true"
+              >
+                {index + 1}
+              </span>
+              <div className="p-4 lg:px-6 lg:py-5">
+                <h3 className="font-display text-2xl font-bold leading-tight">{title}</h3>
+                <p className="mt-1 max-w-[60ch] text-gray-600">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-8">
+          New to Amana?{' '}
+          <Link href="/signup" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+            Create an account
+          </Link>
+        </p>
       </main>
     </div>
   );

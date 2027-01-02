@@ -1,145 +1,91 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useAuthStore } from '@/store/auth';
-import { LoadState } from '@/components/ui/load-state';
-import { Card } from '@/components/ui/card';
-import { Header } from '@/components/layout/header';
 import { useQuery } from '@tanstack/react-query';
-import { formatNgn, formatDate } from '@/lib/status';
-import Link from 'next/link';
-import { quotesApi } from '@/lib/quotes-api';
-import { RequestStatusBadge } from '@/components/ui/status';
+import { OPEN_QUOTE_STATUSES } from '@amana/core';
+import { Header } from '@/components/layout/header';
+import { NeedsYouCard } from '@/components/projects/needs-you-card';
+import { ProjectList, ProjectRow } from '@/components/projects/project-row';
+import { Card } from '@/components/ui/card';
+import { LoadState } from '@/components/ui/load-state';
+import { ordersApi } from '@/lib/orders-api';
+import { sourcingApi, type VendorInvitation } from '@/lib/sourcing-api';
+import { orderStage } from '@/lib/stages';
+import { categoryLabel, formatDate, formatNgn, orderRef, requestRef, requestStatusLabel, requestTitle } from '@/lib/status';
+
+const RECENT = 5;
+
+const needsQuote = ({ isOpen, quotes }: VendorInvitation) =>
+  isOpen && !quotes.some(({ status }) => OPEN_QUOTE_STATUSES.some((open) => open === status));
 
 export default function VendorDashboardPage() {
-  const { isHydrated, isAuthenticated, user } = useAuthStore();
-  const { data: quotes = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['vendor-quotes', 'ALL'],
-    queryFn: () => quotesApi.list(),
-    enabled: isHydrated && isAuthenticated,
-  });
+  const invitations = useQuery({ queryKey: ['vendor-quotes', 'invitations'], queryFn: sourcingApi.getInvitations, refetchOnMount: 'always' });
+  const orders = useQuery({ queryKey: ['orders'], queryFn: ordersApi.list, refetchOnMount: 'always' });
 
-  useEffect(() => {
-    if (isHydrated && isAuthenticated) {
-      refetch();
-    }
-  }, [isHydrated, isAuthenticated, refetch]);
-
-  if (!isHydrated) {
+  if (!invitations.data || !orders.data) {
     return (
-      <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-      </div>
+      <LoadState
+        isLoading={invitations.isLoading || orders.isLoading}
+        what="your work"
+        onRetry={() => Promise.all([invitations.refetch(), orders.refetch()])}
+      />
     );
   }
 
-  if (!isAuthenticated || !user || user.role !== 'VENDOR') {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] p-6">
-        <h2 className="text-xl font-semibold mb-4">Access Denied</h2>
-        <p className="text-gray-600 mb-4">Only vendors can access this area</p>
-        <Link href="/login" className="px-6 py-3 bg-primary text-white rounded-md hover:bg-primary-dark transition-colors">
-          Sign In
-        </Link>
-      </div>
-    );
-  }
-
-  // Calculate stats
-  const sentQuotes = quotes.filter(q => q.status === 'SENT').length;
-  const approvedQuotes = quotes.filter(q => q.status === 'APPROVED').length;
-  const rejectedQuotes = quotes.filter(q => q.status === 'REJECTED').length;
+  const toStart = orders.data.filter(({ status }) => status === 'PAID');
+  const toQuote = invitations.data.filter(needsQuote);
 
   return (
-    <div className="p-6">
-      <Header 
-        title="Vendor Dashboard" 
-        action={{ label: 'Requests to Quote', href: '/vendor/requests' }} 
-      />
+    <div className="mx-auto max-w-5xl space-y-6">
+      <Header title="What needs you" subtitle="Paid orders to start, and requests waiting for your quote." />
 
-      <div className="mt-6 grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="p-6">
-          <h3 className="text-lg font-medium text-gray-900">Total Quotes</h3>
-          <p className="text-3xl font-bold mt-2">{quotes.length}</p>
-        </Card>
-        
-        <Card className="p-6">
-          <h3 className="text-lg font-medium text-gray-900">Sent Quotes</h3>
-          <p className="text-3xl font-bold mt-2">{sentQuotes}</p>
-        </Card>
-        
-        <Card className="p-6">
-          <h3 className="text-lg font-medium text-gray-900">Approved Quotes</h3>
-          <p className="text-3xl font-bold mt-2">{approvedQuotes}</p>
-        </Card>
-
-        <Card className="p-6">
-          <h3 className="text-lg font-medium text-gray-900">Rejected Quotes</h3>
-          <p className="text-3xl font-bold mt-2">{rejectedQuotes}</p>
-        </Card>
-      </div>
-
-      <div className="mt-8">
-        <h2 className="text-xl font-semibold mb-4">Recent Quotes</h2>
-        
-        {isLoading ? (
-          <div className="flex justify-center items-center h-32">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-          </div>
-        ) : isError ? (
-          <LoadState isLoading={false} what="your quotes" onRetry={refetch} />
-        ) : quotes.length === 0 ? (
-          <Card className="p-6 text-center">
-            <p className="text-gray-500">You haven't created any quotes yet.</p>
-            <Link href="/vendor/requests" className="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
-              See your requests
-            </Link>
+      <section aria-label="Waiting for you" className="space-y-3">
+        {toStart.map((order) => (
+          <NeedsYouCard
+            key={order.id}
+            mark="Start"
+            title={requestTitle(order.request.description)}
+            amount={formatNgn(order.totalAmount)}
+            details={`${orderRef(order)} · The buyer has paid`}
+            action={{ label: 'Open order', href: `/vendor/orders/${order.id}` }}
+          />
+        ))}
+        {toQuote.map(({ id, request, deadline }) => (
+          <NeedsYouCard
+            key={id}
+            mark="Quote"
+            title={requestTitle(request.description)}
+            amount={`Reply by ${formatDate(deadline)}`}
+            details={`${requestRef(request)} · ${categoryLabel(request.category)}`}
+            action={{ label: 'Write a quote', href: `/vendor/quotes/new?requestId=${request.id}` }}
+          />
+        ))}
+        {toStart.length + toQuote.length === 0 && (
+          <Card className="p-6">
+            <h2 className="text-2xl font-bold">Nothing is waiting for you</h2>
+            <p className="mt-2 text-gray-600">New requests appear here when Amana invites you to quote.</p>
           </Card>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="phone-cards min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valid Until</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {quotes.slice(0, 5).map((quote) => (
-                  <tr key={quote.id} className="hover:bg-gray-50">
-                    <td data-label="Request" className="px-6 py-4 whitespace-nowrap">
-                      <Link href={`/vendor/quotes/${quote.id}`} className="text-primary hover:underline">
-                        {quote.request.description.substring(0, 40)}{quote.request.description.length > 40 ? '...' : ''}
-                      </Link>
-                    </td>
-                    <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {formatNgn(quote.totalAmount)}
-                    </td>
-                    <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
-                      <RequestStatusBadge status={quote.status} />
-                    </td>
-                    <td data-label="Valid Until" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {formatDate(quote.validUntil)}
-                    </td>
-                    <td data-label="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {formatDate(quote.createdAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            
-            <div className="mt-4 text-right">
-              <Link href="/vendor/quotes" className="inline-flex min-h-11 items-center text-primary hover:underline text-sm">
-                View all quotes →
-              </Link>
-            </div>
-          </div>
         )}
-      </div>
+      </section>
+
+      {orders.data.length > 0 && (
+        <section aria-labelledby="orders">
+          <h2 id="orders" className="mb-2 pt-2 text-2xl font-bold">
+            Your orders
+          </h2>
+          <ProjectList>
+            {orders.data.slice(0, RECENT).map((order) => (
+              <ProjectRow
+                key={order.id}
+                href={`/vendor/orders/${order.id}`}
+                title={requestTitle(order.request.description)}
+                stage={orderStage(order.status, 'vendor')}
+                details={`${orderRef(order)} · ${requestStatusLabel(order.status)} · ${formatDate(order.createdAt)}`}
+                aside={<span className="font-semibold text-gray-900">{formatNgn(order.totalAmount)}</span>}
+              />
+            ))}
+          </ProjectList>
+        </section>
+      )}
     </div>
   );
 }

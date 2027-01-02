@@ -49,13 +49,13 @@ export default function AdminQuotesPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Manage Quotes</h1>
-        <p className="text-gray-600">Review and curate vendor quotes</p>
+        <h1 className="text-4xl font-extrabold leading-none">Manage Quotes</h1>
+        <p className="mt-2 text-gray-600">Review and curate vendor quotes</p>
       </div>
 
       <Card className="p-6 mb-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <h2 className="text-xl font-semibold">All Quotes</h2>
+          <h2 className="text-2xl font-bold">All Quotes</h2>
           
           <div className="flex flex-wrap gap-3">
             <select aria-label="Filter by status" 
@@ -112,7 +112,7 @@ export default function AdminQuotesPage() {
                     )}
                   </td>
                   <td data-label="Recommended" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {quote.isRecommended ? '✅ Yes' : 'No'}
+                    {quote.isRecommended ? 'Yes' : 'No'}
                   </td>
                   <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">

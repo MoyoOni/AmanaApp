@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { BuyerPage } from '@/components/layout/buyer-page';
 import { Button } from '@amana/ui';
 import { logisticsApi, type Shipment, type ShipmentTrackingEntry } from '@/lib/logistics-api';
 import { ShipmentStatus } from '@amana/core';
@@ -57,11 +57,11 @@ export default function BuyerLogisticsPage() {
 
   if (loading) {
     return (
-      <DashboardLayout title="My Shipments">
+      <BuyerPage title="My Shipments">
         <div className="flex items-center justify-center h-64">
           <p>Loading shipments...</p>
         </div>
-      </DashboardLayout>
+      </BuyerPage>
     );
   }
 
@@ -74,7 +74,7 @@ export default function BuyerLogisticsPage() {
   });
 
   return (
-    <DashboardLayout title="My Shipments">
+    <BuyerPage title="My Shipments">
       <div className="mb-6">
         <h2 className="text-2xl font-bold">My Shipments</h2>
         <p className="text-gray-600">Track your order deliveries</p>
@@ -180,6 +180,6 @@ export default function BuyerLogisticsPage() {
           </div>
         </div>
       )}
-    </DashboardLayout>
+    </BuyerPage>
   );
 }

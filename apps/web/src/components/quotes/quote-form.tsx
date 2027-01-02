@@ -172,7 +172,7 @@ export function QuoteForm({ request, quote }: { request: QuotedRequest; quote?: 
         <fieldset className="border-t border-gray-200 pt-6 space-y-4">
           <legend className="sr-only">Items</legend>
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-medium">Items</h2>
+            <h2 className="text-2xl font-bold">Items</h2>
             <Button type="button" onClick={() => append(emptyItem)} variant="secondary">
               + Add item
             </Button>
@@ -225,7 +225,7 @@ export function QuoteForm({ request, quote }: { request: QuotedRequest; quote?: 
                 </div>
                 {fields.length > 1 && (
                   <div className="col-span-2 md:col-span-4 flex justify-end">
-                    <Button type="button" variant="ghost" className="text-red-600" onClick={() => remove(index)}>
+                    <Button type="button" variant="ghost" className="text-signal" onClick={() => remove(index)}>
                       Remove item {index + 1}
                     </Button>
                   </div>

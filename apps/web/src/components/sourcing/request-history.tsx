@@ -7,7 +7,7 @@ import { orderRef, readableCode, formatDateTime } from '@/lib/status';
 export function RequestHistory({ request }: { request: SourcingRequest }) {
   return (
     <Card className="p-6">
-      <h2 className="text-xl font-semibold">History</h2>
+      <h2 className="text-2xl font-bold">History</h2>
       <ol className="mt-3 divide-y divide-gray-200 text-sm">
         <li className="py-3">
           Sent by {request.buyer.name}

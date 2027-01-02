@@ -9,7 +9,7 @@ export default function AdminOrderMessagesPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Order messages</h1>
+        <h1 className="text-4xl font-extrabold leading-none">Order messages</h1>
         <p className="text-gray-600 break-all">Order {id}</p>
         <Link href="/admin/orders" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">
           Back to Orders

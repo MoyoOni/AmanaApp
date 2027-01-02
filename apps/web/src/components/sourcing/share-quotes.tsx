@@ -45,7 +45,7 @@ export function ShareQuotes({ request, isOpen, onDone }: ShareQuotesProps) {
 
   return (
     <Card className="p-6">
-      <h2 className="text-xl font-semibold">Quotes ({request.quotes.length})</h2>
+      <h2 className="text-2xl font-bold">Quotes ({request.quotes.length})</h2>
       <p className="text-sm text-gray-600">
         Vendors send quotes to Amana. Choose 1 to {MAX_SHARED} for the buyer. The lowest price is first.
       </p>
@@ -68,7 +68,7 @@ export function ShareQuotes({ request, isOpen, onDone }: ShareQuotesProps) {
                   <p className="text-sm text-gray-600">Valid until {formatDate(quote.validUntil)}</p>
                 </div>
                 <div className="flex gap-2">
-                  {quote.sharedAt && <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-900">Buyer sees this</span>}
+                  {quote.sharedAt && <span className="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-white">Buyer sees this</span>}
                   <RequestStatusBadge status={quote.status} />
                 </div>
               </div>

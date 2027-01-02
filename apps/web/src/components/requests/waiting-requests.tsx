@@ -12,12 +12,12 @@ export function WaitingRequests() {
   if (items.length === 0) return null;
 
   return (
-    <section className="mt-6 space-y-3" aria-label="Not sent yet">
-      <h2 className="font-semibold">Not sent yet</h2>
+    <section className="space-y-3" aria-label="Not sent yet">
+      <h2 className="text-2xl font-bold">Not sent yet</h2>
       {items.map((item) => (
         <Card key={item.id} className="p-4">
           <p className="font-medium">{item.values.description ? requestTitle(item.values.description) : 'Untitled draft'}</p>
-          <p className={`mt-1 text-sm ${item.refusedBecause ? 'text-red-700' : 'text-gray-600'}`}>
+          <p className={`mt-1 text-sm ${item.refusedBecause ? 'text-signal' : 'text-gray-600'}`}>
             {item.refusedBecause
               ? `This could not be sent: ${item.refusedBecause}`
               : `Saved on this device. We’ll send ${item.isDraft ? 'this draft' : 'this request'} as soon as you reconnect.`}

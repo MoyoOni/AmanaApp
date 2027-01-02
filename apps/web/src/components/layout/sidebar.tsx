@@ -17,7 +17,7 @@ export interface NavItem {
 const defaultNavItems: NavItem[] = [
   {
     href: '/dashboard',
-    label: 'Dashboard',
+    label: 'Home',
     icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -35,7 +35,7 @@ const defaultNavItems: NavItem[] = [
   },
   {
     href: '/dashboard/requests',
-    label: 'My Requests',
+    label: 'Requests',
     icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -53,7 +53,7 @@ const defaultNavItems: NavItem[] = [
   },
   {
     href: '/profile',
-    label: 'My Profile',
+    label: 'Profile',
     icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -66,7 +66,7 @@ const defaultNavItems: NavItem[] = [
 const adminNavItems: NavItem[] = [
   {
     href: '/admin/dashboard',
-    label: 'Dashboard',
+    label: 'Home',
     icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -179,14 +179,14 @@ export function Sidebar({ navItems = defaultNavItems, isOpen = false, onClose }:
       {isOpen && <div className="lg:hidden fixed inset-0 bg-black/50 z-30" onClick={onClose} aria-hidden="true" />}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 w-60 bg-[#0F4C75] flex-col z-40 lg:flex',
+          'fixed inset-y-0 left-0 w-60 bg-primary-dark flex-col z-40 lg:flex',
           isOpen ? 'flex' : 'hidden',
         )}
       >
         {/* Logo */}
         <div className="h-16 flex items-center justify-between px-6 border-b border-white/10">
-          <span className="text-white font-bold text-xl tracking-tight">
-            {user?.role === UserRole.ADMIN || user?.role === UserRole.FINANCE ? 'Admin Console' : 'Amana'}
+          <span className="font-display text-[1.75rem] font-extrabold uppercase leading-none text-white">
+            {user?.role === UserRole.ADMIN || user?.role === UserRole.FINANCE ? 'Amana staff' : 'Amana'}
           </span>
           {isOpen && (
             <button
@@ -194,7 +194,7 @@ export function Sidebar({ navItems = defaultNavItems, isOpen = false, onClose }:
               autoFocus
               onClick={onClose}
               aria-label="Close menu"
-              className="lg:hidden -mr-3 w-11 h-11 flex items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
+              className="lg:hidden -mr-3 w-11 h-11 flex items-center justify-center rounded-lg text-white/85 hover:bg-white/10 hover:text-white"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -215,8 +215,8 @@ export function Sidebar({ navItems = defaultNavItems, isOpen = false, onClose }:
                 className={cn(
                   'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
                   active
-                    ? 'bg-white/15 text-white'
-                    : 'text-white/70 hover:bg-white/10 hover:text-white',
+                    ? 'bg-accent text-text'
+                    : 'text-white/85 hover:bg-white/10 hover:text-white',
                 )}
               >
                 {item.icon}
@@ -229,20 +229,20 @@ export function Sidebar({ navItems = defaultNavItems, isOpen = false, onClose }:
         {/* User footer */}
         <div className="p-4 border-t border-white/10">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-8 h-8 rounded-full bg-[#F5A623] flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center text-text text-sm font-semibold flex-shrink-0">
               {user?.name?.charAt(0).toUpperCase() ?? '?'}
             </div>
             <div className="min-w-0">
               <p className="text-white text-sm font-medium truncate">{user?.name ?? 'Loading…'}</p>
-              <p className="text-white/50 text-xs truncate">{user?.email ?? ''}</p>
+              <p className="text-white/75 text-xs truncate">{user?.email ?? ''}</p>
               {user?.role && (
-                <p className="text-white/50 text-xs capitalize truncate">{user.role.toLowerCase()}</p>
+                <p className="text-white/75 text-xs capitalize truncate">{user.role.toLowerCase()}</p>
               )}
             </div>
           </div>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-sm transition-colors"
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/85 hover:bg-white/10 hover:text-white text-sm transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -264,7 +264,7 @@ export function BottomNav({ navItems = defaultNavItems }: BottomNavProps = {}) {
   const pathname = usePathname();
 
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#e2e5ea] z-30 flex">
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t-2 border-primary z-30 flex">
       {navItems.map((item) => {
         const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
         return (
@@ -273,7 +273,7 @@ export function BottomNav({ navItems = defaultNavItems }: BottomNavProps = {}) {
             href={item.href}
             className={cn(
               'flex-1 flex flex-col items-center gap-1 py-3 text-xs font-medium transition-colors',
-              active ? 'text-[#0F4C75]' : 'text-[#6b7280]',
+              active ? 'text-primary font-semibold' : 'text-text-muted',
             )}
           >
             {item.icon}

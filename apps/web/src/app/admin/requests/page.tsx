@@ -1,6 +1,8 @@
 'use client';
 
+import { Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { categoryLabel, readableCode, requestRef, urgencyLabel } from '@/lib/status';
@@ -18,8 +20,18 @@ const STAFF_STATUSES = Object.values(RequestStatus).filter((status) => status !=
 const nextSteps = (status: string): readonly string[] => REQUEST_STAFF_STEPS[status as keyof typeof REQUEST_STAFF_STEPS] ?? [];
 
 export default function AdminRequestsPage() {
+  // next build requires a Suspense boundary around useSearchParams
+  return (
+    <Suspense>
+      <Requests />
+    </Suspense>
+  );
+}
+
+function Requests() {
+  const wanted = useSearchParams().get('status');
   const { rows: requests, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('requests', adminApi.getAllRequests, {
-    status: 'all',
+    status: STAFF_STATUSES.find((status) => status === wanted) ?? 'all',
     category: 'all',
   });
 
@@ -59,13 +71,13 @@ export default function AdminRequestsPage() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Manage Requests</h1>
-        <p className="text-gray-600">Review and manage buyer requests</p>
+        <h1 className="text-4xl font-extrabold leading-none">Manage Requests</h1>
+        <p className="mt-2 text-gray-600">Review and manage buyer requests</p>
       </div>
 
       <Card className="p-6 mb-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <h2 className="text-xl font-semibold">All Requests</h2>
+          <h2 className="text-2xl font-bold">All Requests</h2>
           
           <div className="flex flex-wrap gap-3">
             <select aria-label="Filter by status" 
