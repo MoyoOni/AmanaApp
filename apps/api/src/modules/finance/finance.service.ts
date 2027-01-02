@@ -1,13 +1,12 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { keptAmount } from '@amana/core';
+import { keptAmount, refundableAmount, OPEN_DISPUTE_STATUSES } from '@amana/core';
 import { lockOrder, lockVendor, PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OrderStatus, PaymentStatus, Prisma, RefundStatus, RequestStatus } from '@prisma/client';
 
 const DELIVERED_EVENT = `ORDER_STATUS_CHANGED_TO_${OrderStatus.DELIVERED}`;
-const DISPUTED_EVENT = `ORDER_STATUS_CHANGED_TO_${OrderStatus.DISPUTED}`;
 
-const HELD_STATUSES = [PaymentStatus.PAID, PaymentStatus.IN_ESCROW];
+const HELD_STATUSES: PaymentStatus[] = [PaymentStatus.PAID, PaymentStatus.IN_ESCROW];
 const REFUND_AMOUNTS = { select: { amount: true, status: true } } satisfies Prisma.Payment$refundsArgs;
 
 const PAYOUT_DETAILS = {
@@ -19,10 +18,10 @@ const PAYOUT_DETAILS = {
       },
     },
   },
-  disputes: { select: { id: true }, take: 1 },
+  disputes: { select: { status: true, refundTotal: true } },
   events: {
-    where: { event: { in: [DELIVERED_EVENT, DISPUTED_EVENT] } },
-    select: { event: true, actorId: true },
+    where: { event: DELIVERED_EVENT },
+    select: { actorId: true },
     orderBy: { createdAt: 'desc' },
   },
   payments: {
@@ -36,7 +35,7 @@ type PayoutOrder = Prisma.OrderGetPayload<{ include: typeof PAYOUT_DETAILS }>;
 const NOT_DELIVERED = 'Money can only be released for an order whose delivery is approved';
 const NO_BANK_DETAILS = 'The vendor has no complete bank details';
 
-const findApprover = ({ events }: Pick<PayoutOrder, 'events'>) => events.find(({ event }) => event === DELIVERED_EVENT)?.actorId ?? null;
+const findApprover = ({ events }: Pick<PayoutOrder, 'events'>) => events[0]?.actorId ?? null;
 
 type PaymentWithRefunds = Parameters<typeof keptAmount>[0];
 
@@ -48,13 +47,16 @@ function payableAmount({ totalAmount, payments }: { totalAmount: number; payment
   return isRefunded ? Math.min(totalAmount, sumKept(payments)) : totalAmount;
 }
 
+// Each dispute's total counts the refunds before it, so the highest one covers them all
+const agreedRefund = ({ disputes }: { disputes: { refundTotal: number | null }[] }) =>
+  Math.max(0, ...disputes.map(({ refundTotal }) => refundTotal ?? 0));
+
 function findPayoutProblem(order: PayoutOrder): string | null {
   const { vendor } = order.quote;
-  if (order.status !== OrderStatus.DELIVERED) return NOT_DELIVERED;
-  // An order can be marked DISPUTED without a Dispute record
-  if (order.disputes.length > 0 || order.events.some(({ event }) => event === DISPUTED_EVENT)) {
-    return 'This order has been disputed. Finance must review the payout manually.';
+  if (order.disputes.some(({ status }) => OPEN_DISPUTE_STATUSES.some((open) => open === status))) {
+    return 'The dispute on this order is not settled yet';
   }
+  if (order.status !== OrderStatus.DELIVERED) return NOT_DELIVERED;
   if (!findApprover(order)) return 'There is no record of who approved this delivery';
   if (order.payments.some(({ refunds }) => refunds.some(({ status }) => status === RefundStatus.PENDING))) {
     return 'A refund on this order is not finished yet';
@@ -63,6 +65,7 @@ function findPayoutProblem(order: PayoutOrder): string | null {
   if (received < order.totalAmount || sumKept(order.payments) > order.totalAmount) {
     return 'The money received does not match the order total';
   }
+  if (received - sumKept(order.payments) < agreedRefund(order)) return 'The refund agreed in the dispute has not been made yet';
   if (!vendor?.bankName || !vendor.bankAccountNo || !vendor.bankAccountName) return NO_BANK_DETAILS;
   if (!vendor.bankChanges[0]?.confirmedAt) return 'Finance has not confirmed the vendor’s bank details yet';
   return null;
@@ -151,7 +154,7 @@ export class FinanceService {
 
         // Conditional, so that a second release or a dispute at the same moment cannot slip through
         const closed = await tx.order.updateMany({
-          where: { id: orderId, status: OrderStatus.DELIVERED, disputes: { none: {} } },
+          where: { id: orderId, status: OrderStatus.DELIVERED, disputes: { none: { status: { in: [...OPEN_DISPUTE_STATUSES] } } } },
           data: { status: OrderStatus.CLOSED },
         });
         if (closed.count === 0) throw new BadRequestException(NOT_DELIVERED);
@@ -196,12 +199,12 @@ export class FinanceService {
   }
 
   async getRecentPayments(status?: PaymentStatus, orderNumber?: number) {
-    return this.prisma.payment.findMany({
+    const payments = await this.prisma.payment.findMany({
       where: { status, order: { number: orderNumber } },
       // Gateway metadata can hold the buyer's phone number
       omit: { gatewayMetadata: true, idempotencyKey: true },
       include: {
-        order: { select: { number: true, payout: { select: { id: true } } } },
+        order: { select: { number: true, payout: { select: { id: true } }, disputes: { select: { refundTotal: true } } } },
         refunds: {
           select: { id: true, amount: true, reason: true, status: true, createdAt: true, requestedBy: { select: { name: true } } },
           orderBy: { createdAt: 'asc' },
@@ -209,6 +212,11 @@ export class FinanceService {
       },
       orderBy: { createdAt: 'desc' },
       take: 50,
+    });
+    return payments.map(({ order: { disputes, ...order }, ...payment }) => {
+      const started = payment.amount - refundableAmount(payment);
+      const isHeld = HELD_STATUSES.includes(payment.status);
+      return { ...payment, order, refundDue: isHeld ? Math.max(0, agreedRefund({ disputes }) - started) : 0 };
     });
   }
 

@@ -24,10 +24,17 @@ export class FilesController {
   }
 
   @Post('orders/:orderId')
-  @Roles(UserRole.BUYER, UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.BUYER, UserRole.ADMIN)
   @UseInterceptors(OneFile())
   addToOrder(@CurrentUser() user: AuthUser, @Param('orderId') orderId: string, @UploadedFile() file?: UploadedContent) {
     return this.filesService.addToOrder(orderId, user, file);
+  }
+
+  @Post('disputes/:disputeId')
+  @Roles(UserRole.BUYER, UserRole.VENDOR, UserRole.ADMIN)
+  @UseInterceptors(OneFile())
+  addToDispute(@CurrentUser() user: AuthUser, @Param('disputeId') disputeId: string, @UploadedFile() file?: UploadedContent) {
+    return this.filesService.addToDispute(disputeId, user, file);
   }
 
   @Get(':id/link')
@@ -37,7 +44,7 @@ export class FilesController {
   }
 
   @Put(':id/sharing')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN)
   shareWithVendors(@Param('id') id: string, @Body() { shared }: ShareFileDto) {
     return this.filesService.shareWithVendors(id, shared);
   }

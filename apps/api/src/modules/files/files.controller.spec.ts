@@ -17,6 +17,7 @@ describe('Files', () => {
   const prisma = {
     request: { findFirst: jest.fn() },
     order: { count: jest.fn() },
+    dispute: { findFirst: jest.fn() },
     attachment: { count: jest.fn(), create: jest.fn(), delete: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
   };
   const storage = { save: jest.fn(), remove: jest.fn(), createLink: jest.fn() };
@@ -119,27 +120,45 @@ describe('Files', () => {
     expect(prisma.order.count).toHaveBeenCalledWith({ where: { id: 'ord-1' } });
   });
 
+  it('should add evidence to someone’s own open dispute only', async () => {
+    prisma.dispute.findFirst.mockResolvedValueOnce({ status: 'OPEN' }).mockResolvedValueOnce({ status: 'RESOLVED' }).mockResolvedValue(null);
+
+    await upload('disputes/dis-1', 'photo.pdf', PDF).expect(201);
+    expect(prisma.dispute.findFirst.mock.calls[0][0].where).toEqual({ id: 'dis-1', order: { buyerId: 'buyer-1' } });
+    expect(prisma.attachment.count).toHaveBeenCalledWith({ where: { disputeId: 'dis-1', uploadedBy: 'buyer-1' } });
+    await upload('disputes/dis-1', 'photo.pdf', PDF).expect(400);
+    await upload('disputes/dis-2', 'photo.pdf', PDF).expect(404);
+    expect(storage.save).toHaveBeenCalledTimes(1);
+  });
+
   it('should let staff choose whether vendors see a request file', async () => {
     user = staff;
     prisma.attachment.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValue({ count: 0 });
 
     await request(app.getHttpServer()).put('/files/file-1/sharing').send({ shared: true }).expect(200);
     expect(prisma.attachment.updateMany).toHaveBeenCalledWith({
-      where: { id: 'file-1', request: { status: { not: 'DRAFT' } } },
+      where: { id: 'file-1', OR: [{ request: { status: { not: 'DRAFT' } } }, { disputeId: { not: null } }] },
       data: { sharedWithVendors: true },
     });
     await request(app.getHttpServer()).put('/files/order-file/sharing').send({ shared: true }).expect(404);
     await request(app.getHttpServer()).put('/files/file-1/sharing').send({}).expect(400);
   });
 
-  it('should give a vendor a link only to shared files of a request they were invited to', async () => {
+  it('should give a vendor a link only to their own files, and to shared ones on their work', async () => {
     user = { id: 'vendor-user', email: 'vendor@test.ng', role: UserRole.VENDOR };
     prisma.attachment.findFirst.mockResolvedValue(null);
 
     await request(app.getHttpServer()).get('/files/file-1/link').expect(404);
     expect(prisma.attachment.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'file-1', OR: [{ sharedWithVendors: true, request: { rfqs: { some: { vendor: { userId: 'vendor-user' } } } } }] },
+        where: {
+          id: 'file-1',
+          OR: [
+            { sharedWithVendors: true, request: { rfqs: { some: { vendor: { userId: 'vendor-user' } } } } },
+            { sharedWithVendors: true, dispute: { order: { quote: { vendor: { userId: 'vendor-user' } } } } },
+            { disputeId: { not: null }, uploadedBy: 'vendor-user' },
+          ],
+        },
       }),
     );
   });
@@ -150,13 +169,20 @@ describe('Files', () => {
 
     await request(app.getHttpServer()).get('/files/file-1/link').expect(200, { url: 'https://files.test/signed' });
     expect(prisma.attachment.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'file-1', OR: [{ request: { buyerId: 'buyer-1' } }, { order: { buyerId: 'buyer-1' } }] } }),
+      expect.objectContaining({
+        where: {
+          id: 'file-1',
+          OR: [{ request: { buyerId: 'buyer-1' } }, { order: { buyerId: 'buyer-1' } }, { disputeId: { not: null }, uploadedBy: 'buyer-1' }],
+        },
+      }),
     );
 
     user = staff;
     await request(app.getHttpServer()).get('/files/file-1/link').expect(404);
     expect(prisma.attachment.findFirst).toHaveBeenLastCalledWith(
-      expect.objectContaining({ where: { id: 'file-1', OR: [{ request: { status: { not: 'DRAFT' } } }, { orderId: { not: null } }] } }),
+      expect.objectContaining({
+        where: { id: 'file-1', OR: [{ request: { status: { not: 'DRAFT' } } }, { orderId: { not: null } }, { disputeId: { not: null } }] },
+      }),
     );
   });
 });

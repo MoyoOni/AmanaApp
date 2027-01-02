@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { MAX_FILES_PER_RECORD, UPLOAD_TYPES_TEXT } from '@amana/core';
+import { MAX_FILES_PER_RECORD, OPEN_DISPUTE_STATUSES, UPLOAD_TYPES_TEXT } from '@amana/core';
 import { Prisma, RequestStatus, UserRole } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
+import { disputesOf } from '../disputes/disputes-of';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 
 import { findFileType } from './file-type';
@@ -45,6 +46,13 @@ export class FilesService {
     return this.add({ orderId }, user.id, file);
   }
 
+  async addToDispute(disputeId: string, user: AuthUser, file?: UploadedContent) {
+    const dispute = await this.prisma.dispute.findFirst({ where: { id: disputeId, ...disputesOf(user) }, select: { status: true } });
+    if (!dispute) throw new NotFoundException('Dispute not found');
+    if (!OPEN_DISPUTE_STATUSES.some((open) => open === dispute.status)) throw new BadRequestException('This dispute is already settled');
+    return this.add({ disputeId }, user.id, file);
+  }
+
   async createLink(id: string, user: AuthUser) {
     const file = await this.prisma.attachment.findFirst({ where: { id, OR: this.visibleTo(user) }, omit: { fileUrl: false } });
     if (!file) throw new NotFoundException('File not found');
@@ -53,7 +61,7 @@ export class FilesService {
 
   async shareWithVendors(id: string, shared: boolean) {
     const { count } = await this.prisma.attachment.updateMany({
-      where: { id, request: SUBMITTED_REQUESTS },
+      where: { id, OR: [{ request: SUBMITTED_REQUESTS }, { disputeId: { not: null } }] },
       data: { sharedWithVendors: shared },
     });
     if (count === 0) throw new NotFoundException('File not found');
@@ -74,23 +82,33 @@ export class FilesService {
   }
 
   private visibleTo({ id, role }: AuthUser): Prisma.AttachmentWhereInput[] {
-    if (role === UserRole.BUYER) return [{ request: { buyerId: id } }, { order: { buyerId: id } }];
-    if (role === UserRole.VENDOR) return [{ sharedWithVendors: true, request: { rfqs: { some: { vendor: { userId: id } } } } }];
-    return [{ request: SUBMITTED_REQUESTS }, { orderId: { not: null } }];
+    if (role === UserRole.BUYER) return [{ request: { buyerId: id } }, { order: { buyerId: id } }, { disputeId: { not: null }, uploadedBy: id }];
+    if (role === UserRole.VENDOR) {
+      return [
+        { sharedWithVendors: true, request: { rfqs: { some: { vendor: { userId: id } } } } },
+        { sharedWithVendors: true, dispute: { order: { quote: { vendor: { userId: id } } } } },
+        { disputeId: { not: null }, uploadedBy: id },
+      ];
+    }
+    return [{ request: SUBMITTED_REQUESTS }, { orderId: { not: null } }, { disputeId: { not: null } }];
   }
 
-  private async add(owner: { requestId: string } | { orderId: string }, uploadedBy: string, file?: UploadedContent) {
+  private async add(owner: { requestId: string } | { orderId: string } | { disputeId: string }, uploadedBy: string, file?: UploadedContent) {
     if (!file) throw new BadRequestException('Please choose a file');
     // Browsers send names as UTF-8, but multer reads them as latin1
     const fileName = Buffer.from(file.originalname, 'latin1').toString('utf8');
     const type = findFileType(fileName, file.buffer);
     if (!type) throw new BadRequestException(`This file cannot be used. Please add a ${UPLOAD_TYPES_TEXT}.`);
     if (fileName.length > MAX_NAME_LENGTH) throw new BadRequestException(`The file name must be at most ${MAX_NAME_LENGTH} characters`);
-    if ((await this.prisma.attachment.count({ where: owner })) >= MAX_FILES_PER_RECORD) {
+    // In a dispute, one side must not be able to use up the other side’s room
+    const counted = 'disputeId' in owner ? { ...owner, uploadedBy } : owner;
+    if ((await this.prisma.attachment.count({ where: counted })) >= MAX_FILES_PER_RECORD) {
       throw new BadRequestException(`You can add at most ${MAX_FILES_PER_RECORD} files`);
     }
 
-    const key = `${'requestId' in owner ? `requests/${owner.requestId}` : `orders/${owner.orderId}`}/${randomUUID()}.${type.extension}`;
+    const folder =
+      'requestId' in owner ? `requests/${owner.requestId}` : 'orderId' in owner ? `orders/${owner.orderId}` : `disputes/${owner.disputeId}`;
+    const key = `${folder}/${randomUUID()}.${type.extension}`;
     await this.storage.save(key, file.buffer, type.contentType);
     return this.prisma.attachment.create({
       data: { ...owner, fileUrl: key, fileType: type.contentType, fileName, sizeBytes: file.size, uploadedBy },

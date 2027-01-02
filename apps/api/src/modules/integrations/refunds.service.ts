@@ -8,7 +8,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { OrderStatus, PaymentStatus, Prisma, RefundStatus } from '@prisma/client';
-import { keptAmount, refundableAmount, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
+import { keptAmount, OPEN_DISPUTE_STATUSES, refundableAmount, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
 import { isAxiosError } from 'axios';
 import { z } from 'zod';
 
@@ -169,10 +169,21 @@ export class RefundsService {
       await lockOrder(tx, found.orderId);
       const payment = await tx.payment.findUniqueOrThrow({
         where: { id: paymentId },
-        include: { refunds: { select: { amount: true, status: true } }, order: { select: { payout: { select: { id: true } } } } },
+        include: {
+          refunds: { select: { amount: true, status: true } },
+          order: {
+            select: {
+              payout: { select: { id: true } },
+              disputes: { where: { status: { in: [...OPEN_DISPUTE_STATUSES] } }, select: { id: true } },
+            },
+          },
+        },
       });
       if (payment.order.payout || payment.status === PaymentStatus.SETTLED) {
         throw new BadRequestException('The vendor has been paid for this order, so it cannot be refunded here');
+      }
+      if (payment.order.disputes.length > 0) {
+        throw new BadRequestException('Settle the dispute on this order first. Its outcome says how much to refund.');
       }
       if (!HELD_STATUSES.includes(payment.status)) throw new BadRequestException('There is no money to refund on this payment');
       if (payment.gateway !== 'PAYSTACK' || !payment.externalReference) {

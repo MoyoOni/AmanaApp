@@ -106,7 +106,7 @@ describe('FinanceService', () => {
       await expect(release()).resolves.toEqual({ id: 'out-1' });
 
       expect(tx.order.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ord-1', status: 'DELIVERED', disputes: { none: {} } },
+        where: { id: 'ord-1', status: 'DELIVERED', disputes: { none: { status: { in: ['OPEN', 'UNDER_INVESTIGATION'] } } } },
         data: { status: 'CLOSED' },
       });
       expect(tx.payout.create).toHaveBeenCalledWith({
@@ -130,6 +130,17 @@ describe('FinanceService', () => {
       expect(tx.payout.create).toHaveBeenCalledWith({ data: expect.objectContaining({ amount, fee }) });
     });
 
+    it.each([
+      ['in favour of the vendor', null, [], 475000],
+      ['with a refund that the buyer has received', 100000, [{ amount: 100000, status: 'PROCESSED' }], 380000],
+    ])('should pay what is left after a dispute was settled %s', async (_case, refundTotal, refunds, amount) => {
+      tx.order.findUnique.mockResolvedValue({
+        ...order, disputes: [{ status: 'RESOLVED', refundTotal }], payments: [{ id: 'pay-1', amount: 500000, refunds }],
+      });
+      await release();
+      expect(tx.payout.create).toHaveBeenCalledWith({ data: expect.objectContaining({ amount }) });
+    });
+
     it('should not let the person who approved the delivery release the money', async () => {
       await expect(release('admin-1')).rejects.toThrow(ForbiddenException);
       expect(tx.payout.create).not.toHaveBeenCalled();
@@ -139,8 +150,17 @@ describe('FinanceService', () => {
       ...Object.values(OrderStatus)
         .filter((status) => status !== OrderStatus.DELIVERED)
         .map((status): [string, object, string] => [`is ${status}`, { status }, 'delivery is approved']),
-      ['has a dispute', { disputes: [{ id: 'dis-1' }] }, 'has been disputed'],
-      ['was marked Disputed', { events: [delivered, { event: 'ORDER_STATUS_CHANGED_TO_DISPUTED', actorId: 'admin-1' }] }, 'has been disputed'],
+      ['has a new dispute', { disputes: [{ status: 'OPEN', refundTotal: null }] }, 'not settled yet'],
+      ['has a dispute under investigation', { disputes: [{ status: 'UNDER_INVESTIGATION', refundTotal: null }] }, 'not settled yet'],
+      ['still owes the buyer an agreed refund', { disputes: [{ status: 'RESOLVED', refundTotal: 100000 }] }, 'refund agreed in the dispute'],
+      [
+        'has made only part of the agreed refund',
+        {
+          disputes: [{ status: 'RESOLVED', refundTotal: 100000 }],
+          payments: [{ id: 'pay-1', amount: 500000, refunds: [{ amount: 99999, status: 'PROCESSED' }] }],
+        },
+        'refund agreed in the dispute',
+      ],
       ['has no record of the approval', { events: [] }, 'no record of who approved'],
       ['is not paid', { payments: [] }, 'does not match'],
       ['is partly paid', { payments: [{ id: 'pay-1', amount: 499999, refunds: [] }] }, 'does not match'],
@@ -176,13 +196,27 @@ describe('FinanceService', () => {
     });
 
     it('should list what is due, with the reason when it cannot be released yet', async () => {
-      jest.spyOn(prisma.order, 'findMany').mockResolvedValue([order, { ...order, disputes: [{ id: 'dis-1' }] }] as unknown as Order[]);
+      jest.spyOn(prisma.order, 'findMany').mockResolvedValue([order, { ...order, disputes: [{ status: 'OPEN', refundTotal: null }] }] as unknown as Order[]);
 
       const [ready, blocked] = await service.getPayoutsDue();
 
       expect(ready).toMatchObject({ number: 1001, netVendorPayout: 475000, amanaFee: 25000, approvedById: 'admin-1', problem: null });
-      expect(blocked?.problem).toContain('has been disputed');
+      expect(blocked?.problem).toContain('not settled yet');
     });
+  });
+
+  it('should show what is left to refund after a dispute, without counting refunds on their way', async () => {
+    const payment = { status: 'PAID', amount: 500000, order: { number: 1001, payout: null, disputes: [{ refundTotal: 100000 }] } };
+    const findMany = jest.fn().mockResolvedValue([
+      { ...payment, refunds: [] },
+      { ...payment, refunds: [{ amount: 100000, status: 'PENDING' }] },
+      { ...payment, status: 'SETTLED', refunds: [] },
+    ]);
+    Object.assign(prisma.payment, { findMany });
+
+    const payments = await service.getRecentPayments();
+
+    expect(payments.map(({ refundDue }) => refundDue)).toEqual([100000, 0, 0]);
   });
 
   describe('generateReconciliationCsv', () => {

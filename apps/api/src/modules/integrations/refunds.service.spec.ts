@@ -30,7 +30,7 @@ describe('RefundsService', () => {
   const savedKey = process.env.PAYSTACK_SECRET_KEY;
   const payment = {
     id: 'pay-1', orderId: 'ord-1', amount: 1000, currency: 'NGN', status: 'PAID', gateway: 'PAYSTACK',
-    externalReference: 'amana-1', refunds: [] as { amount: number; status: string }[], order: { payout: null },
+    externalReference: 'amana-1', refunds: [] as { amount: number; status: string }[], order: { payout: null, disputes: [] as object[] },
   };
   const refund = (amount: number, paymentId = 'pay-1') =>
     service.requestRefund({ paymentId, amount, reason: 'Out of stock' }, 'finance-1');
@@ -63,6 +63,12 @@ describe('RefundsService', () => {
   });
 
   describe('asking for a refund', () => {
+    it('should wait until an open dispute on the order is settled', async () => {
+      prisma.payment.findUniqueOrThrow.mockResolvedValue({ ...payment, order: { payout: null, disputes: [{ id: 'dis-1' }] } });
+      await expect(refund(300)).rejects.toThrow('Settle the dispute');
+      expect(call).not.toHaveBeenCalled();
+    });
+
     it('should save it before asking Paystack, and ask in kobo', async () => {
       answer('pending');
       after({ amount: 300, status: 'PENDING' });
@@ -163,7 +169,7 @@ describe('RefundsService', () => {
       ['more than is left', { refunds: [{ amount: 600, status: 'PROCESSED' }] }, 401, 'No more than 400 NGN'],
       ['a payment with a refund in progress', { refunds: [{ amount: 1, status: 'PENDING' }] }, 1, 'not finished yet'],
       ['a payment that went to the vendor', { status: 'SETTLED' }, 1, 'vendor has been paid'],
-      ['an order with a payout', { order: { payout: { id: 'out-1' } } }, 1, 'vendor has been paid'],
+      ['an order with a payout', { order: { disputes: [], payout: { id: 'out-1' } } }, 1, 'vendor has been paid'],
       ['money that never arrived', { status: 'PENDING' }, 1, 'no money to refund'],
       ['a payment that is already refunded', { status: 'REFUNDED' }, 1, 'no money to refund'],
       ['a payment from elsewhere', { gateway: 'BANK' }, 1, 'not made through Paystack'],
