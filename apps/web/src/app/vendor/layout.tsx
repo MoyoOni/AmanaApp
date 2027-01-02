@@ -10,10 +10,7 @@ import { UserRole } from '@amana/core';
 const vendorNavItems = [
   { name: 'Dashboard', href: '/vendor/dashboard' },
   { name: 'Quotes', href: '/vendor/quotes' },
-  { name: 'Orders', href: '/vendor/orders' },
   { name: 'Logistics', href: '/vendor/logistics' },
-  { name: 'Performance', href: '/vendor/performance' },
-  { name: 'Profile', href: '/vendor/profile' },
 ];
 
 export function VendorLayout({ children }: { children: React.ReactNode }) {
@@ -53,7 +50,7 @@ export function VendorLayout({ children }: { children: React.ReactNode }) {
       }))} />
       
       {/* Main Content */}
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex flex-col flex-1 overflow-hidden lg:pl-60">
         {/* Header */}
         <Header 
           title="Vendor Portal" 

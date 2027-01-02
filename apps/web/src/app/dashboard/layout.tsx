@@ -30,7 +30,7 @@ export default function DashboardLayout({
   return (
     <div className="flex">
       <Sidebar />
-      <div className="lg:pl-60 flex-1">
+      <div className="lg:pl-60 flex-1 min-w-0">
         <div className="pb-16 lg:pb-0">
           {children}
         </div>

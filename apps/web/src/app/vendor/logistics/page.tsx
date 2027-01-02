@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { VendorLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { logisticsApi, type Shipment, type ShipmentTrackingEntry } from '@/lib/logistics-api';
 import { ShipmentStatus } from '@amana/core';
@@ -56,11 +55,9 @@ export default function VendorLogisticsPage() {
 
   if (loading) {
     return (
-      <VendorLayout>
-        <div className="flex items-center justify-center h-64">
-          <p>Loading shipments...</p>
-        </div>
-      </VendorLayout>
+      <div className="flex items-center justify-center h-64">
+        <p>Loading shipments...</p>
+      </div>
     );
   }
 
@@ -69,7 +66,7 @@ export default function VendorLogisticsPage() {
   });
 
   return (
-    <VendorLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">My Shipments</h1>
         <p className="text-gray-600">Manage and track your deliveries</p>
@@ -204,6 +201,6 @@ export default function VendorLogisticsPage() {
           </div>
         </div>
       )}
-    </VendorLayout>
+    </>
   );
 }
