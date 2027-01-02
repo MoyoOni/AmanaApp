@@ -137,10 +137,10 @@ Each module is in `apps/api/src/modules/`.
 | `admin` | Dashboard figures, staff lists, request review, vendor invitations, sharing quotes with buyers, status changes | — |
 | `bundles` | Bundle list, details and management | — |
 | `logistics` | Shipments, status history, delivery verification | Carrier integrations, proof-of-delivery files |
-| `finance` | Payments and totals, fee calculation, vendors to pay, recording payouts, reconciliation export | Sending transfers from the app, and refunds (AM-022) |
+| `finance` | Payments and totals, fee calculation, vendors to pay, recording payouts, refund routes, reconciliation export | Sending transfers from the app |
 | `disputes` | Raising, investigating, resolving and closing disputes, with figures | Evidence files |
 | `reporting` | Reports in section 5.1 | Scheduled reports, export |
-| `integrations` | Starting a Paystack payment, moving the order to Paid on a signed confirmation, refund calls | Paystack's newer `Paystack-Signature` header |
+| `integrations` | Starting a Paystack payment, moving the order to Paid on a signed confirmation, refunds (`refunds.service.ts`) | Paystack's newer `Paystack-Signature` header |
 | `payments` | Empty | AM-020 |
 | `notifications` | Empty | Email, SMS and in-app messages (AM-040) |
 | `agents` | Registration, profile, cash limit | Cash collection is switched off (AM-005) |
@@ -157,6 +157,8 @@ Each module is in `apps/api/src/modules/`.
 6. Work starts only after payment: until then the API refuses new shipments and progress updates.
 7. Staff approve the delivery by choosing at least one photo or signed note from the order's documents. The order becomes Delivered.
 8. Finance transfers the total minus 5% from the bank and records the reference. The payment becomes Settled and the order Closed. The API refuses this if the order has ever been disputed, if the money received does not match the total, or if the same person approved the delivery.
+
+**Refunds:** Finance can refund a Paystack payment in full or in part until the vendor is paid. The refund is saved in `refunds` before Paystack is asked. If Paystack's answer is lost, the refund stays open and blocks the payout until Finance or a signed Paystack message makes the API ask Paystack again. A full refund before delivery cancels the order as soon as Paystack accepts it. After a partial refund, the payout in step 8 is what is left minus 5%. Refunds and payouts lock the order, so they cannot both count the same money.
 
 Steps 7 and 8 cannot be done by changing the status by hand. Allowed status steps are defined once, in `packages/core/src/enums.ts`. Changes to requests and quotes are kept in `status_changes`, and changes to orders in `order_events`.
 
@@ -358,7 +360,7 @@ agents (id, userId, dailyCashLimitNgn, reconciliationScore, createdAt)
 
 ### 7.2 Data Protection
 
-- **Input validation:** Unknown fields are refused on routes with a defined input. Refund and dispute routes do not have one yet (AM-010)
+- **Input validation:** Unknown fields are refused on routes with a defined input. Dispute routes do not have one yet (AM-010)
 - **Files:** At most 10 MB each and 20 per request or order. The content must match the type. There is no virus scan
 - **Contact details:** Phone numbers and emails that a buyer or vendor types into a text field are hidden from the other side. Staff see the original
 - **Rate limiting:** 100 requests a minute per IP address, and 3 to 5 on sign-in, two-factor and password reset routes
