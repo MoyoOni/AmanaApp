@@ -43,6 +43,15 @@ describe('BundlesService', () => {
     });
   });
 
+  it('should save and clear the details buyers see', async () => {
+    await service.update('bundle-1', { addOns: [], capacity: '150 to 300 seats', notIncluded: '' });
+
+    expect(prisma.bundle.update).toHaveBeenCalledWith({
+      where: { id: 'bundle-1' },
+      data: { addOns: [], capacity: '150 to 300 seats', notIncluded: '' },
+    });
+  });
+
   it('should retire a bundle instead of deleting it, because requests point to it', async () => {
     await service.remove('bundle-1');
 

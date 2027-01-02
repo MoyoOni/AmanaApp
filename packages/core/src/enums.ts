@@ -148,6 +148,16 @@ export enum ProcurementCategory {
   OTHER = 'OTHER',
 }
 
+// Optional extras a buyer can ask for with a bundle
+export enum BundleAddOn {
+  INSTALLATION = 'INSTALLATION',
+  TRAINING = 'TRAINING',
+  MAINTENANCE = 'MAINTENANCE',
+}
+
+// From the smallest to the largest
+export const BUNDLE_TIERS = ['Basic', 'Standard', 'Pro'] as const;
+
 // Urgency
 export enum RequestUrgency {
   FLEXIBLE = 'FLEXIBLE',

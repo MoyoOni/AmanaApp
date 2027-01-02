@@ -4,11 +4,25 @@ import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@amana/ui';
 import { bundlesApi } from '@/lib/bundles-api';
-import { Bundle, ProcurementCategory } from '@amana/core';
+import { Bundle, BUNDLE_TIERS, BundleAddOn, ProcurementCategory } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
-import { categoryLabel } from '@/lib/status';
+import { categoryLabel, readableCode } from '@/lib/status';
+
+const EMPTY_FORM = {
+  name: '',
+  category: ProcurementCategory.CONSTRUCTION as ProcurementCategory,
+  tier: BUNDLE_TIERS[0] as string,
+  description: '',
+  components: [{ id: '', name: '', description: '', quantity: 1, unit: 'unit', minUnitPrice: 0, maxUnitPrice: 0, category: '' }],
+  priceMinNgn: 0,
+  priceMaxNgn: 0,
+  addOns: [] as BundleAddOn[],
+  capacity: '',
+  deliveryTime: '',
+  notIncluded: '',
+};
 
 export default function AdminBundlesPage() {
   const [bundles, setBundles] = useState<Bundle[]>([]);
@@ -18,15 +32,7 @@ export default function AdminBundlesPage() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingBundle, setEditingBundle] = useState<Bundle | null>(null);
   
-  const [formData, setFormData] = useState({
-    name: '',
-    category: ProcurementCategory.CONSTRUCTION,
-    tier: '',
-    description: '',
-    components: [{ id: '', name: '', description: '', quantity: 1, unit: 'unit', minUnitPrice: 0, maxUnitPrice: 0, category: '' }],
-    priceMinNgn: 0,
-    priceMaxNgn: 0,
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
   useEffect(() => {
     const fetchBundles = async () => {
@@ -85,15 +91,7 @@ export default function AdminBundlesPage() {
       }
       
       // Reset form
-      setFormData({
-        name: '',
-        category: ProcurementCategory.CONSTRUCTION,
-        tier: '',
-        description: '',
-        components: [{ id: '', name: '', description: '', quantity: 1, unit: 'unit', minUnitPrice: 0, maxUnitPrice: 0, category: '' }],
-        priceMinNgn: 0,
-        priceMaxNgn: 0,
-      });
+      setFormData(EMPTY_FORM);
       setShowCreateForm(false);
       setEditingBundle(null);
     } catch (error) {
@@ -111,6 +109,10 @@ export default function AdminBundlesPage() {
       components: bundle.components,
       priceMinNgn: bundle.priceMinNgn || 0,
       priceMaxNgn: bundle.priceMaxNgn || 0,
+      addOns: bundle.addOns,
+      capacity: bundle.capacity ?? '',
+      deliveryTime: bundle.deliveryTime ?? '',
+      notIncluded: bundle.notIncluded ?? '',
     });
     setShowCreateForm(true);
   };
@@ -153,15 +155,7 @@ export default function AdminBundlesPage() {
           onClick={() => {
             setShowCreateForm(!showCreateForm);
             setEditingBundle(null);
-            setFormData({
-              name: '',
-              category: ProcurementCategory.CONSTRUCTION,
-              tier: '',
-              description: '',
-              components: [{ id: '', name: '', description: '', quantity: 1, unit: 'unit', minUnitPrice: 0, maxUnitPrice: 0, category: '' }],
-              priceMinNgn: 0,
-              priceMaxNgn: 0,
-            });
+            setFormData(EMPTY_FORM);
           }}
         >
           {showCreateForm ? 'Cancel' : 'Create New Bundle'}
@@ -209,15 +203,19 @@ export default function AdminBundlesPage() {
               
               <div>
                 <label htmlFor="tier" className="block text-sm font-medium text-gray-700 mb-1">Tier</label>
-                <input
+                <select
                   id="tier"
-                  type="text"
                   name="tier"
                   value={formData.tier}
                   onChange={handleInputChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   required
-                />
+                >
+                  {/* Older bundles can have a tier typed in by hand */}
+                  {[...new Set([...BUNDLE_TIERS, formData.tier])].map((tier) => (
+                    <option key={tier} value={tier}>{tier}</option>
+                  ))}
+                </select>
               </div>
               
               <div>
@@ -241,6 +239,34 @@ export default function AdminBundlesPage() {
                   />
                 </div>
               </div>
+
+              <div>
+                <label htmlFor="capacity" className="block text-sm font-medium text-gray-700 mb-1">Seats or power</label>
+                <input
+                  id="capacity"
+                  type="text"
+                  name="capacity"
+                  value={formData.capacity}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  placeholder="150 to 300 seats"
+                  maxLength={100}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="deliveryTime" className="block text-sm font-medium text-gray-700 mb-1">Typical Delivery Time</label>
+                <input
+                  id="deliveryTime"
+                  type="text"
+                  name="deliveryTime"
+                  value={formData.deliveryTime}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  placeholder="2 to 3 weeks"
+                  maxLength={100}
+                />
+              </div>
             </div>
             
             <div className="mb-4">
@@ -256,6 +282,38 @@ export default function AdminBundlesPage() {
               />
             </div>
             
+            <fieldset className="mb-4">
+              <legend className="block text-sm font-medium text-gray-700 mb-1">Optional Add-ons</legend>
+              <div className="flex flex-wrap gap-x-6">
+                {Object.values(BundleAddOn).map((addOn) => (
+                  <label key={addOn} className="flex min-h-11 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={formData.addOns.includes(addOn)}
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
+                        addOns: e.target.checked ? [...prev.addOns, addOn] : prev.addOns.filter((other) => other !== addOn),
+                      }))}
+                    />
+                    {readableCode(addOn)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mb-4">
+              <label htmlFor="notIncluded" className="block text-sm font-medium text-gray-700 mb-1">What is not included</label>
+              <textarea
+                id="notIncluded"
+                name="notIncluded"
+                value={formData.notIncluded}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                rows={2}
+                maxLength={1000}
+              />
+            </div>
+
             <div className="mb-4">
               <div className="flex justify-between items-center mb-2">
                 <label className="block text-sm font-medium text-gray-700">Components</label>

@@ -18,7 +18,9 @@ export default function CreateRequestPage() {
 }
 
 function CreateRequest() {
-  const bundleId = useSearchParams().get('bundleId');
+  const searchParams = useSearchParams();
+  const bundleId = searchParams.get('bundleId');
+  const wantedAddOns = searchParams.get('addOns')?.split(',') ?? [];
   const { data: bundle, isLoading, isError, refetch } = useQuery({
     queryKey: ['bundle', bundleId],
     queryFn: async () => {
@@ -45,7 +47,7 @@ function CreateRequest() {
           We could not load this bundle. You can still describe what you need below.
         </p>
       )}
-      {isLoading ? <LoadState isLoading what="this bundle" onRetry={refetch} /> : <RequestForm bundle={bundle} />}
+      {isLoading ? <LoadState isLoading what="this bundle" onRetry={refetch} /> : <RequestForm bundle={bundle} addOns={bundle?.addOns.filter((addOn) => wantedAddOns.includes(addOn))} />}
     </div>
   );
 }

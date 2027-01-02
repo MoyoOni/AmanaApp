@@ -20,6 +20,10 @@ export class BundlesService {
         components: dto.components as unknown as Prisma.InputJsonValue,
         priceMinNgn: dto.priceMinNgn,
         priceMaxNgn: dto.priceMaxNgn,
+        addOns: dto.addOns,
+        capacity: dto.capacity,
+        deliveryTime: dto.deliveryTime,
+        notIncluded: dto.notIncluded,
       },
     });
   }
@@ -52,6 +56,10 @@ export class BundlesService {
         ...(dto.components !== undefined && { components: dto.components as unknown as Prisma.InputJsonValue }),
         ...(dto.priceMinNgn !== undefined && { priceMinNgn: dto.priceMinNgn }),
         ...(dto.priceMaxNgn !== undefined && { priceMaxNgn: dto.priceMaxNgn }),
+        ...(dto.addOns !== undefined && { addOns: dto.addOns }),
+        ...(dto.capacity !== undefined && { capacity: dto.capacity }),
+        ...(dto.deliveryTime !== undefined && { deliveryTime: dto.deliveryTime }),
+        ...(dto.notIncluded !== undefined && { notIncluded: dto.notIncluded }),
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
       },
     });

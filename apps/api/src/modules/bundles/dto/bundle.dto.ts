@@ -1,9 +1,9 @@
 import { PartialType } from '@nestjs/swagger';
 // Not the enum from @amana/core: the Swagger build plugin would load it from a path that does not exist in dist
-import { ProcurementCategory } from '@prisma/client';
+import { BundleAddOn, ProcurementCategory } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
-  IsArray, IsBoolean, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, ValidateNested,
+  ArrayUnique, IsArray, IsBoolean, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 
 class BundleComponentDto {
@@ -66,6 +66,27 @@ export class CreateBundleDto {
   @Min(0)
   @IsOptional()
   priceMaxNgn?: number;
+
+  @IsEnum(BundleAddOn, { each: true })
+  @ArrayUnique()
+  @IsArray()
+  @IsOptional()
+  addOns?: BundleAddOn[];
+
+  @IsString()
+  @MaxLength(100)
+  @IsOptional()
+  capacity?: string;
+
+  @IsString()
+  @MaxLength(100)
+  @IsOptional()
+  deliveryTime?: string;
+
+  @IsString()
+  @MaxLength(1000)
+  @IsOptional()
+  notIncluded?: string;
 }
 
 export class UpdateBundleDto extends PartialType(CreateBundleDto) {

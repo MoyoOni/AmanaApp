@@ -9,7 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Button } from '@amana/ui';
-import { ProcurementCategory, RequestStatus, RequestUrgency, type Bundle } from '@amana/core';
+import { ProcurementCategory, RequestStatus, RequestUrgency, type Bundle, type BundleAddOn } from '@amana/core';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,7 +17,7 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
 import { requestsApi } from '@/lib/queries';
-import { categoryLabel, formatBudget, urgencyLabel, requestRef } from '@/lib/status';
+import { categoryLabel, formatBudget, urgencyLabel, readableCode, requestRef } from '@/lib/status';
 import type { RequestDetail } from '@/types';
 
 // The API refuses longer descriptions
@@ -61,16 +61,17 @@ const urgencyOptions = Object.values(RequestUrgency).map((value) => ({ value, la
 
 const asAmount = (value: string | number | undefined) => (value === '' || value === undefined ? undefined : Number(value));
 
-function describeBundle(bundle: Bundle): string {
+function describeBundle(bundle: Bundle, addOns: BundleAddOn[]): string {
   const items = bundle.components.map((item) => `- ${item.quantity} ${item.unit} ${item.name}`);
-  return [bundle.name, bundle.description, ...(items.length > 0 ? ['', 'Includes:', ...items] : [])].join('\n').slice(0, MAX_DESCRIPTION);
+  const extras = addOns.length > 0 ? [`Add-ons: ${addOns.map(readableCode).join(', ')}`] : [];
+  return [bundle.name, bundle.description, ...extras, ...(items.length > 0 ? ['', 'Includes:', ...items] : [])].join('\n').slice(0, MAX_DESCRIPTION);
 }
 
-function startingValues(request?: RequestDetail, bundle?: Bundle): FormData {
+function startingValues(request?: RequestDetail, bundle?: Bundle, addOns: BundleAddOn[] = []): FormData {
   return {
     category: request?.category ?? bundle?.category ?? ProcurementCategory.OTHER,
     subCategory: request?.subCategory ?? '',
-    description: request?.description ?? (bundle ? describeBundle(bundle) : ''),
+    description: request?.description ?? (bundle ? describeBundle(bundle, addOns) : ''),
     deliveryAddress: request?.deliveryAddress ?? '',
     deliveryCity: request?.deliveryCity ?? '',
     deliveryLga: request?.deliveryLga ?? '',
@@ -84,9 +85,10 @@ interface RequestFormProps {
   // The draft or submitted request to change. Leave out for a new one.
   request?: RequestDetail;
   bundle?: Bundle;
+  addOns?: BundleAddOn[];
 }
 
-export function RequestForm({ request, bundle }: RequestFormProps) {
+export function RequestForm({ request, bundle, addOns }: RequestFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
@@ -99,7 +101,7 @@ export function RequestForm({ request, bundle }: RequestFormProps) {
     trigger,
     getValues,
     formState: { errors },
-  } = useForm<FormData>({ resolver: zodResolver(requestSchema), defaultValues: startingValues(request, bundle) });
+  } = useForm<FormData>({ resolver: zodResolver(requestSchema), defaultValues: startingValues(request, bundle, addOns) });
 
   const save = async (action: () => Promise<RequestDetail>, done: (saved: RequestDetail) => void) => {
     setSaving(true);

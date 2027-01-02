@@ -338,20 +338,30 @@ model Agent {
 }
 
 model Bundle {
-  id          String              @id @default(uuid())
-  name        String
-  category    ProcurementCategory
-  tier        String
-  description String
-  components  Json
-  priceMinNgn Int?
-  priceMaxNgn Int?
-  isActive    Boolean             @default(true)
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
-  requests    Request[]
+  id           String              @id @default(uuid())
+  name         String
+  category     ProcurementCategory
+  tier         String
+  description  String
+  components   Json
+  priceMinNgn  Int?
+  priceMaxNgn  Int?
+  addOns       BundleAddOn[]
+  capacity     String?
+  deliveryTime String?
+  notIncluded  String?
+  isActive     Boolean             @default(true)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  requests     Request[]
 
   @@map("bundles")
+}
+
+enum BundleAddOn {
+  INSTALLATION
+  TRAINING
+  MAINTENANCE
 }
 
 model AuditLog {
