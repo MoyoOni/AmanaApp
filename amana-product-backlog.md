@@ -34,7 +34,7 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 9 P0 · 15 P1 · 7 P2 · 1 P3
+**Open tasks:** 9 P0 · 17 P1 · 12 P2 · 2 P3
 
 **Built, waiting for someone else to check:** 51
 
@@ -58,6 +58,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 | D-10 | **Which admin app do we keep?** | There are two; only the one in `apps/web` works. | Keep `apps/web`, remove `apps/admin`. | Engineering | ENG-06 |
 | D-11 | **What are the dispute time limits?** | 72 hours, 7 days and 14 days all appear. | First reply in 4 hours, resolved in 7 days. | Ops | AM-035 |
 | D-12 | **Which categories open first?** | The PRD limits the MVP to construction, AV, solar and fit-outs. The app offers all seven. | Hide the others until vendors are ready. | Founders, Ops | AM-030 |
+| D-13 | **Which look should the app have?** | The current look feels dated and office-like. Four options were compared in the [design research](https://claude.ai/artifact/EpP5gKQ7K1E1hnUqBEic54). | **Decided 2 Jan 2027:** live waybill. Money in escrow and delivery progress come first, in navy and amber. | Product | UX-20 to UX-27 |
 
 ---
 
@@ -168,6 +169,15 @@ Then finish payments (AM-020), once D-04 is decided.
 | UX-17 | 🟡 P2 | S | **App icons** | The install icons do not exist, so the app cannot be installed properly on Android. | App installs with the Amana icon. | Launch E22 | 🔄 Built, needs a check |
 | UX-18 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | 🔄 Built, needs a check |
 | UX-19 | 🟠 P1 | S | **Sign out on a phone for buyers** | The only Sign out button is in the sidebar, which buyers do not get on a phone. | Buyers can sign out from their profile on any device. | PRD 3.1 | 🔄 Built, needs a check |
+| UX-20 | 🟠 P1 | M | **Agree the live waybill design for buyers** | Screens need sign-off before anyone builds them. The [prototype](https://claude.ai/artifact/68hw7EuEJsCmv6AghLuVDk) covers home, request, quotes, payment and delivery. | Product signs it off, and at least 4 of 5 test buyers can say where their money is and what happens next. | DRD 1, 7; D-13 | 🔄 Prototype ready, needs sign-off |
+| UX-21 | 🟠 P1 | M | **Shared live waybill styles** | Every screen needs the same colours, type, buttons, waybill card, progress bar and stamps. Builds on UX-01 and UX-16. | They exist once as shared components, and text contrast is at least 4.5:1. Needs UX-20. | DRD 4 | ⬜ |
+| UX-22 | 🟠 P1 | S | **Build the payment screen in the new look** | AM-020 has no screen yet, so building it in the old look would mean doing it twice. | The AM-020 screen uses the UX-21 styles and shows the D-04 fees. Needs UX-21. | PRD 3.7, DRD 5.1 | ⬜ |
+| UX-23 | 🟡 P2 | M | **Live waybill buyer home** | The dashboard opens with request counts, not the buyer's money or goods. | Shows the total held in escrow and a progress card for each order. Needs UX-21. | DRD 1, 2.1 | ⬜ |
+| UX-24 | 🟡 P2 | L | **Restyle the request, quote and order pages** | These pages work but keep the old look. | All three match the design. The four request steps from UX-08, and the quote and order rules, stay the same. Needs UX-21. | DRD 2.1 | ⬜ |
+| UX-25 | 🟡 P2 | L | **Design and restyle the vendor pages** | Vendors should see the same brand as buyers. | Vendor designs are signed off, and the pages match them. Needs UX-21. | DRD 2.4 | ⬜ |
+| UX-26 | 🟡 P2 | S | **Shared colours and type on the staff pages** | Staff work in tables all day, so their layouts should stay. | Staff pages use the new colours and type, with the same tables. Needs UX-21. | DRD 2.3 | ⬜ |
+| UX-27 | 🟡 P2 | S | **Update the design document** | DRD section 4 describes the old look. | DRD 4 matches the agreed design. Needs UX-20. | DRD 4 | ⬜ |
+| UX-28 | 🟢 P3 | S | **Check the name, then design a logo** | A Nigerian farm-produce marketplace already trades as [The Amana Market](https://solve.mit.edu/solutions/70420). | A trademark check is done before paying for a logo. Needs Legal. | BRD 3.1 | ⬜ |
 
 ### Engineering and launch
 
