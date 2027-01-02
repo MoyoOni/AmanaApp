@@ -50,8 +50,8 @@ The documents disagree or say nothing on these points. The recommendation is a s
 | D-04 | **What are the fees, and who sees them?** | Code uses construction 3%, AV 7%, solar 5% + ₦25,000, other 5%. No document confirms these. Fit-out is unclear: 5% or 6%. | Finance confirms a rate table. | Finance | AM-020, AM-047, AM-052 |
 | D-05 | **Do we confirm phone numbers at sign-up?** | The architecture says a code is sent; the PRD does not require it; the code does not. | Yes, once SMS works. | Product | AM-040, AM-044 |
 | D-06 | **When is escrow released, and in how many parts?** | BRD says by milestones. No milestones are defined. | One release after verified delivery for the MVP. | Finance, Legal | AM-021 |
-| D-07 | **Is UnityFund part of this release?** | BRD and PRD say later. Part of it is already live in the API. | Later. Switch it off now. | Founders, Legal | AM-006 |
-| D-08 | **Are agents part of the first launch?** | BRD says early, in a few areas. Their API is unsafe and there are no screens. | After the first online orders work. | Founders, Ops | AM-005, AM-053 |
+| D-07 | **Is UnityFund part of this release?** | BRD and PRD say later. Part of it is already live in the API. | Later. **Decided for now:** investing is switched off. When it returns is still open. | Founders, Legal | AM-006 |
+| D-08 | **Are agents part of the first launch?** | BRD says early, in a few areas. Their API is unsafe and there are no screens. | After the first online orders work. **Decided for now:** cash collection is switched off. When agents launch is still open. | Founders, Ops | AM-005, AM-053 |
 | D-09 | **What may Finance do that Admin may not, and the reverse?** | No document says. | Finance: payments and payouts. Admin: vendors, requests and quotes. | Product, Finance | AM-015 |
 | D-10 | **Which admin app do we keep?** | There are two; only the one in `apps/web` works. | Keep `apps/web`, remove `apps/admin`. | Engineering | ENG-06 |
 | D-11 | **What are the dispute time limits?** | 72 hours, 7 days and 14 days all appear. | First reply in 4 hours, resolved in 7 days. | Ops | AM-035 |
@@ -78,14 +78,14 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
 | AM-001 | 🔴 P0 | S | **Fix staff sign-in after two-factor setup** | The sign-in screen sends the code to `/auth/mfa/complete`, which does not exist (404). Admin and Finance staff can sign in once, then never again. | Staff can sign out and back in with a code. | PRD 3.1 | 🔄 Built, needs a check |
-| AM-002 | 🔴 P0 | S | **Lock a quote once it is approved** | A vendor can change an approved quote (₦900,000 to ₦1 in our test) or re-send it, which sets it back to Sent. | Approved, rejected, expired and cancelled quotes cannot be edited, sent or moved back. | PRD 3.6 | ⬜ |
-| AM-003 | 🔴 P0 | S | **Check quote amounts on the server** | The API accepted a total of −₦100, and a total of ₦5 for items worth ₦500. | The server works out the total from the items and refuses zero or negative amounts. | PRD 3.6 | ⬜ |
-| AM-004 | 🔴 P0 | M | **Only approved, assigned vendors can quote** | A suspended vendor could quote, on a request never assigned to them, in a category they do not serve. | The API checks vendor status and assignment. Needs D-02 and AM-030. | BRD 4.1, DRD 2.4 | ⬜ |
-| AM-005 | 🔴 P0 | M | **Make agent cash collection safe, or switch it off** | Collecting ₦50 marked a cancelled ₦900,000 order as Paid. The daily limit is ignored: ₦5m passed a ₦1,000 limit. | Limit enforced, part-payments tracked, order steps followed, history recorded. Switch the route off until then (D-08). | PRD 3.12 | ⬜ |
-| AM-006 | 🔴 P0 | S | **Switch off UnityFund investing** | Any signed-in user can record an active investment with a promised return, without paying. The BRD and PRD place this after the MVP. | The investing route is unavailable until D-07 is decided. | BRD 6.2, PRD 5 | ⬜ |
+| AM-002 | 🔴 P0 | S | **Lock a quote once it is approved** | A vendor can change an approved quote (₦900,000 to ₦1 in our test) or re-send it, which sets it back to Sent. | Approved, rejected, expired and cancelled quotes cannot be edited, sent or moved back. | PRD 3.6 | 🔄 Built, needs a check |
+| AM-003 | 🔴 P0 | S | **Check quote amounts on the server** | The API accepted a total of −₦100, and a total of ₦5 for items worth ₦500. | The server works out the total from the items and refuses zero or negative amounts. | PRD 3.6 | 🔄 Built, needs a check |
+| AM-004 | 🔴 P0 | M | **Only approved, assigned vendors can quote** | A suspended vendor could quote, on a request never assigned to them, in a category they do not serve. | The API checks vendor status and assignment. A buyer also cannot approve an open quote from a suspended vendor, which is still possible. Needs D-02 and AM-030. | BRD 4.1, DRD 2.4 | ⬜ |
+| AM-005 | 🔴 P0 | M | **Make agent cash collection safe, or switch it off** | Collecting ₦50 marked a cancelled ₦900,000 order as Paid. The daily limit is ignored: ₦5m passed a ₦1,000 limit. | Limit enforced, part-payments tracked, order steps followed, history recorded. Switch the route off until then (D-08). | PRD 3.12 | 🔄 Switched off; safe version not built |
+| AM-006 | 🔴 P0 | S | **Switch off UnityFund investing** | Any signed-in user can record an active investment with a promised return, without paying. The BRD and PRD place this after the MVP. | The investing route is unavailable until D-07 is decided. | BRD 6.2, PRD 5 | 🔄 Built, needs a check |
 | AM-007 | 🔴 P0 | S | **Secure the payment start route** | Any signed-in user can start a payment for any order, and the browser chooses the amount. | Only the order's buyer can pay, and the server sets the amount. | PRD 3.7 | ⬜ |
 | AM-008 | 🔴 P0 | M | **Secure the payment confirmation route** | It requires a login, so Paystack cannot reach it. It also skips the signature check when no signature is sent. | Paystack can reach it, unsigned or wrongly signed messages are refused, and repeats are ignored. | PRD 3.7, Launch E19–E20 | ⬜ |
-| AM-009 | 🔴 P0 | S | **Remove access when an account is switched off** | A deactivated user can keep renewing their session. Suspending a vendor does not remove portal access. | Deactivated users are signed out at the next renewal; suspended vendors cannot act. | PRD 3.5 | ⬜ |
+| AM-009 | 🔴 P0 | S | **Remove access when an account is switched off** | A deactivated user can keep renewing their session. Suspending a vendor does not remove portal access. | Deactivated users are signed out at the next renewal; suspended vendors cannot act. | PRD 3.5 | 🔄 Built, needs a check |
 | AM-010 | 🔴 P0 | M | **Check incoming data on every route** | Orders, disputes, deliveries, bundles, payments, agents and funding accept unchecked data. | Every route that accepts data refuses missing, wrong or unexpected fields. | Architecture 7.2 | ⬜ |
 | AM-011 | 🔴 P0 | S | **Require approval before production deploys** | Merging to `main` goes to staging, then production, with no approval step in the workflow. | A named person must approve each production deploy. Needs DevOps. | Launch E11 | ⬜ |
 | AM-012 | 🟠 P1 | S | **Remove the "call any web address" admin route** | Staff accounts can make the server call any address, including internal ones. | Route removed. | Architecture 7.2 | ⬜ |
@@ -305,7 +305,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 |----------|---------|--------|---|
 | 🔴 **P0** | Vendor registration and verification | 🔄 | API only; AM-046 |
 | 🔴 **P0** | Quote creation and management (per assigned requests) | 🔄 | Create works; AM-028, AM-029 |
-| 🔴 **P0** | Line-item pricing and specification | 🔄 | Works; the server does not check totals; AM-003 |
+| 🔴 **P0** | Line-item pricing and specification | 🔄 | Works; AM-003 |
 | 🔴 **P0** | Quote submission and revision workflow | 🔄 | AM-002, AM-029 |
 | 🔴 **P0** | Order fulfillment tracking | 🔄 | Deliveries only; AM-024 |
 | 🔴 **P0** | Performance dashboard (conversion rates, ratings, payment history) | ⬜ | AM-050, UX-05 |
@@ -438,7 +438,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 |----------|---------|--------|---|
 | 🟡 **P2** | Agent-specific application, registration, and profile management | 🔄 | API only; AM-053 |
 | 🟡 **P2** | Offline request capture and sync | 🔄 | API only; AM-053, AM-054 |
-| 🟡 **P2** | Cash collection and payment verification | 🔄 | Unsafe; AM-005 |
+| 🟡 **P2** | Cash collection and payment verification | 🔄 | Switched off; AM-005 |
 | 🟡 **P2** | Authorization, RBAC, and audit logging for all activities | 🔄 | AM-005, ENG-07 |
 | 🟡 **P2** | Commission tracking, payouts, and performance management | ⬜ | AM-053 |
 | 🟡 **P2** | Customer handoff and relationship continuity | ⬜ | AM-053 |
@@ -494,7 +494,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
 | 🟢 **P3** | Funding pool creation, capital request approval, and management | 🔄 | API only; D-07 |
-| 🟢 **P3** | Investment tracking, balance monitoring, and risk assessment | 🔄 | Unsafe; AM-006 |
+| 🟢 **P3** | Investment tracking, balance monitoring, and risk assessment | 🔄 | Switched off; AM-006 |
 | 🟢 **P3** | Project milestone-based fund allocation and disbursement | ⬜ | D-07 |
 | 🟢 **P3** | Capital layer funding directly routing to procurement orders | ⬜ | D-07 |
 | 🟢 **P3** | Investment return calculations and investor payout processing | 🔄 | Calculated, never paid; D-07 |
