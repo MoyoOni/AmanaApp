@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { disputesApi, type Dispute } from '@/lib/disputes-api';
 import { DisputeStatus, DisputeType, DisputeSeverity } from '@amana/core';
@@ -89,16 +88,16 @@ export default function AdminDisputesPage() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading disputes...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Dispute Resolution Center</h1>
         <p className="text-gray-600">Handle disputes between buyers, vendors, and Amana</p>
@@ -293,6 +292,6 @@ export default function AdminDisputesPage() {
           </div>
         </div>
       </Card>
-    </AdminLayout>
+    </>
   );
 }

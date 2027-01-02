@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { bundlesApi } from '@/lib/bundles-api';
 import { Bundle, ProcurementCategory } from '@amana/core';
@@ -39,8 +38,8 @@ export default function AdminBundlesPage() {
   }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    const { name, value, type } = e.target;
+    setFormData(prev => ({ ...prev, [name]: type === 'number' ? Number(value) : value }));
   };
 
   const handleComponentChange = (index: number, field: string, value: string | number) => {
@@ -120,16 +119,16 @@ export default function AdminBundlesPage() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading bundles...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Manage Bundles</h1>
         <p className="text-gray-600">Create and manage pre-configured procurement bundles</p>
@@ -408,6 +407,6 @@ export default function AdminBundlesPage() {
           </table>
         </div>
       </Card>
-    </AdminLayout>
+    </>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { reportsApi } from '@/lib/reports-api';
 import { RequestStatusBadge } from '@/components/ui/status';
@@ -68,16 +67,16 @@ export default function AdminReportsPage() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading reports...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Business Intelligence & Analytics</h1>
         <p className="text-gray-600">Comprehensive reports and analytics for internal teams</p>
@@ -225,6 +224,6 @@ export default function AdminReportsPage() {
           </Button>
         </Card>
       </div>
-    </AdminLayout>
+    </>
   );
 }

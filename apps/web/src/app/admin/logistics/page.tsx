@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { logisticsApi, type Shipment } from '@/lib/logistics-api';
 import { ShipmentStatus } from '@amana/core';
@@ -85,11 +84,11 @@ export default function AdminLogisticsPage() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading shipments...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
@@ -98,7 +97,7 @@ export default function AdminLogisticsPage() {
   });
 
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Logistics & Shipments</h1>
         <p className="text-gray-600">Manage order deliveries, tracking, and acceptance</p>
@@ -299,6 +298,6 @@ export default function AdminLogisticsPage() {
           </table>
         </div>
       </Card>
-    </AdminLayout>
+    </>
   );
 }

@@ -2,34 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { adminApi } from '@/lib/admin-api';
-
-interface AdminOrder {
-  id: string;
-  requestId: string;
-  quoteId: string;
-  buyer: {
-    name: string;
-  };
-  vendor: {
-    name: string;
-  };
-  totalAmount: number;
-  status: string;
-  createdAt: string;
-  estimatedDelivery?: string;
-  escrowStatus?: string;
-}
+import { adminApi, type AdminOrder } from '@/lib/admin-api';
+import { OrderStatus, PaymentStatus } from '@amana/core';
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
     status: 'all',
-    escrowStatus: 'all',
+    paymentStatus: 'all',
   });
 
   useEffect(() => {
@@ -37,7 +20,6 @@ export default function AdminOrdersPage() {
       try {
         const data = await adminApi.getAllOrders({
           status: filters.status === 'all' ? undefined : filters.status,
-          escrowStatus: filters.escrowStatus === 'all' ? undefined : filters.escrowStatus,
         });
         setOrders(data);
       } catch (error) {
@@ -48,9 +30,11 @@ export default function AdminOrdersPage() {
     };
 
     fetchOrders();
-  }, [filters.status, filters.escrowStatus]);
+  }, [filters.status]);
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
+    if (!window.confirm(`Change this order to ${newStatus.replace(/_/g, ' ')}?`)) return;
+
     try {
       await adminApi.updateOrderStatus(id, newStatus);
       // Update the local state
@@ -64,28 +48,28 @@ export default function AdminOrdersPage() {
 
   const filteredOrders = orders.filter(order => {
     return (
-      (filters.status === 'all' || order.status.toLowerCase() === filters.status.toLowerCase()) &&
-      (filters.escrowStatus === 'all' || (order.escrowStatus || '').toLowerCase() === filters.escrowStatus.toLowerCase())
+      (filters.status === 'all' || order.status === filters.status) &&
+      (filters.paymentStatus === 'all' || order.payments[0]?.status === filters.paymentStatus)
     );
   });
 
-  const formatDate = (dateString?: string) => {
+  const formatDate = (dateString: string | null) => {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleDateString();
   };
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading orders...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Manage Orders</h1>
         <p className="text-gray-600">Track and manage order fulfillment</p>
@@ -102,27 +86,24 @@ export default function AdminOrdersPage() {
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
               <option value="all">All Statuses</option>
-              <option value="pending">Pending</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="fulfillment">Fulfillment</option>
-              <option value="in_transit">In Transit</option>
-              <option value="delivered">Delivered</option>
-              <option value="closed">Closed</option>
-              <option value="disputed">Disputed</option>
-              <option value="cancelled">Cancelled</option>
+              {Object.values(OrderStatus).map((status) => (
+                <option key={status} value={status}>
+                  {status.replace(/_/g, ' ')}
+                </option>
+              ))}
             </select>
             
             <select 
-              value={filters.escrowStatus}
-              onChange={(e) => setFilters({...filters, escrowStatus: e.target.value})}
+              value={filters.paymentStatus}
+              onChange={(e) => setFilters({...filters, paymentStatus: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
-              <option value="all">All Escrow</option>
-              <option value="pending">Pending</option>
-              <option value="paid">Paid</option>
-              <option value="released">Released</option>
-              <option value="settled">Settled</option>
-              <option value="refunded">Refunded</option>
+              <option value="all">All Payments</option>
+              {Object.values(PaymentStatus).map((status) => (
+                <option key={status} value={status}>
+                  {status.replace(/_/g, ' ')}
+                </option>
+              ))}
             </select>
             
             <Button variant="primary">Export Data</Button>
@@ -140,7 +121,7 @@ export default function AdminOrdersPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Est. Delivery</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Escrow</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
@@ -150,20 +131,14 @@ export default function AdminOrdersPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{order.id.substring(0, 8)}...</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.requestId.substring(0, 8)}...</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.buyer.name}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.vendor.name}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.quote.vendor?.legalName ?? 'N/A'}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{order.totalAmount.toLocaleString()}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(order.estimatedDelivery)}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(order.quote.deliveryWindowEnd)}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={order.status} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                      ${order.escrowStatus === 'settled' ? 'bg-green-100 text-green-800' : 
-                        order.escrowStatus === 'paid' ? 'bg-blue-100 text-blue-800' : 
-                        order.escrowStatus === 'released' ? 'bg-purple-100 text-purple-800' :
-                        'bg-yellow-100 text-yellow-800'}`}>
-                      {order.escrowStatus ? order.escrowStatus.charAt(0).toUpperCase() + order.escrowStatus.slice(1) : 'N/A'}
-                    </span>
+                    {order.payments[0] ? <RequestStatusBadge status={order.payments[0].status} /> : 'None'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
@@ -175,18 +150,15 @@ export default function AdminOrdersPage() {
                         View
                       </Button>
                       <select
-                        value={order.status.toLowerCase()}
+                        value={order.status}
                         onChange={(e) => handleUpdateStatus(order.id, e.target.value)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        <option value="pending">Pending</option>
-                        <option value="confirmed">Confirmed</option>
-                        <option value="fulfillment">Fulfillment</option>
-                        <option value="in_transit">In Transit</option>
-                        <option value="delivered">Delivered</option>
-                        <option value="closed">Closed</option>
-                        <option value="disputed">Disputed</option>
-                        <option value="cancelled">Cancelled</option>
+                        {Object.values(OrderStatus).map((status) => (
+                          <option key={status} value={status}>
+                            {status.replace(/_/g, ' ')}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </td>
@@ -203,6 +175,6 @@ export default function AdminOrdersPage() {
           </table>
         </div>
       </Card>
-    </AdminLayout>
+    </>
   );
 }

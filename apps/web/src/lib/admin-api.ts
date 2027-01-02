@@ -1,15 +1,17 @@
+import type { PaymentStatus } from '@amana/core';
+
 import { apiClient } from './api-client';
 
-interface AdminStats {
+export interface AdminStats {
   totalRequests: number;
   pendingQuotes: number;
   activeVendors: number;
-  recentOrders: number;
+  totalOrders: number;
 }
 
-interface AdminRequest {
+export interface AdminRequest {
   id: string;
-  title: string;
+  description: string;
   category: string;
   buyer: {
     name: string;
@@ -21,57 +23,54 @@ interface AdminRequest {
   budgetMax?: number;
 }
 
-interface AdminQuote {
+export interface AdminQuote {
   id: string;
   requestId: string;
+  request: {
+    description: string;
+    buyer: {
+      name: string;
+    };
+  };
   vendor: {
-    name: string;
-  };
-  buyer: {
-    name: string;
-  };
+    legalName: string;
+  } | null;
   totalAmount: number;
   status: string;
   validUntil: string;
-  deliveryWindowStart?: string;
-  deliveryWindowEnd?: string;
   createdAt: string;
   isRecommended: boolean;
 }
 
-interface AdminVendor {
+export interface AdminVendor {
   id: string;
-  name: string;
   legalName: string;
-  cacNumber: string;
-  tin: string;
-  contactPerson: string;
-  phone: string;
-  email: string;
+  contactName: string;
   categories: string[];
   regions: string[];
-  vettingStatus: string;
+  status: string;
   tier: string;
-  performanceScore: number;
+  onTimeRate: number;
   createdAt: string;
-  bankDetails: string;
 }
 
-interface AdminOrder {
+export interface AdminOrder {
   id: string;
   requestId: string;
-  quoteId: string;
   buyer: {
     name: string;
   };
-  vendor: {
-    name: string;
+  quote: {
+    deliveryWindowEnd: string | null;
+    vendor: {
+      legalName: string;
+    } | null;
   };
+  // Latest payment only
+  payments: Array<{ status: PaymentStatus }>;
   totalAmount: number;
   status: string;
   createdAt: string;
-  estimatedDelivery?: string;
-  escrowStatus?: string;
 }
 
 interface ReportOverview {
@@ -125,9 +124,9 @@ export const adminApi = {
     return apiClient.patch(`/admin/quotes/${quoteId}/status`, { status });
   },
 
-  getAllVendors(params?: { vettingStatus?: string; tier?: string; category?: string }): Promise<AdminVendor[]> {
+  getAllVendors(params?: { status?: string; tier?: string; category?: string }): Promise<AdminVendor[]> {
     const queryParams = new URLSearchParams();
-    if (params?.vettingStatus) queryParams.append('vettingStatus', params.vettingStatus);
+    if (params?.status) queryParams.append('status', params.status);
     if (params?.tier) queryParams.append('tier', params.tier);
     if (params?.category) queryParams.append('category', params.category);
     
@@ -138,10 +137,9 @@ export const adminApi = {
     return apiClient.patch(`/admin/vendors/${vendorId}/status`, { status });
   },
 
-  getAllOrders(params?: { status?: string; escrowStatus?: string }): Promise<AdminOrder[]> {
+  getAllOrders(params?: { status?: string }): Promise<AdminOrder[]> {
     const queryParams = new URLSearchParams();
     if (params?.status) queryParams.append('status', params.status);
-    if (params?.escrowStatus) queryParams.append('escrowStatus', params.escrowStatus);
     
     return apiClient.get(`/admin/orders?${queryParams.toString()}`);
   },

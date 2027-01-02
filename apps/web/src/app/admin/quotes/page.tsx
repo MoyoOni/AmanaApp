@@ -2,28 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { adminApi } from '@/lib/admin-api';
-
-interface AdminQuote {
-  id: string;
-  requestId: string;
-  vendor: {
-    name: string;
-  };
-  buyer: {
-    name: string;
-  };
-  totalAmount: number;
-  status: string;
-  validUntil: string;
-  deliveryWindowStart?: string;
-  deliveryWindowEnd?: string;
-  createdAt: string;
-  isRecommended: boolean;
-}
+import { adminApi, type AdminQuote } from '@/lib/admin-api';
+import { QuoteStatus } from '@amana/core';
 
 export default function AdminQuotesPage() {
   const [quotes, setQuotes] = useState<AdminQuote[]>([]);
@@ -65,8 +47,8 @@ export default function AdminQuotesPage() {
 
   const filteredQuotes = quotes.filter(quote => {
     return (
-      (filters.status === 'all' || quote.status.toLowerCase() === filters.status.toLowerCase()) &&
-      (!filters.vendor || quote.vendor.name.toLowerCase().includes(filters.vendor.toLowerCase()))
+      (filters.status === 'all' || quote.status === filters.status) &&
+      (!filters.vendor || quote.vendor?.legalName.toLowerCase().includes(filters.vendor.toLowerCase()))
     );
   });
 
@@ -76,16 +58,16 @@ export default function AdminQuotesPage() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading quotes...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Manage Quotes</h1>
         <p className="text-gray-600">Review and curate vendor quotes</p>
@@ -102,12 +84,11 @@ export default function AdminQuotesPage() {
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
               <option value="all">All Statuses</option>
-              <option value="draft">Draft</option>
-              <option value="sent">Sent</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-              <option value="expired">Expired</option>
-              <option value="cancelled">Cancelled</option>
+              {Object.values(QuoteStatus).map((status) => (
+                <option key={status} value={status}>
+                  {status.replace(/_/g, ' ')}
+                </option>
+              ))}
             </select>
             
             <input
@@ -142,8 +123,8 @@ export default function AdminQuotesPage() {
                 <tr key={quote.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{quote.id.substring(0, 8)}...</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.requestId.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.vendor.name}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.buyer.name}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.vendor?.legalName ?? 'N/A'}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.request.buyer.name}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{quote.totalAmount.toLocaleString()}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(quote.validUntil)}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -162,16 +143,15 @@ export default function AdminQuotesPage() {
                         View
                       </Button>
                       <select
-                        value={quote.status.toLowerCase()}
+                        value={quote.status}
                         onChange={(e) => handleUpdateStatus(quote.id, e.target.value)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        <option value="draft">Draft</option>
-                        <option value="sent">Sent</option>
-                        <option value="approved">Approved</option>
-                        <option value="rejected">Rejected</option>
-                        <option value="expired">Expired</option>
-                        <option value="cancelled">Cancelled</option>
+                        {Object.values(QuoteStatus).map((status) => (
+                          <option key={status} value={status}>
+                            {status.replace(/_/g, ' ')}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </td>
@@ -188,6 +168,6 @@ export default function AdminQuotesPage() {
           </table>
         </div>
       </Card>
-    </AdminLayout>
+    </>
   );
 }

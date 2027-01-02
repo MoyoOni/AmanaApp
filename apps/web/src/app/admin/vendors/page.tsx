@@ -2,45 +2,28 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { adminApi } from '@/lib/admin-api';
-
-interface AdminVendor {
-  id: string;
-  name: string;
-  legalName: string;
-  cacNumber: string;
-  tin: string;
-  contactPerson: string;
-  phone: string;
-  email: string;
-  categories: string[];
-  regions: string[];
-  vettingStatus: string;
-  tier: string;
-  performanceScore: number;
-  createdAt: string;
-  bankDetails: string;
-}
+import { categoryLabel } from '@/lib/status';
+import { adminApi, type AdminVendor } from '@/lib/admin-api';
+import { ProcurementCategory, VendorStatus, VendorTier } from '@amana/core';
 
 export default function AdminVendorsPage() {
   const [vendors, setVendors] = useState<AdminVendor[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
-    vettingStatus: 'all',
+    status: 'all',
     tier: 'all',
-    category: '',
+    category: 'all',
   });
 
   useEffect(() => {
     const fetchVendors = async () => {
       try {
         const data = await adminApi.getAllVendors({
-          vettingStatus: filters.vettingStatus === 'all' ? undefined : filters.vettingStatus,
+          status: filters.status === 'all' ? undefined : filters.status,
           tier: filters.tier === 'all' ? undefined : filters.tier,
-          category: filters.category || undefined,
+          category: filters.category === 'all' ? undefined : filters.category,
         });
         setVendors(data);
       } catch (error) {
@@ -51,14 +34,16 @@ export default function AdminVendorsPage() {
     };
 
     fetchVendors();
-  }, [filters.vettingStatus, filters.tier, filters.category]);
+  }, [filters.status, filters.tier, filters.category]);
 
   const handleUpdateVettingStatus = async (id: string, newStatus: string) => {
+    if (!window.confirm(`Change this vendor to ${newStatus.replace(/_/g, ' ')}?`)) return;
+
     try {
       await adminApi.updateVettingStatus(id, newStatus);
       // Update the local state
       setVendors(vendors.map(vendor => 
-        vendor.id === id ? { ...vendor, vettingStatus: newStatus } : vendor
+        vendor.id === id ? { ...vendor, status: newStatus } : vendor
       ));
     } catch (error) {
       console.error('Error updating vendor vetting status:', error);
@@ -67,26 +52,24 @@ export default function AdminVendorsPage() {
 
   const filteredVendors = vendors.filter(vendor => {
     return (
-      (filters.vettingStatus === 'all' || vendor.vettingStatus.toLowerCase() === filters.vettingStatus.toLowerCase()) &&
+      (filters.status === 'all' || vendor.status === filters.status) &&
       (filters.tier === 'all' || vendor.tier === filters.tier) &&
-      (!filters.category || vendor.categories.some(cat => 
-        cat.toLowerCase().includes(filters.category.toLowerCase())
-      ))
+      (filters.category === 'all' || vendor.categories.includes(filters.category))
     );
   });
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading vendors...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Manage Vendors</h1>
         <p className="text-gray-600">Review and manage vendor profiles</p>
@@ -98,16 +81,16 @@ export default function AdminVendorsPage() {
           
           <div className="flex flex-wrap gap-3">
             <select 
-              value={filters.vettingStatus}
-              onChange={(e) => setFilters({...filters, vettingStatus: e.target.value})}
+              value={filters.status}
+              onChange={(e) => setFilters({...filters, status: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
               <option value="all">All Statuses</option>
-              <option value="applied">Applied</option>
-              <option value="under_review">Under Review</option>
-              <option value="approved">Approved</option>
-              <option value="suspended">Suspended</option>
-              <option value="deactivated">Deactivated</option>
+              {Object.values(VendorStatus).map((status) => (
+                <option key={status} value={status}>
+                  {status.replace(/_/g, ' ')}
+                </option>
+              ))}
             </select>
             
             <select 
@@ -116,18 +99,25 @@ export default function AdminVendorsPage() {
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
               <option value="all">All Tiers</option>
-              <option value="bronze">Bronze</option>
-              <option value="silver">Silver</option>
-              <option value="gold">Gold</option>
+              {Object.values(VendorTier).map((tier) => (
+                <option key={tier} value={tier}>
+                  {tier.replace(/_/g, ' ')}
+                </option>
+              ))}
             </select>
             
-            <input
-              type="text"
-              placeholder="Filter by category..."
+            <select
               value={filters.category}
               onChange={(e) => setFilters({...filters, category: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
-            />
+            >
+              <option value="all">All Categories</option>
+              {Object.values(ProcurementCategory).map((category) => (
+                <option key={category} value={category}>
+                  {categoryLabel(category)}
+                </option>
+              ))}
+            </select>
             
             <Button variant="primary">Add Vendor</Button>
           </div>
@@ -142,7 +132,7 @@ export default function AdminVendorsPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categories</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Regions</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tier</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Performance</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">On Time</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
@@ -152,28 +142,28 @@ export default function AdminVendorsPage() {
                 <tr key={vendor.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{vendor.id.substring(0, 8)}...</td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">{vendor.name}</div>
-                    <div className="text-sm text-gray-500">{vendor.contactPerson}</div>
+                    <div className="text-sm font-medium text-gray-900">{vendor.legalName}</div>
+                    <div className="text-sm text-gray-500">{vendor.contactName}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {vendor.categories.join(', ')}
+                    {vendor.categories.map(categoryLabel).join(', ')}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {vendor.regions.join(', ')}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                      ${vendor.tier === 'Gold' ? 'bg-yellow-100 text-yellow-800' : 
-                        vendor.tier === 'Silver' ? 'bg-gray-100 text-gray-800' : 
+                      ${vendor.tier === VendorTier.GOLD ? 'bg-yellow-100 text-yellow-800' : 
+                        vendor.tier === VendorTier.SILVER ? 'bg-gray-100 text-gray-800' : 
                         'bg-orange-100 text-orange-800'}`}>
                       {vendor.tier}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {vendor.performanceScore}/100
+                    {Math.round(vendor.onTimeRate * 100)}%
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <RequestStatusBadge status={vendor.vettingStatus} />
+                    <RequestStatusBadge status={vendor.status} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
@@ -185,15 +175,15 @@ export default function AdminVendorsPage() {
                         View
                       </Button>
                       <select
-                        value={vendor.vettingStatus.toLowerCase()}
+                        value={vendor.status}
                         onChange={(e) => handleUpdateVettingStatus(vendor.id, e.target.value)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        <option value="applied">Applied</option>
-                        <option value="under_review">Under Review</option>
-                        <option value="approved">Approved</option>
-                        <option value="suspended">Suspended</option>
-                        <option value="deactivated">Deactivated</option>
+                        {Object.values(VendorStatus).map((status) => (
+                          <option key={status} value={status}>
+                            {status.replace(/_/g, ' ')}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </td>
@@ -210,6 +200,6 @@ export default function AdminVendorsPage() {
           </table>
         </div>
       </Card>
-    </AdminLayout>
+    </>
   );
 }

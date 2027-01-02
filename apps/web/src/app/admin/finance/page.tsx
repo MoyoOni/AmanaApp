@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { financeApi } from '@/lib/finance-api';
 import { RequestStatusBadge } from '@/components/ui/status';
@@ -32,6 +31,7 @@ interface FinancialReport {
 export default function AdminFinancePage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [financialReport, setFinancialReport] = useState<FinancialReport | null>(null);
   const [selectedAction, setSelectedAction] = useState<string>('view');
   const [actionData, setActionData] = useState({
@@ -53,6 +53,7 @@ export default function AdminFinancePage() {
         setFinancialReport(report);
       } catch (error) {
         console.error('Error fetching finance data:', error);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -105,41 +106,47 @@ export default function AdminFinancePage() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading finance data...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Finance & Escrow Management</h1>
         <p className="text-gray-600">Manage escrow accounts, payments, and settlements</p>
       </div>
 
+      {loadFailed && (
+        <Card className="p-4 mb-6">
+          <p className="text-red-600">Finance data could not be loaded, so no totals or payments are shown.</p>
+        </Card>
+      )}
+
       {/* Financial Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <Card className="p-6">
           <h3 className="text-lg font-medium text-gray-900">Total Processed</h3>
-          <p className="text-2xl font-bold mt-2">₦{financialReport?.totalProcessed.toLocaleString() || '0'}</p>
+          <p className="text-2xl font-bold mt-2">{financialReport ? `₦${financialReport.totalProcessed.toLocaleString()}` : '—'}</p>
         </Card>
         
         <Card className="p-6">
           <h3 className="text-lg font-medium text-gray-900">In Escrow</h3>
-          <p className="text-2xl font-bold mt-2">₦{financialReport?.totalInEscrow.toLocaleString() || '0'}</p>
+          <p className="text-2xl font-bold mt-2">{financialReport ? `₦${financialReport.totalInEscrow.toLocaleString()}` : '—'}</p>
         </Card>
         
         <Card className="p-6">
           <h3 className="text-lg font-medium text-gray-900">Settled</h3>
-          <p className="text-2xl font-bold mt-2">₦{financialReport?.totalSettled.toLocaleString() || '0'}</p>
+          <p className="text-2xl font-bold mt-2">{financialReport ? `₦${financialReport.totalSettled.toLocaleString()}` : '—'}</p>
         </Card>
         
         <Card className="p-6">
           <h3 className="text-lg font-medium text-gray-900">Net Position</h3>
-          <p className="text-2xl font-bold mt-2">₦{financialReport?.netPosition.toLocaleString() || '0'}</p>
+          <p className="text-2xl font-bold mt-2">{financialReport ? `₦${financialReport.netPosition.toLocaleString()}` : '—'}</p>
         </Card>
       </div>
 
@@ -208,7 +215,7 @@ export default function AdminFinancePage() {
           <Button 
             variant="primary" 
             onClick={handleAction}
-            disabled={!actionData.orderId && !actionData.paymentId}
+            disabled={loadFailed || (!actionData.orderId && !actionData.paymentId)}
           >
             Execute Action
           </Button>
@@ -251,7 +258,7 @@ export default function AdminFinancePage() {
               {payments.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-6 py-4 text-center text-sm text-gray-500">
-                    No payments found
+                    {loadFailed ? 'Payments could not be loaded' : 'No payments found'}
                   </td>
                 </tr>
               )}
@@ -259,6 +266,6 @@ export default function AdminFinancePage() {
           </table>
         </div>
       </Card>
-    </AdminLayout>
+    </>
   );
 }

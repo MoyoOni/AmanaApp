@@ -54,7 +54,7 @@ export class AdminService {
         }),
       },
       include: {
-        request: true,
+        request: { include: { buyer: { select: { name: true } } } },
         vendor: { select: { legalName: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -157,6 +157,7 @@ export class AdminService {
         // Vendor reached through Quote since Order has no direct vendorId
         quote: { include: { vendor: { select: { legalName: true } } } },
         buyer: { select: { name: true } },
+        payments: { select: { status: true }, orderBy: { createdAt: 'desc' }, take: 1 },
       },
       orderBy: { createdAt: 'desc' },
     });

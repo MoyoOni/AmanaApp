@@ -2,24 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
 import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { adminApi } from '@/lib/admin-api';
-
-interface AdminRequest {
-  id: string;
-  title: string;
-  category: string;
-  buyer: {
-    name: string;
-  };
-  status: string;
-  createdAt: string;
-  urgency: string;
-  budgetMin?: number;
-  budgetMax?: number;
-}
+import { categoryLabel } from '@/lib/status';
+import { adminApi, type AdminRequest } from '@/lib/admin-api';
+import { ProcurementCategory, RequestStatus } from '@amana/core';
 
 export default function AdminRequestsPage() {
   const [requests, setRequests] = useState<AdminRequest[]>([]);
@@ -61,8 +48,8 @@ export default function AdminRequestsPage() {
 
   const filteredRequests = requests.filter(request => {
     return (
-      (filters.status === 'all' || request.status.toLowerCase() === filters.status.toLowerCase()) &&
-      (filters.category === 'all' || request.category.toLowerCase().includes(filters.category.toLowerCase()))
+      (filters.status === 'all' || request.status === filters.status) &&
+      (filters.category === 'all' || request.category === filters.category)
     );
   });
 
@@ -75,16 +62,16 @@ export default function AdminRequestsPage() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading requests...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Manage Requests</h1>
         <p className="text-gray-600">Review and manage buyer requests</p>
@@ -101,17 +88,11 @@ export default function AdminRequestsPage() {
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
               <option value="all">All Statuses</option>
-              <option value="draft">Draft</option>
-              <option value="submitted">Submitted</option>
-              <option value="under_review">Under Review</option>
-              <option value="sourcing">Sourcing</option>
-              <option value="quoted">Quoted</option>
-              <option value="approved">Approved</option>
-              <option value="fulfillment">Fulfillment</option>
-              <option value="delivered">Delivered</option>
-              <option value="closed">Closed</option>
-              <option value="disputed">Disputed</option>
-              <option value="cancelled">Cancelled</option>
+              {Object.values(RequestStatus).map((status) => (
+                <option key={status} value={status}>
+                  {status.replace(/_/g, ' ')}
+                </option>
+              ))}
             </select>
             
             <select 
@@ -120,11 +101,11 @@ export default function AdminRequestsPage() {
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
               <option value="all">All Categories</option>
-              <option value="construction">Construction</option>
-              <option value="av">AV & Sound</option>
-              <option value="solar">Solar & Power</option>
-              <option value="retail">Retail/Office</option>
-              <option value="other">Other</option>
+              {Object.values(ProcurementCategory).map((category) => (
+                <option key={category} value={category}>
+                  {categoryLabel(category)}
+                </option>
+              ))}
             </select>
             
             <Button variant="primary">Export Data</Button>
@@ -136,7 +117,7 @@ export default function AdminRequestsPage() {
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Buyer</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Urgency</th>
@@ -149,9 +130,9 @@ export default function AdminRequestsPage() {
               {filteredRequests.map((request) => (
                 <tr key={request.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{request.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{request.title}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{request.description}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.buyer.name}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.category}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{categoryLabel(request.category)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.urgency}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatBudget(request.budgetMin, request.budgetMax)}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -167,21 +148,15 @@ export default function AdminRequestsPage() {
                         View
                       </Button>
                       <select
-                        value={request.status.toLowerCase()}
+                        value={request.status}
                         onChange={(e) => handleUpdateStatus(request.id, e.target.value)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        <option value="draft">Draft</option>
-                        <option value="submitted">Submitted</option>
-                        <option value="under_review">Under Review</option>
-                        <option value="sourcing">Sourcing</option>
-                        <option value="quoted">Quoted</option>
-                        <option value="approved">Approved</option>
-                        <option value="fulfillment">Fulfillment</option>
-                        <option value="delivered">Delivered</option>
-                        <option value="closed">Closed</option>
-                        <option value="disputed">Disputed</option>
-                        <option value="cancelled">Cancelled</option>
+                        {Object.values(RequestStatus).map((status) => (
+                          <option key={status} value={status}>
+                            {status.replace(/_/g, ' ')}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </td>
@@ -198,6 +173,6 @@ export default function AdminRequestsPage() {
           </table>
         </div>
       </Card>
-    </AdminLayout>
+    </>
   );
 }

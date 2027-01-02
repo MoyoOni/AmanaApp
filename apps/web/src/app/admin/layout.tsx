@@ -61,7 +61,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       }))} />
       
       {/* Main Content */}
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex flex-col flex-1 overflow-hidden lg:pl-60">
         {/* Header */}
         <Header 
           title="Admin Command Center" 
