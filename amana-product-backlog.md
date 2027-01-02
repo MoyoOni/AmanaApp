@@ -17,7 +17,7 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 | 🔄 Partly | 62 | Some of it exists, but it cannot be relied on yet |
 | ⬜ Not built | 26 | Nothing a user can use |
 
-**What works:** sign-up, creating a request, including drafts and edits, a vendor creating a quote, a buyer approving it, the order and its pages, staff moving orders through their steps, delivery status with its history, and bundles.
+**What works:** sign-up, creating a request, including drafts and edits, a vendor creating a quote, a buyer approving it, the order and its pages, staff moving orders through their steps, delivery status with its history, and bundles. Reporting and settling problems, vendor applications and staff accounts are built and wait for a check.
 
 **What stops the first real order:** the app is not hosted, the email and SMS accounts do not exist yet, and payment has not been tried with a real Paystack account.
 
@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 4 P0 · 10 P1 · 7 P2 · 1 P3
+**Open tasks:** 4 P0 · 2 P1 · 7 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 78
+**Built, waiting for someone else to check:** 86
 
 ---
 
@@ -54,7 +54,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 | D-06 | **When is escrow released, and in how many parts?** | BRD says by milestones. No milestones are defined. | **Decided 2 Jan 2027:** one release after approved delivery: the order total minus 5%. Only Finance can release it, never the person who approved the delivery, and never on a disputed order. | Finance, Legal | AM-021 |
 | D-07 | **Is UnityFund part of this release?** | BRD and PRD say later. Part of it is already live in the API. | Later. **Decided for now:** investing is switched off. When it returns is still open. | Founders, Legal | AM-006 |
 | D-08 | **Are agents part of the first launch?** | BRD says early, in a few areas. Their API is unsafe and there are no screens. | After the first online orders work. **Decided for now:** cash collection is switched off. When agents launch is still open. | Founders, Ops | AM-005, AM-053 |
-| D-09 | **What may Finance do that Admin may not, and the reverse?** | No document says. | Finance: payments and payouts. Admin: vendors, requests and quotes. | Product, Finance | AM-015 |
+| D-09 | **What may Finance do that Admin may not, and the reverse?** | No document says. | **Decided 2 Jan 2027:** Finance makes refunds and payouts and confirms bank details. Admin does everything else, including disputes, vendor approval and staff accounts. Each can look at the other’s pages. | Product, Finance | AM-015 |
 | D-10 | **Which admin app do we keep?** | There are two; only the one in `apps/web` works. | **Decided 2 Jan 2027:** keep `apps/web`. `apps/admin` is removed. | Engineering | ENG-06 |
 | D-11 | **What are the dispute time limits?** | 72 hours, 7 days and 14 days all appear. | First reply in 4 hours, resolved in 7 days. | Ops | AM-035 |
 | D-12 | **Which categories open first?** | The PRD limits the MVP to construction, AV, solar and fit-outs. The app offers all seven. | Hide the others until vendors are ready. Start with solar in Lagos only: orders are large, fakes are a real fear and serial numbers can be checked. | Founders, Ops | AM-030 |
@@ -65,6 +65,9 @@ The documents disagree or say nothing on these points. The recommendation is a s
 | D-17 | **Is 5% enough?** | A ₦1,000,000 order earns ₦50,000, before transport problems, site visits, support and refunds. | Keep 5% for goods. Charge separately for inspection, installation and care plans. Review after 10 orders. | Founders, Finance | AM-052, BI-04 |
 | D-18 | **Who pays when prices rise after a quote?** | Quotes have a last valid date, but no document covers a rise between approval and delivery. | The vendor holds the price until the quote's date. After payment, the price does not change. | Product, Ops | BI-01 |
 | D-19 | **Which services send email and SMS?** | The plans only say "SendGrid-like" and "Twilio-like". Twilio charges about $0.39 for each SMS to Nigeria. | **Decided 2 Jan 2027:** Resend for email and Termii for SMS, on its Do Not Disturb route. Get the naira price from Termii in writing. Africa's Talking is the backup. | Founders | AM-040, AM-041 |
+| D-20 | **How does a dispute end?** | The Runbook lists four ways to settle one, but not what happens to the order and the money. | **Decided 2 Jan 2027:** the order and payout wait. An Admin records the outcome: put right, part refund, full refund or no fault. The order then goes back to where it was, and Finance can pay the vendor what is left minus 5%. After a full refund the vendor gets nothing. | Founders | AM-035 |
+| D-21 | **What if a staff member loses their phone?** | Staff need an authenticator app, and nobody could let them back in. | **Decided 2 Jan 2027:** another Admin checks who they are, gives a reason and resets it. The person is signed out everywhere and sets up a new one. Nobody can reset their own. | Founders | AM-063 |
+| D-22 | **What must a vendor show before approval?** | The Runbook asks for "required documents" and does not name them. | **Decided 2 Jan 2027:** CAC certificate and the contact person’s ID, then checks of the CAC number, tax number, a phone call and references. Licences and insurance are optional. | Founders | AM-046 |
 
 ---
 
@@ -95,12 +98,12 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-007 | 🔴 P0 | S | **Secure the payment start route** | Any signed-in user can start a payment for any order, and the browser chooses the amount. | Only the order's buyer can pay, and the server sets the amount. | PRD 3.7 | 🔄 Built, needs a check |
 | AM-008 | 🔴 P0 | M | **Secure the payment confirmation route** | It requires a login, so Paystack cannot reach it. It also skips the signature check when no signature is sent. | Paystack can reach it, unsigned or wrongly signed messages are refused, and repeats are ignored. | PRD 3.7, Launch E19–E20 | 🔄 Built, needs a check |
 | AM-009 | 🔴 P0 | S | **Remove access when an account is switched off** | A deactivated user can keep renewing their session. Suspending a vendor does not remove portal access. | Deactivated users are signed out at the next renewal; suspended vendors cannot act. | PRD 3.5 | 🔄 Built, needs a check |
-| AM-010 | 🔴 P0 | M | **Check incoming data on every route** | Orders, disputes, deliveries, bundles, payments, agents and funding accept unchecked data. | Every route that accepts data refuses missing, wrong or unexpected fields. | Architecture 7.2 | 🔄 Built, except dispute routes |
+| AM-010 | 🔴 P0 | M | **Check incoming data on every route** | Orders, disputes, deliveries, bundles, payments, agents and funding accept unchecked data. | Every route that accepts data refuses missing, wrong or unexpected fields. | Architecture 7.2 | 🔄 Built, needs a check |
 | AM-011 | 🔴 P0 | S | **Require approval before production deploys** | Merging to `main` goes to staging, then production, with no approval step in the workflow. | A named person must approve each production deploy. Needs DevOps. | Launch E11 | ⬜ |
 | AM-012 | 🟠 P1 | S | **Remove the "call any web address" admin route** | Staff accounts can make the server call any address, including internal ones. | Route removed. | Architecture 7.2 | 🔄 Built, needs a check |
 | AM-013 | 🟠 P1 | M | **Step rules for request and quote statuses** | Staff can set any request or quote to any status, including Approved without creating an order. | Only valid next steps are offered and accepted, with history. | PRD 3.4 | 🔄 Built, needs a check |
 | AM-014 | 🟠 P1 | M | **Keep buyers and vendors from swapping contact details** | Free-text fields can carry phone numbers and emails, which bypasses Amana. | Contact details in notes and descriptions are flagged or hidden. | BRD 6.3 | 🔄 Built, needs a check: hidden for the other side, visible to staff |
-| AM-015 | 🟠 P1 | S | **Set exact permissions for Finance** | Finance can approve vendors and change orders, the same as Admin. The documents do not say if that is intended. | Permissions match the decision in D-09. | PRD 3.1 | ⬜ |
+| AM-015 | 🟠 P1 | S | **Set exact permissions for Finance** | Finance can approve vendors and change orders, the same as Admin. The documents do not say if that is intended. | Approved rule (Jan 2027, D-09): Finance makes refunds and payouts and confirms bank details. Admin does everything else. Each can look at the other’s pages. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-016 | 🟠 P1 | M | **Update packages with known security problems** | The production audit showed 69 high advisories. Two are left: `zod` needs a move to version 4, and until then request size limits keep the risk low; `deepmerge-ts` is used only by the Prisma command-line tool on our own config. | No high advisories left without a written reason. | Launch E28 | 🔄 Built, needs a check |
 | AM-017 | 🟠 P1 | S | **Keep sign-in redirects inside Amana** | A link to the sign-in page can carry any web address, and the user is sent there after signing in. | Only pages inside Amana are accepted. | Architecture 7.2 | 🔄 Built, needs a check |
 
@@ -108,14 +111,14 @@ Then try a payment with a real Paystack test account (AM-020).
 
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
-| AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment does not move the order. | Buyer sees a summary and the escrow message, pays the quoted price, and the order becomes Paid. Before launch, also support Paystack's newer `Paystack-Signature` header. | PRD 3.6–3.7 | 🔄 Built, except Paystack's newer signature header |
+| AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment does not move the order. | Buyer sees a summary and the escrow message, pays the quoted price, and the order becomes Paid. Before launch, also support Paystack's newer `Paystack-Signature` header. Paystack does not publish how it makes the new signature, so ask their support first. | PRD 3.6–3.7 | 🔄 Built, except Paystack's newer signature header |
 | AM-021 | 🔴 P0 | L | **Escrow release and vendor payout** | Finance can prepare a payout, but nothing releases, sends or records it. | Finance releases after verified delivery; payment records and history are saved. | PRD 3.7, Runbook 3.4 | 🔄 Built, needs a check. Finance makes the bank transfer themselves and records its reference |
 | AM-022 | 🔴 P0 | M | **Record refunds** | The refund route called the payment provider but never updated the payment or order. | Approved rules (Jan 2027): only Finance refunds, with a reason; full or partial, never more than the buyer paid; not after the vendor is paid; a full refund before delivery cancels the order; after a partial refund the vendor gets what is left minus 5%. Not tried with a real Paystack account (AM-020). A full refund after delivery makes the order Refunded once the buyer has the money. | PRD 3.7 | 🔄 Built, needs a check |
 | AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | 🔄 Built, needs a check |
 | AM-024 | 🔴 P0 | M | **Vendor Orders page** | Vendors cannot see their orders, so the menu link is hidden. | Vendor sees orders and updates fulfilment without buyer contact details. | PRD 3.4, 6 | 🔄 Built, needs a check |
 | AM-025 | 🔴 P0 | S | **Show the full quote before approval** | Buyers see only the total and expiry date. | Vendor business name, items, delivery window, terms and notes are shown. | PRD 3.6 | 🔄 Built, needs a check |
-| AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | 🔄 Rejecting is built, and staff are told; asking for changes is not |
-| AM-027 | 🔴 P0 | L | **File uploads** | There is no upload anywhere. Dispute evidence sent to the API is silently dropped. | PDF, image and spreadsheet upload on requests, disputes, deliveries and vendor documents, with size and type limits. | PRD 3.2, 3.9 | 🔄 Built for requests and orders; not for disputes (AM-035) and vendor documents (AM-046) |
+| AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | 🔄 Built, needs a check |
+| AM-027 | 🔴 P0 | L | **File uploads** | There is no upload anywhere. Dispute evidence sent to the API is silently dropped. | PDF, image and spreadsheet upload on requests, disputes, deliveries and vendor documents, with size and type limits. | PRD 3.2, 3.9 | 🔄 Built, needs a check |
 | AM-028 | 🔴 P0 | M | **Vendor request list** | To quote, a vendor must type in a request ID that the app never shows them. | Vendor opens an assigned request and quotes from it. Needs AM-030. | DRD 2.4 | 🔄 Built, needs a check |
 | AM-029 | 🔴 P0 | M | **Vendor quote pages** | View and Edit lead to "page not found", and Send does nothing. | Vendors can view, edit, send and cancel a quote, and save a draft. | DRD 2.4 | 🔄 Built, needs a check |
 | AM-030 | 🔴 P0 | L | **Invite vendors to quote (RFQ)** | The database has a table for this, but no code uses it. | Staff pick vetted vendors by category and region, set a deadline and see responses. | PRD 3.4, Runbook 3.2 | 🔄 Built, needs a check |
@@ -123,8 +126,8 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-032 | 🟠 P1 | M | **Quote curation** | Vendor quotes go straight to the buyer. Staff cannot compare, annotate or recommend. | Staff choose which 1–3 quotes the buyer sees and mark one as recommended. | BRD 4.1, PRD 3.4 | 🔄 Built, needs a check |
 | AM-033 | 🟠 P1 | S | **Keep request status in step with its order** | A request stays Approved after its order is delivered or closed. | Request status follows the order. | PRD 3.2 | 🔄 Built, needs a check |
 | AM-034 | 🟠 P1 | M | **Delivery verification** | A delivery marked Delivered does not update the order, and there is no approval screen. | Staff review proof and approve; only then can funds be released. | PRD 3.9, BRD 4.1 | 🔄 Built, needs a check |
-| AM-035 | 🟠 P1 | M | **Raise a dispute in the app** | Buyers and vendors have no dispute screen. A new dispute does not mark the order Disputed. | Buyer or vendor raises one with evidence, and the order and payout are held. | PRD 3.4, Runbook 3.5 | ⬜ |
-| AM-036 | 🟠 P1 | S | **Let vendors open disputes on their orders** | A dispute raised by the buyer appears in the vendor list but cannot be opened. | Vendor can read and respond to disputes on their own orders. | Runbook 3.5 | ⬜ |
+| AM-035 | 🟠 P1 | M | **Raise a dispute in the app** | Buyers and vendors have no dispute screen. A new dispute does not mark the order Disputed. | Approved rules (Jan 2027, D-20): a buyer or vendor reports a problem from payment until the order is complete, with photos. The order and payout wait. An Admin settles it, and Finance makes any refund. Time limits are still open in D-11. | PRD 3.4, Runbook 3.5 | 🔄 Built, needs a check |
+| AM-036 | 🟠 P1 | S | **Let vendors open disputes on their orders** | A dispute raised by the buyer appears in the vendor list but cannot be opened. | Vendor can read and respond to disputes on their own orders. | Runbook 3.5 | 🔄 Built, needs a check |
 | AM-037 | 🟠 P1 | S | **Expire old quotes** | Nothing ever sets a quote to Expired. | A daily job expires them. | Architecture 4.2 | 🔄 Built, needs a check |
 | AM-038 | 🟠 P1 | M | **Invoices and receipts** | Neither exists. | Buyer and Finance can download both for an order. Wording needs Legal and Finance. | PRD 3.9 | ⬜ |
 | AM-039 | 🟠 P1 | S | **Delivery history** | Tracking shows only the current status; past steps are not saved. | Each change is saved with a time and shown in order. | PRD 3.8 | 🔄 Built, needs a check |
@@ -134,14 +137,14 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-043 | 🟠 P1 | M | **Edit and draft requests** | Edit Request leads to "page not found", and drafts cannot be saved. | Buyers can save a draft and edit until review starts. | PRD 3.2 | 🔄 Built, needs a check |
 | AM-044 | 🟠 P1 | S | **Fix phone numbers at sign-up** | The form suggests `+234 801 234 5678`, which the API refuses because of the spaces. | Common Nigerian formats work and are saved one way. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-045 | 🟠 P1 | S | **Make "Use This Bundle" work** | The button opens an empty request form. | The form is filled in and the bundle is linked to the request. | PRD 3.3, DRD 2.2 | 🔄 Built, needs a check |
-| AM-046 | 🟠 P1 | L | **Vendor application, profile and vetting** | The API can register a vendor, but there is no screen, document step or vetting checklist. | A vendor applies, adds bank details and documents, and staff vet them. | PRD 3.5, Runbook 3.6 | ⬜ |
+| AM-046 | 🟠 P1 | L | **Vendor application, profile and vetting** | The API can register a vendor, but there is no screen, document step or vetting checklist. | Approved rules (Jan 2027, D-22): the applicant adds a CAC certificate and the contact person’s ID. An Admin confirms the CAC number, tax number, a phone call and two references before approving. Vendors approved earlier stay approved. | PRD 3.5, Runbook 3.6 | 🔄 Built, needs a check |
 | AM-047 | 🟠 P1 | S | **Correct the fit-out commission** | The 6% rate is stored under `OFFICE_FITOUT`, but the category is `RETAIL_FITOUT`, so 5% is charged. | Rate matches D-04. | PRD 3.7 | 🔄 Built, needs a check |
 
 ### Milestone 3: Grow
 
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
-| AM-050 | 🟡 P2 | M | **Correct vendor performance and tiers** | On-time rate is really the share of orders now marked Delivered; closed orders count against the vendor. Tiers are set by hand. | Rates use promised and actual dates; tiers follow agreed thresholds. | PRD 3.5 | ⬜ |
+| AM-050 | 🟡 P2 | M | **Correct vendor performance and tiers** | On-time rate is really the share of orders now marked Delivered; closed orders count against the vendor. Tiers are set by hand. | Rates use promised and actual dates; tiers follow agreed thresholds. Each settled dispute also names who was responsible (Runbook 3.5). | PRD 3.5 | ⬜ |
 | AM-051 | 🟡 P2 | M | **Working reports and CSV export** | Run Report, Generate Report and Export Data do nothing. GMV includes cancelled orders. | Reports use the chosen dates, exports download, and GMV has an agreed definition. | PRD 3.11 | ⬜ |
 | AM-052 | 🟡 P2 | M | **Fee settings** | The 5% fee is written in the code. | Finance can change rates by category, with history. | PRD 3.7 | ⬜ |
 | AM-053 | 🟡 P2 | L | **Agent screens** | Agents have no screens. | New Request, Collect Payment and View Projects, with SMS receipts. Needs AM-005. | PRD 3.12, DRD 2.5 | ⬜ |
@@ -154,7 +157,7 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-060 | 🔴 P0 | S | **Let vendors enter bank details** | No screen took them, and Finance cannot release money without them. | Approved rules (Jan 2027): only the vendor adds or changes them, with their password; every change is recorded; payouts to that vendor wait until Finance confirms the account by phone. Vendors also get a Profile page in their menu. | PRD 3.5 | 🔄 Built, needs a check |
 | AM-061 | 🔴 P0 | S | **Privacy policy and terms** | The app collects names, phones, addresses and bank details, but has no policy or terms page, and sign-up asks for no agreement. | Both are linked from sign-up and every menu, and agreement is saved. Legal writes the wording. | Launch L2 | ⬜ |
 | AM-062 | 🟠 P1 | S | **Find payments whose confirmation never arrived** | The order waits for Paystack's message. If it is lost, the buyer has paid but the order stays unpaid, and nobody is told. | Every 15 minutes the API asks Paystack about payments from the last 7 days that are still waiting, and records the paid ones. Not tried with a real Paystack account (AM-020). | PRD 3.7 | 🔄 Built, needs a check |
-| AM-063 | 🟠 P1 | M | **Staff accounts and lost phones** | There is no screen to add staff, change roles or switch off an account. Staff who lose their authenticator phone cannot get back in. | An Admin can do all of these, and each change is recorded. Needs sign-off. | PRD 3.1 | ⬜ |
+| AM-063 | 🟠 P1 | M | **Staff accounts and lost phones** | There is no screen to add staff, change roles or switch off an account. Staff who lose their authenticator phone cannot get back in. | Approved rules (Jan 2027, D-21): an Admin adds staff by email, changes roles and switches accounts off. Another Admin resets a lost authenticator, with a reason. Each change is recorded. Needs at least two Admins. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-064 | 🟠 P1 | S | **Let buyers cancel** | A buyer cannot withdraw a sent request or cancel an unpaid order. They must write to Amana. | Approved rule (Jan 2027): buyers can cancel a sent request or an order until they pay, and write to Amana after that. Before an order is cancelled, the API asks Paystack whether a payment has just been made. | — | 🔄 Built, needs a check |
 | AM-065 | 🟠 P1 | S | **Stop Closed orders being marked Refunded by hand** | Staff can choose Refunded on a Closed order. No money moves, and the vendor was already paid. | Nobody can set Refunded by hand, on any order. | AM-022 | 🔄 Built, needs a check |
 
@@ -199,14 +202,14 @@ Operations, legal and customer-readiness items stay in `amana-launch-readiness.m
 |---|---|---|---|---|---|---|---|
 | ENG-01 | 🔴 P0 | L | **Hosting setup** | The deploy steps point to an `infra/` folder that does not exist. There are no Docker files for the apps. | Staging runs from code in the repository. | Launch E1–E5 | ⬜ |
 | ENG-02 | 🔴 P0 | M | **Automatic test of the full buying flow** | The only end-to-end test never ran and checked steps that do not exist. | `pnpm test:e2e` runs the real API on its own database, from sign-up to payout, with a part refund. It also runs on GitHub for every change, with a temporary database and Redis. | QA 2.3, Launch E16, E21 | 🔄 Built, needs a check |
-| ENG-03 | 🟠 P1 | L | **Raise test coverage** | API tests cover about 40% of lines. Disputes and the money reports have none; the web app has no tests. | At least 80% on critical services, enforced in CI. | QA 2.1, Launch E17 | ⬜ |
-| ENG-04 | 🟠 P1 | S | **Switch on error tracking** | Sentry is installed but never started. | A test error appears in Sentry. | Launch E36 | ⬜ |
+| ENG-03 | 🟠 P1 | L | **Raise test coverage** | API tests cover about 40% of lines. Disputes and the money reports have none; the web app has no tests. | At least 80% of lines in the 14 services that handle orders, money and accounts, enforced in CI. The web app still has no tests of its own. | QA 2.1, Launch E17 | 🔄 Built, needs a check |
+| ENG-04 | 🟠 P1 | S | **Switch on error tracking** | Sentry is installed but never started. | A test error appears in Sentry. | Launch E36 | 🔄 Built, needs a Sentry account to try |
 | ENG-05 | 🟠 P1 | S | **Make rollback real** | The rollback job prints "completed successfully" without doing anything. | A rehearsed rollback works in under 15 minutes. | Launch E12 | ⬜ |
 | ENG-06 | 🟠 P1 | S | **Choose one admin app** | `apps/admin` is a placeholder; the working admin pages are in `apps/web`. | One app remains (D-10). | Architecture | 🔄 Built, needs a check |
 | ENG-07 | 🟠 P1 | M | **Complete the activity log** | Request, quote and delivery changes are not logged. Role changes save "TODO" as the IP address. | Every critical action records who, what and when. | BRD 5.3 | 🔄 Built, needs a check |
 | ENG-08 | 🟡 P2 | S | **Load long lists in pages** | Most lists load every record at once. | Lists are paged. | Architecture 9 | 🔄 Built, needs a check |
 | ENG-09 | 🟡 P2 | S | **Remove unused code** | Vendor scoring, recommendations and investor payouts are never called. | Code is used or removed. | — | ⬜ |
-| ENG-10 | 🟠 P1 | S | **Correct the launch checklist** | Items marked done are not: E17, E19, E36, C1 and F4. | Checklist matches reality. Needs each owner. | Launch | ⬜ |
+| ENG-10 | 🟠 P1 | S | **Correct the launch checklist** | Items marked done are not: E17, E19, E36, C1 and F4. | Checklist matches reality. Changed in January 2027; each owner should confirm their row. | Launch | 🔄 Built, needs a check |
 | ENG-11 | 🟡 P2 | S | **Update the architecture document** | It disagrees with the code on versions, sign-in tokens, infrastructure tools and how two-factor works. | Document and code agree. | Architecture | 🔄 Built, needs a check |
 | ENG-12 | 🟠 P1 | S | **Replace the local file storage program** | Docker can no longer download the MinIO images, so uploads do not work on a new computer. SeaweedFS passed our upload test. | `docker compose up` starts working file storage. | — | 🔄 Built, needs a check |
 | ENG-13 | 🔴 P0 | S | **Database and file backups** | Nothing in the repository sets up backups, and no restore has been tried. | Daily backups run, and a test restore works. Part of hosting (ENG-01). | Launch E3 | ⬜ |
@@ -297,8 +300,8 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | 🔴 **P0** | Login/logout with session management | 🔄 | AM-001, AM-009 |
 | 🔴 **P0** | Password reset and account recovery | 🔄 | Built, needs the email account; AM-041 |
 | 🔴 **P0** | Multi-factor authentication (SMS-based OTP) | 🔄 | Authenticator app, not SMS. Built, needs a check; AM-001, AM-057 |
-| 🔴 **P0** | Profile management (details, preferences, notifications) | 🔄 | View only, apart from two-factor; AM-046 |
-| 🔴 **P0** | Role assignment (Buyer, Vendor, Admin, Agent) | 🔄 | API only, no screen; AM-015 |
+| 🔴 **P0** | Profile management (details, preferences, notifications) | 🔄 | View only, apart from two-factor and the vendor’s bank details and documents |
+| 🔴 **P0** | Role assignment (Buyer, Vendor, Admin, Agent) | 🔄 | Staff roles work on the Staff page; agents have no screen |
 
 **🎯 Acceptance Criteria & Metrics**
 - 🎯 **Criteria:** Secure auth standards met; MFA toggleable; user roles strictly respected.
@@ -332,10 +335,10 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
 | 🔴 **P0** | Request management dashboard (review, assign, escalate) | 🔄 | Review is built, not checked (AM-031); assigning and escalating are not |
-| 🔴 **P0** | Vendor onboarding and approval workflow | 🔄 | Status changes only; AM-046 |
+| 🔴 **P0** | Vendor onboarding and approval workflow | 🔄 | Built, needs a check; AM-046 |
 | 🔴 **P0** | Quote curation and approval | 🔄 | Built, not checked; AM-032 |
 | 🔴 **P0** | Order tracking and fulfillment oversight | 🔄 | Built, needs a check; AM-034 |
-| 🔴 **P0** | Dispute management and resolution | 🔄 | Status changes only; AM-035 |
+| 🔴 **P0** | Dispute management and resolution | 🔄 | Built, needs a check; AM-035 |
 | 🔴 **P0** | Financial reconciliation and escrow management | 🔄 | Payouts and refunds are built and need a check (AM-022) |
 | 🔴 **P0** | Reporting and analytics (GMV, orders, disputes, vendor performance) | 🔄 | Summary counts only; AM-051 |
 | 🔴 **P0** | Bulk operations and CSV export | 🔄 | One Finance export in the API, no screen; AM-051 |
@@ -352,7 +355,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 **📋 Features**
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
-| 🔴 **P0** | Vendor registration and verification | 🔄 | API only; AM-046 |
+| 🔴 **P0** | Vendor registration and verification | 🔄 | Built, needs a check; AM-046 |
 | 🔴 **P0** | Quote creation and management (per assigned requests) | 🔄 | Create works; AM-028, AM-029 |
 | 🔴 **P0** | Line-item pricing and specification | 🔄 | Works; AM-003 |
 | 🔴 **P0** | Quote submission and revision workflow | 🔄 | AM-002, AM-029 |
@@ -412,7 +415,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | 🟠 **P1** | Delivery scheduling, routing, and 3PL integration | ⬜ | AM-059 |
 | 🟠 **P1** | Real-time shipment tracking & timeline history | 🔄 | History is built and needs a check (AM-039); no live updates |
 | 🟠 **P1** | Digital proof of delivery (photos, signatures) | 🔄 | AM-027, AM-034 |
-| 🟠 **P1** | Exception handling (delays, damages, shortages) | 🔄 | Failed and Rescheduled statuses only; AM-035 |
+| 🟠 **P1** | Exception handling (delays, damages, shortages) | 🔄 | Problems can be reported and settled; no alerts for late deliveries |
 | 🟠 **P1** | Return and exchange management | ⬜ | AM-059 |
 | 🟠 **P1** | Shipment status management & role-based tracking | ✅ | Works for each role |
 
@@ -447,9 +450,9 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 **📋 Features**
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
-| 🟡 **P2** | Dispute initiation, severity classification, and documentation | 🔄 | API only; AM-035 |
+| 🟡 **P2** | Dispute initiation, severity classification, and documentation | 🔄 | Built, needs a check; the responsible party is not recorded yet (AM-050) |
 | 🟡 **P2** | Evidence submission and review | ⬜ | AM-027 |
-| 🟡 **P2** | Mediation, escalation, and resolution workflows | 🔄 | Statuses only; AM-035 |
+| 🟡 **P2** | Mediation, escalation, and resolution workflows | 🔄 | Settling works; no time limits or escalation yet (D-11) |
 | 🟡 **P2** | Legal and compliance integration | ⬜ | AM-059 |
 | 🟡 **P2** | Dispute status tracking (open → investigation → resolved → closed) | ✅ | Works for staff |
 | 🟡 **P2** | Dispute analytics, reporting, and prevention insights | 🔄 | Counts on screen, analysis in the API only; AM-051 |

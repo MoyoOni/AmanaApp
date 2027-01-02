@@ -49,7 +49,7 @@ The system is a **modular monolith**: one NestJS API, divided into modules by bu
 - **Frontend:** Next.js with App Router. One app serves buyers, vendors and staff
 - **Authentication:** JWT access tokens with refresh token rotation
 - **Redis:** short-lived sign-in data only (two-factor sessions and password reset tokens)
-- **File Storage:** Request files and order documents, in a private S3 bucket. Buyers and staff open them through links that expire after 5 minutes. Delivery proof, dispute evidence and vendor documents are **Planned**
+- **File Storage:** Request files and order documents, in a private S3 bucket. Buyers and staff open them through links that expire after 5 minutes. Delivery proof, dispute evidence and vendor documents are kept there too
 - **Notifications:** messages in the app, email through Resend and SMS through Termii (section 4.3). Email and SMS stay off until their keys are set
 
 ### 3.2 Technology Stack
@@ -128,17 +128,17 @@ Each module is in `apps/api/src/modules/`.
 | Module | What it does now | Planned or missing |
 |---|---|---|
 | `auth` | Sign-up, sign-in, token renewal, sign-out, two-factor setup and sign-in, password reset by email | — |
-| `users` | User list and details, role changes, deactivation | Preferences |
-| `requests` | Drafts, submission, editing until review starts, cancelling, rejecting a quote | — |
-| `files` | Adding, opening and removing request files and order documents | Files on deliveries, disputes and vendor profiles (AM-027) |
-| `quotes` | Vendor invitations, drafts, line items, sending, cancelling, hourly expiry | Asking a vendor for changes (AM-026) |
+| `users` | User list and details, role changes, switching accounts off and on, staff invitations, resetting a lost authenticator | Preferences |
+| `requests` | Drafts, submission, editing until review starts, cancelling, rejecting a quote, asking for changes to one | — |
+| `files` | Adding, opening and removing request files, order documents and dispute evidence | — |
+| `quotes` | Vendor invitations, drafts, line items, sending, cancelling, hourly expiry | — |
 | `orders` | Order from an approved quote, status steps, cancelling by the buyer before payment, fulfilment progress, tracking, messages between buyer and Amana | Buyer payment (AM-020) |
-| `vendors` | Registration, profile data, and bank details with their history | Application screens, documents and vetting checklist (AM-046) |
+| `vendors` | Applications with documents, staff checks before approval, profile data, and bank details with their history | Performance and tiers (AM-050) |
 | `admin` | Dashboard figures, staff lists, request review, vendor invitations, sharing quotes with buyers, status changes | — |
 | `bundles` | Bundle list, details and management | — |
 | `logistics` | Shipments, status history, delivery verification | Carrier integrations, proof-of-delivery files |
 | `finance` | Payments and totals, fee calculation, vendors to pay, recording payouts, refund routes, reconciliation export | Sending transfers from the app |
-| `disputes` | Raising, investigating, resolving and closing disputes, with figures | Evidence files |
+| `disputes` | Reporting, replies per side, evidence, settling with or without a refund, figures | Time limits (D-11), responsible party (AM-050) |
 | `reporting` | Reports in section 5.1 | Scheduled reports, export |
 | `integrations` | Starting a Paystack payment, moving the order to Paid on a signed confirmation, asking about unconfirmed payments every 15 minutes, refunds (`refunds.service.ts`) | Paystack's newer `Paystack-Signature` header |
 | `payments` | Empty | AM-020 |
@@ -156,13 +156,17 @@ Each module is in `apps/api/src/modules/`.
 5. The buyer approves a quote, which creates the order.
 6. Work starts only after payment: until then the API refuses new shipments and progress updates.
 7. Staff approve the delivery by choosing at least one photo or signed note from the order's documents. The order becomes Delivered.
-8. Finance transfers the total minus 5% from the bank and records the reference. The payment becomes Settled and the order Closed. The API refuses this if the order has ever been disputed, if the money received does not match the total, or if the same person approved the delivery.
+8. Finance transfers the total minus 5% from the bank and records the reference. The payment becomes Settled and the order Closed. The API refuses this while a dispute is open or its agreed refund has not been made, if the money received does not match the total, or if the same person approved the delivery.
 
 **Cancelling:** a buyer can cancel a sent request until they approve a quote, and then the order until it is paid. Before it cancels an order, the API asks Paystack whether a payment has just been made. If money still arrives for a cancelled order, the payment is recorded and Finance can refund it.
 
 **Lost confirmations:** every 15 minutes the API asks Paystack about payments from the last 7 days that are still Pending, and records the paid ones with the same checks as a signed confirmation.
 
 **Refunds:** Finance can refund a Paystack payment in full or in part until the vendor is paid. The refund is saved in `refunds` before Paystack is asked. If Paystack's answer is lost, the refund stays open and blocks the payout until Finance or a signed Paystack message makes the API ask Paystack again. A full refund before delivery cancels the order as soon as Paystack accepts it. A full refund after delivery makes the order Refunded once the money has gone back. After a partial refund, the payout in step 8 is what is left minus 5%. Refunds and payouts lock the order, so they cannot both count the same money.
+
+**Disputes:** a buyer, vendor or Admin can report a problem from payment until the order is closed. The order becomes Disputed and its earlier status is saved in `heldStatus`. An Admin settles it with an outcome, which puts the order back to that status. An agreed refund is saved on the dispute. Finance makes it, and the payout waits for it. Each side sees only its own conversation with Amana, and the vendor sees the buyer's evidence only when staff share it.
+
+**Vendor applications:** the applicant uses a buyer account, and approval turns it into a vendor account. The API refuses approval until the CAC certificate, the contact person's ID and all four staff checks are there. Changing the details or removing a document clears the checks.
 
 **Bank details:** only the vendor can save them, with their password. Each change is kept in `vendor_bank_changes`, and the API refuses a payout until Finance has confirmed the latest one by phone.
 
@@ -276,7 +280,7 @@ Response: Array<{ category: string, count: number }>
 ```
 -- Users and sign-in
 users (id, email, phone, name, passwordHash, role, mfaEnabled, mfaSecret,
-    isActive, createdAt, updatedAt)
+    isActive, sessionsEndedAt, createdAt, updatedAt)
 refresh_tokens (id, userId, token, expiresAt, createdAt)
 audit_logs (id, actorId, action, resource, resourceId, metadata, ipAddress,
     createdAt)
@@ -285,8 +289,10 @@ audit_logs (id, actorId, action, resource, resourceId, metadata, ipAddress,
 vendors (id, userId, legalName, cacNumber, tin, contactName, contactEmail,
     contactPhone, categories, regions, bankName, bankAccountNo,
     bankAccountName, status, tier, onTimeRate, defectRate, disputeRate,
-    totalOrders, createdAt, updatedAt)
-vendor_documents (id, vendorId, fileUrl, fileType, label, uploadedAt)
+    totalOrders, references, submittedAt, vettingNote, createdAt, updatedAt)
+vendor_documents (id, vendorId, fileUrl, fileType, fileName, sizeBytes, label,
+    uploadedAt)
+vendor_checks (vendorId, kind, checkedById, checkedAt)
 
 -- Requests and bundles
 requests (id, number, buyerId, category, subCategory, description,
@@ -306,7 +312,8 @@ bundles (id, name, category, tier, description, components, priceMinNgn,
 rfqs (id, requestId, vendorId, sentAt, deadline, respondedAt, notes)
 quotes (id, requestId, vendorId, totalAmount, currency, validUntil,
     deliveryWindowStart, deliveryWindowEnd, paymentTerms, status,
-    isRecommended, adminNotes, buyerNotes, rejectionReason, sharedAt,
+    isRecommended, adminNotes, buyerNotes, rejectionReason,
+    changeRequest, sharedAt,
     createdAt, updatedAt)
 quote_line_items (id, quoteId, description, quantity, unit, unitPrice,
     totalPrice, notes)
@@ -329,7 +336,9 @@ payments (id, orderId, externalReference, amount, currency, status, gateway,
 payouts (id, orderId, vendorId, amount, fee, currency, reference, bankName,
     bankAccountNo, bankAccountName, releasedById, createdAt)
 disputes (id, orderId, raisedById, type, severity, status, description,
-    resolution, resolvedAt, resolvedById, createdAt, updatedAt)
+    heldStatus, outcome, refundAmount, refundTotal, resolution, resolvedAt,
+    resolvedById, createdAt, updatedAt)
+dispute_replies (id, disputeId, side, authorId, body, createdAt)
 
 notifications (id, userId, channel, event, payload, status, sentAt, attempts,
     sendAfter, readAt, createdAt)
@@ -365,13 +374,13 @@ agents (id, userId, dailyCashLimitNgn, reconciliationScore, createdAt)
 - **JWT Tokens:** HS256, 15-minute access tokens
 - **Password Security:** Bcrypt with 10 salt rounds
 - **Sessions:** Refresh tokens in PostgreSQL. Resetting a password removes all of a user's refresh tokens
-- **MFA:** Authenticator app codes (TOTP). Required for Admin and Finance, optional for everyone else. There are no backup codes and no SMS codes
-- **Role-Based Access:** Buyer, Vendor, Agent, Admin, Finance and Investor
+- **MFA:** Authenticator app codes (TOTP). Required for Admin and Finance, optional for everyone else. There are no backup codes and no SMS codes. Another Admin can reset a lost authenticator, which ends all of that person's sessions at once
+- **Role-Based Access:** Buyer, Vendor, Agent, Admin, Finance and Investor. The role is read from the database on each request. Finance can change only refunds, payouts and bank confirmations; Admin can change everything else
 
 ### 7.2 Data Protection
 
-- **Input validation:** Unknown fields are refused on routes with a defined input. Dispute routes do not have one yet (AM-010)
-- **Files:** At most 10 MB each and 20 per request or order. The content must match the type. There is no virus scan
+- **Input validation:** Unknown, missing and wrong fields are refused on every route that takes data
+- **Files:** At most 10 MB each and 20 per request, order or application. In a dispute, each person can add 20. The content must match the type. There is no virus scan
 - **Contact details:** Phone numbers and emails that a buyer or vendor types into a text field are hidden from the other side. Staff see the original
 - **Rate limiting:** 100 requests a minute per IP address, and 3 to 5 on sign-in, two-factor and password reset routes
 - **Activity log:** Changes by signed-in users are saved in `audit_logs` with the person, time and IP address, but without the submitted data. Sign-in events are logged separately
@@ -454,7 +463,7 @@ These are targets. They have not been measured.
 
 **Planned:**
 
-- **Error tracking:** Sentry is installed but never started (ENG-04)
+- **Error tracking:** the API reports its own failures to Sentry when `SENTRY_DSN` is set, without names, request contents or addresses' query parts. There is no account yet (ENG-04)
 - **Metrics:** Custom business and technical metrics
 - **Tracing:** Distributed tracing for request flows
 - **Alerting:** PagerDuty integration for critical issues

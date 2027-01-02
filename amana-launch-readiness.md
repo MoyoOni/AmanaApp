@@ -28,11 +28,11 @@
 ## Overall Launch Readiness
 
 ```
-Launch Readiness: [█████████████████░░░] 78%
+Launch Readiness: [██░░░░░░░░░░░░░░░░░░] 12%
 
-Critical Items:  27 / 42 complete
-High Items:      8 / 28 complete
-Medium Items:    1 / 18 complete
+Critical Items:  9 / 49 complete
+High Items:      1 / 28 complete
+Medium Items:    0 / 8 complete
 ```
 
 > Update this header as items are completed.
@@ -71,9 +71,9 @@ Medium Items:    1 / 18 complete
 |---|----------|------|-------|--------|-------|
 | E15 | 🔴 | All Critical and High severity bugs resolved | Engineering | ⬜ | |
 | E16 | 🔴 | E2E smoke suite passing on staging | QA | ⬜ | |
-| E17 | 🔴 | Unit + integration test coverage ≥ 80% for critical services | QA | ✅ | auth, payments, requests |
+| E17 | 🔴 | Unit + integration test coverage ≥ 80% for critical services | QA | 🔄 | API: CI fails below 80% of lines in the 14 services for orders, money and accounts. The web app has no tests of its own yet (ENG-03) |
 | E18 | 🔴 | Payment gateway in production mode (not test keys) | Engineering | ⬜ | |
-| E19 | 🔴 | Payment webhook signature verification active | Engineering | ✅ | |
+| E19 | 🔴 | Payment webhook signature verification active | Engineering | 🔄 | Payment messages without a valid signature are refused. Paystack’s newer signature header is not supported yet, and nothing has been tried with a real account (AM-020) |
 | E20 | 🔴 | Webhook endpoint idempotency tested | Engineering | ✅ | |
 | E21 | 🔴 | Escrow flow tested end-to-end in staging | QA | ⬜ | |
 | E22 | 🟠 | PWA installs and works offline (basic cache) on Android | QA | ⬜ | |
@@ -100,7 +100,7 @@ Medium Items:    1 / 18 complete
 | # | Priority | Item | Owner | Status | Notes |
 |---|----------|------|-------|--------|-------|
 | E35 | 🔴 | Centralised logging active in production | DevOps | ✅ | Custom structured AppLogger |
-| E36 | 🔴 | Error tracking (Sentry or equivalent) active | DevOps | ✅ | Sentry interceptor added |
+| E36 | 🔴 | Error tracking (Sentry or equivalent) active | DevOps | 🔄 | Built, without personal data. Needs a Sentry account, then a test error that shows up there (ENG-04) |
 | E37 | 🔴 | Alerts configured for: elevated error rate, payment gateway failures, high latency | DevOps | ⬜ | |
 | E38 | 🟠 | Metrics dashboard live (latency, error rate, DB health) | DevOps | ⬜ | |
 | E39 | 🟠 | On-call rotation established with escalation path | Ops/Engineering | ⬜ | |
@@ -142,7 +142,7 @@ Medium Items:    1 / 18 complete
 | F1 | 🔴 | Payment gateway production account active and verified | Finance/Ops | ⬜ | Paystack or Flutterwave |
 | F2 | 🔴 | Escrow/settlement flow approved by Finance and tested in staging | Finance | ⬜ | |
 | F3 | 🔴 | Fee and commission structure configured per category | Finance | ⬜ | |
-| F4 | 🔴 | Refund and partial refund flow tested | Engineering | ✅ | |
+| F4 | 🔴 | Refund and partial refund flow tested | Engineering | 🔄 | Passes automatic tests with a stand-in for Paystack. Not tried with a real Paystack account (AM-022) |
 | F5 | 🔴 | Reconciliation process documented and first run tested | Finance Ops | ⬜ | |
 | F6 | 🟠 | Vendor payout process established with Finance | Finance | ⬜ | |
 | F7 | 🟠 | CSV export for Finance verified with correct data | Finance | ⬜ | |
@@ -170,7 +170,7 @@ Medium Items:    1 / 18 complete
 
 | # | Priority | Item | Owner | Status | Notes |
 |---|----------|------|-------|--------|-------|
-| C1 | 🔴 | In-app onboarding flow complete (first-time buyer walkthrough) | Product | ✅ | Escrow modal walkthrough implemented |
+| C1 | 🔴 | In-app onboarding flow complete (first-time buyer walkthrough) | Product | ⬜ | There is no walkthrough. The Help page and hints on each screen exist |
 | C2 | 🔴 | FAQ content live in app | Product | ⬜ | |
 | C3 | 🔴 | Support channel active (WhatsApp, phone, in-app) | Ops/Support | ⬜ | |
 | C4 | 🔴 | L1 Support team trained and ready | Ops Lead | ⬜ | |
