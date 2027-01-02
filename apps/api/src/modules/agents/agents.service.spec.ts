@@ -90,6 +90,28 @@ describe('AgentsService', () => {
       const result = await service.syncOfflineRequests('user-1', offlineRequests);
       expect(result[0]?.status).toBe('SKIPPED');
     });
+
+    it('should submit the request, because the agent sends it for the buyer', async () => {
+      jest.spyOn(prisma.agent, 'findFirst').mockResolvedValue(validAgent as Agent);
+      jest.spyOn(prisma.request, 'findFirst').mockResolvedValue(null);
+      jest.spyOn(prisma.request, 'create').mockResolvedValue({ id: 'req-1' } as PrismaRequest);
+
+      const result = await service.syncOfflineRequests('user-1', [{
+        buyerId: 'buyer-1',
+        category: ProcurementCategory.CONSTRUCTION,
+        description: 'Need cement',
+        deliveryCity: 'Lagos',
+        deliveryLga: 'Ikeja',
+        deliveryAddress: '123 Site Rd',
+        urgency: RequestUrgency.FLEXIBLE,
+        localId: 'local-xyz'
+      }]);
+
+      expect(result[0]?.status).toBe('CREATED');
+      expect(prisma.request.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ status: 'SUBMITTED' }),
+      });
+    });
   });
 
   describe('recordCashCollection', () => {

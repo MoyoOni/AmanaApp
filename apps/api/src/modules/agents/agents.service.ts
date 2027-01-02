@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
-import { Prisma, ProcurementCategory, RequestUrgency } from '@prisma/client';
+import { Prisma, ProcurementCategory, RequestStatus, RequestUrgency } from '@prisma/client';
 
 export interface OfflineRequestDto {
   buyerId: string;
@@ -153,6 +153,7 @@ export class AgentsService {
           urgency: validatedData.urgency,
           budgetMin: validatedData.budgetMin,
           budgetMax: validatedData.budgetMax,
+          status: RequestStatus.SUBMITTED,
         },
       });
 
