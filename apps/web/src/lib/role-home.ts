@@ -10,7 +10,9 @@ export function roleHome(role: string): string {
 export function pageAfterLogin(callbackUrl: string | null, role: string): string {
   if (callbackUrl && URL.canParse(callbackUrl, window.location.origin)) {
     const url = new URL(callbackUrl, window.location.origin);
-    if (url.origin === window.location.origin) return url.pathname + url.search;
+    // Signing out of the staff or vendor pages passes through /dashboard, which is only home for buyers
+    const isOwnPage = url.origin === window.location.origin && url.pathname !== '/dashboard';
+    if (isOwnPage) return url.pathname + url.search;
   }
   return roleHome(role);
 }
