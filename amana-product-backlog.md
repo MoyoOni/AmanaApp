@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 15 P0 · 23 P1 · 15 P2 · 1 P3
+**Open tasks:** 15 P0 · 23 P1 · 14 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 30
+**Built, waiting for someone else to check:** 31
 
 ---
 
@@ -141,7 +141,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-054 | 🟡 P2 | L | **Work offline** | There is no offline message, saved form or sync. | A request filled in offline is sent when the connection returns. | PRD 3.2, DRD 2.1 | ⬜ |
 | AM-055 | 🟡 P2 | M | **Bundle pages by tier** | No detail page, item list, add-ons or Basic/Standard/Pro layout. | Matches DRD 2.2. | PRD 3.3, DRD 2.2 | ⬜ |
 | AM-056 | 🟡 P2 | M | **Link bundles to vendors and regions** | Not in the data model. | Staff can set a vendor pool per bundle. | PRD 3.3 | ⬜ |
-| AM-057 | 🟡 P2 | S | **Two-factor settings for buyers and vendors** | The Manage link on the profile leads to "page not found". | Users can turn it on and off. | PRD 3.1 | ⬜ |
+| AM-057 | 🟡 P2 | S | **Two-factor settings for buyers and vendors** | The Manage link on the profile leads to "page not found". | Users can turn it on and off. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-058 | 🟡 P2 | M | **Map pin for delivery** | The fields exist, but there is no map. | Buyer can drop a pin. | PRD 3.2 | ⬜ |
 | AM-059 | 🟢 P3 | L | **Advanced and partner features** | Financing, insurance, predictive analytics, SDKs, partner API and WhatsApp are marked complete but are not built. | Planned only after the MVP works end to end. | BRD 6.2 | ⬜ |
 
@@ -251,8 +251,8 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | 🔴 **P0** | Registration (email/phone + OTP verification) | 🔄 | No code sent to confirm phone; D-05 |
 | 🔴 **P0** | Login/logout with session management | 🔄 | AM-001, AM-009 |
 | 🔴 **P0** | Password reset and account recovery | ⬜ | AM-041 |
-| 🔴 **P0** | Multi-factor authentication (SMS-based OTP) | 🔄 | Authenticator app, not SMS; AM-001, AM-057 |
-| 🔴 **P0** | Profile management (details, preferences, notifications) | 🔄 | View only; AM-046, AM-057 |
+| 🔴 **P0** | Multi-factor authentication (SMS-based OTP) | 🔄 | Authenticator app, not SMS. Built, needs a check; AM-001, AM-057 |
+| 🔴 **P0** | Profile management (details, preferences, notifications) | 🔄 | View only, apart from two-factor; AM-046 |
 | 🔴 **P0** | Role assignment (Buyer, Vendor, Admin, Agent) | 🔄 | API only, no screen; AM-015 |
 
 **🎯 Acceptance Criteria & Metrics**
