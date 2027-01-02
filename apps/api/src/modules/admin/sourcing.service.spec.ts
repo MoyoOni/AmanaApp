@@ -6,6 +6,7 @@ import { SourcingService } from './sourcing.service';
 
 describe('SourcingService', () => {
   const tx = {
+    statusChange: { create: jest.fn() },
     requestItem: { deleteMany: jest.fn(), createMany: jest.fn() },
     request: { updateMany: jest.fn(), findUniqueOrThrow: jest.fn(), update: jest.fn() },
     vendor: { count: jest.fn() },
@@ -25,7 +26,7 @@ describe('SourcingService', () => {
     jest.resetAllMocks();
     jest.useFakeTimers({ now: new Date('2027-03-10T15:00:00Z') });
     tx.request.updateMany.mockResolvedValue({ count: 1 });
-    tx.request.findUniqueOrThrow.mockResolvedValue({ category: 'AV_SOUND' });
+    tx.request.findUniqueOrThrow.mockResolvedValue({ category: 'AV_SOUND', status: 'SUBMITTED' });
     prisma.request.findFirst.mockResolvedValue({ id: 'req-1', category: 'AV_SOUND', deliveryCity: 'Lagos', deliveryLga: 'Ikeja', rfqs: [], quotes: [] });
     const moduleRef = await Test.createTestingModule({
       providers: [SourcingService, { provide: PrismaService, useValue: prisma }],
@@ -39,36 +40,39 @@ describe('SourcingService', () => {
     const items = [{ description: 'Speaker', quantity: 2, unit: 'pcs' }, { description: 'Cable', quantity: 30, unit: 'm' }];
 
     it('should save the items in order and take the request into review', async () => {
-      await service.reviewRequest('req-1', { items, checks: ['SPECIFICATIONS'] });
+      await service.reviewRequest('req-1', { items, checks: ['SPECIFICATIONS'] }, 'admin-1');
 
       expect(tx.requestItem.deleteMany).toHaveBeenCalledWith({ where: { requestId: 'req-1' } });
       expect(tx.requestItem.createMany.mock.calls[0][0].data).toEqual([
         { ...items[0], position: 0, requestId: 'req-1' },
         { ...items[1], position: 1, requestId: 'req-1' },
       ]);
-      expect(tx.request.updateMany).toHaveBeenLastCalledWith({
-        where: { id: 'req-1', status: 'SUBMITTED' },
-        data: { status: 'UNDER_REVIEW' },
+      expect(tx.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'UNDER_REVIEW' } });
+      expect(tx.statusChange.create).toHaveBeenCalledWith({
+        data: { requestId: 'req-1', actorId: 'admin-1', fromStatus: 'SUBMITTED', toStatus: 'UNDER_REVIEW' },
       });
     });
 
     it('should keep the items once the buyer has quotes', async () => {
       tx.request.updateMany.mockResolvedValue({ count: 0 });
 
-      await expect(service.reviewRequest('req-1', { items, checks: [] })).rejects.toThrow('can no longer be changed');
+      await expect(service.reviewRequest('req-1', { items, checks: [] }, 'admin-1')).rejects.toThrow('can no longer be changed');
       expect(tx.requestItem.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should move to sourcing only with items and a finished checklist', async () => {
-      prisma.request.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+      tx.request.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
 
-      await service.markReady('req-1');
+      await service.markReady('req-1', 'admin-1');
 
-      expect(prisma.request.updateMany.mock.calls[0][0]).toMatchObject({
-        where: { checks: { hasEvery: ['UNITS_AND_QUANTITIES', 'SPECIFICATIONS', 'NOTHING_MISSING'] }, items: { some: {} } },
-        data: { status: 'SOURCING' },
+      expect(tx.request.updateMany.mock.calls[0][0].where).toEqual({
+        id: 'req-1',
+        status: 'UNDER_REVIEW',
+        checks: { hasEvery: ['UNITS_AND_QUANTITIES', 'SPECIFICATIONS', 'NOTHING_MISSING'] },
+        items: { some: {} },
       });
-      await expect(service.markReady('req-1')).rejects.toThrow('finish the checklist');
+      expect(tx.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'SOURCING' } });
+      await expect(service.markReady('req-1', 'admin-1')).rejects.toThrow('finish the checklist');
     });
   });
 
@@ -91,19 +95,16 @@ describe('SourcingService', () => {
     it('should invite vendors and move the request to sourcing', async () => {
       tx.vendor.count.mockResolvedValue(2);
 
-      await service.inviteVendors('req-1', { vendorIds: ['v-1', 'v-2'], deadline });
+      await service.inviteVendors('req-1', { vendorIds: ['v-1', 'v-2'], deadline }, 'admin-1');
 
       expect(tx.rFQ.upsert).toHaveBeenCalledTimes(2);
-      expect(tx.request.updateMany).toHaveBeenLastCalledWith({
-        where: { id: 'req-1', status: { in: ['SUBMITTED', 'UNDER_REVIEW'] } },
-        data: { status: 'SOURCING' },
-      });
+      expect(tx.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'SOURCING' } });
     });
 
     it('should refuse vendors who do not qualify, and invite nobody', async () => {
       tx.vendor.count.mockResolvedValue(1);
 
-      await expect(service.inviteVendors('req-1', { vendorIds: ['v-1', 'v-2'], deadline })).rejects.toThrow('Only approved vendors');
+      await expect(service.inviteVendors('req-1', { vendorIds: ['v-1', 'v-2'], deadline }, 'admin-1')).rejects.toThrow('Only approved vendors');
 
       expect(tx.vendor.count).toHaveBeenCalledWith({
         where: { id: { in: ['v-1', 'v-2'] }, status: 'APPROVED', categories: { has: 'AV_SOUND' }, userId: { not: null } },
@@ -113,11 +114,11 @@ describe('SourcingService', () => {
 
     it('should refuse a past deadline and a request that is already decided', async () => {
       await expect(
-        service.inviteVendors('req-1', { vendorIds: ['v-1'], deadline: new Date('2027-03-09T00:00:00Z') }),
+        service.inviteVendors('req-1', { vendorIds: ['v-1'], deadline: new Date('2027-03-09T00:00:00Z') }, 'admin-1'),
       ).rejects.toThrow('in the past');
 
       tx.request.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.inviteVendors('req-1', { vendorIds: ['v-1'], deadline })).rejects.toThrow('no longer takes quotes');
+      await expect(service.inviteVendors('req-1', { vendorIds: ['v-1'], deadline }, 'admin-1')).rejects.toThrow('no longer takes quotes');
     });
 
     it('should mark replies after the last day as late', async () => {
@@ -140,7 +141,7 @@ describe('SourcingService', () => {
     it('should show the buyer the chosen quotes only', async () => {
       tx.quote.count.mockResolvedValue(2);
 
-      await service.shareQuotes('req-1', { quoteIds: ['q-1', 'q-2'], recommendedId: 'q-2' });
+      await service.shareQuotes('req-1', { quoteIds: ['q-1', 'q-2'], recommendedId: 'q-2' }, 'admin-1');
 
       const open = { requestId: 'req-1', status: 'SENT' };
       expect(tx.quote.updateMany).toHaveBeenCalledWith({ where: { ...open, id: { notIn: ['q-1', 'q-2'] } }, data: { sharedAt: null } });
@@ -155,12 +156,12 @@ describe('SourcingService', () => {
     it('should refuse a quote that is expired, changed or from another request', async () => {
       tx.quote.count.mockResolvedValue(1);
 
-      await expect(service.shareQuotes('req-1', { quoteIds: ['q-1', 'q-2'] })).rejects.toThrow('no longer available');
+      await expect(service.shareQuotes('req-1', { quoteIds: ['q-1', 'q-2'] }, 'admin-1')).rejects.toThrow('no longer available');
       expect(tx.request.update).not.toHaveBeenCalled();
     });
 
     it('should refuse to recommend a quote the buyer cannot see', async () => {
-      await expect(service.shareQuotes('req-1', { quoteIds: ['q-1'], recommendedId: 'q-9' })).rejects.toThrow('must be one of');
+      await expect(service.shareQuotes('req-1', { quoteIds: ['q-1'], recommendedId: 'q-9' }, 'admin-1')).rejects.toThrow('must be one of');
     });
   });
 });

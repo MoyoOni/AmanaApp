@@ -12,6 +12,9 @@ describe('AdminService', () => {
     vendor: { update: jest.fn() },
     user: { updateMany: jest.fn() },
     auditLog: { create: jest.fn() },
+    request: { findFirst: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
+    quote: { findUnique: jest.fn(), updateMany: jest.fn() },
+    statusChange: { create: jest.fn() },
   };
   const prisma = {
     $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
@@ -48,12 +51,40 @@ describe('AdminService', () => {
       });
     });
 
-    it('should not change a draft or turn a request back into one', async () => {
-      prisma.request.updateMany.mockResolvedValue({ count: 0 });
+    it('should only take the steps staff can pick, and record each one', async () => {
+      tx.request.findFirst.mockResolvedValue({ status: 'SUBMITTED' });
+      tx.request.updateMany.mockResolvedValue({ count: 1 });
 
-      await expect(service.updateRequestStatus('req-1', 'SOURCING')).rejects.toThrow('Request not found');
-      await expect(service.updateRequestStatus('req-1', 'DRAFT')).rejects.toThrow('cannot go back to draft');
-      expect(prisma.request.updateMany).toHaveBeenCalledTimes(1);
+      await service.updateRequestStatus('req-1', 'UNDER_REVIEW', 'admin-1');
+
+      expect(tx.request.updateMany).toHaveBeenCalledWith({
+        where: { id: 'req-1', status: 'SUBMITTED' },
+        data: { status: 'UNDER_REVIEW' },
+      });
+      expect(tx.statusChange.create).toHaveBeenCalledWith({
+        data: { requestId: 'req-1', actorId: 'admin-1', fromStatus: 'SUBMITTED', toStatus: 'UNDER_REVIEW' },
+      });
+    });
+
+    it.each([
+      ['SUBMITTED', 'APPROVED'],
+      ['SUBMITTED', 'DRAFT'],
+      ['UNDER_REVIEW', 'QUOTED'],
+      ['APPROVED', 'CANCELLED'],
+      ['CANCELLED', 'SUBMITTED'],
+    ])('should refuse to move a request from %s to %s', async (from, to) => {
+      tx.request.findFirst.mockResolvedValue({ status: from });
+
+      await expect(service.updateRequestStatus('req-1', to, 'admin-1')).rejects.toThrow('cannot be moved');
+      expect(tx.request.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('should refuse when the request changed at the same moment', async () => {
+      tx.request.findFirst.mockResolvedValue({ status: 'SUBMITTED' });
+      tx.request.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.updateRequestStatus('req-1', 'CANCELLED', 'admin-1')).rejects.toThrow('cannot be moved');
+      expect(tx.statusChange.create).not.toHaveBeenCalled();
     });
   });
 
@@ -88,28 +119,36 @@ describe('AdminService', () => {
   });
 
   describe('updateQuoteStatus', () => {
-    it('should only change open quotes', async () => {
-      prisma.quote.updateMany.mockResolvedValue({ count: 1 });
-      prisma.quote.findUnique.mockResolvedValue({ id: 'q-1', status: 'REJECTED' });
+    it('should take a quote back from the buyer when it returns to the vendor', async () => {
+      tx.quote.findUnique.mockResolvedValue({ status: 'SENT', requestId: 'req-1' });
+      tx.quote.updateMany.mockResolvedValue({ count: 1 });
 
-      await expect(service.updateQuoteStatus('q-1', 'REJECTED')).resolves.toHaveProperty('status', 'REJECTED');
+      await service.updateQuoteStatus('q-1', 'DRAFT', 'admin-1');
 
-      expect(prisma.quote.updateMany).toHaveBeenCalledWith({
-        where: { id: 'q-1', status: { in: ['DRAFT', 'SENT'] } },
-        data: { status: 'REJECTED' },
+      expect(tx.quote.updateMany).toHaveBeenCalledWith({
+        where: { id: 'q-1', status: 'SENT' },
+        data: { status: 'DRAFT', sharedAt: null, isRecommended: false },
+      });
+      expect(tx.statusChange.create).toHaveBeenCalledWith({
+        data: { requestId: 'req-1', quoteId: 'q-1', actorId: 'admin-1', fromStatus: 'SENT', toStatus: 'DRAFT' },
       });
     });
 
-    it('should refuse to move a final quote', async () => {
-      prisma.quote.updateMany.mockResolvedValue({ count: 0 });
-      prisma.quote.findUnique.mockResolvedValue({ id: 'q-1', status: 'APPROVED' });
+    it.each([
+      ['DRAFT', 'SENT'],
+      ['SENT', 'EXPIRED'],
+      ['APPROVED', 'SENT'],
+      ['REJECTED', 'SENT'],
+    ])('should refuse to move a quote from %s to %s', async (from, to) => {
+      tx.quote.findUnique.mockResolvedValue({ status: from, requestId: 'req-1' });
 
-      await expect(service.updateQuoteStatus('q-1', 'SENT')).rejects.toThrow('APPROVED and can no longer be changed');
+      await expect(service.updateQuoteStatus('q-1', to, 'admin-1')).rejects.toThrow('cannot be moved');
+      expect(tx.quote.updateMany).not.toHaveBeenCalled();
     });
 
     it('should leave approval to the buyer', async () => {
-      await expect(service.updateQuoteStatus('q-1', 'APPROVED')).rejects.toThrow('Only the buyer');
-      expect(prisma.quote.updateMany).not.toHaveBeenCalled();
+      await expect(service.updateQuoteStatus('q-1', 'APPROVED', 'admin-1')).rejects.toThrow('Only the buyer');
+      expect(tx.quote.updateMany).not.toHaveBeenCalled();
     });
   });
 

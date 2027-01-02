@@ -66,10 +66,18 @@ export class RequestsService {
   }
 
   async rejectQuote(id: string, quoteId: string, buyerId: string, reason: string) {
-    // Conditional, so that a quote approved at the same moment cannot be rejected
-    const { count } = await this.prisma.quote.updateMany({
-      where: { id: quoteId, requestId: id, request: { buyerId }, status: QuoteStatus.SENT, sharedAt: { not: null } },
-      data: { status: QuoteStatus.REJECTED, rejectionReason: reason },
+    const count = await this.prisma.$transaction(async (tx) => {
+      // Conditional, so that a quote approved at the same moment cannot be rejected
+      const rejected = await tx.quote.updateMany({
+        where: { id: quoteId, requestId: id, request: { buyerId }, status: QuoteStatus.SENT, sharedAt: { not: null } },
+        data: { status: QuoteStatus.REJECTED, rejectionReason: reason },
+      });
+      if (rejected.count > 0) {
+        await tx.statusChange.create({
+          data: { requestId: id, quoteId, actorId: buyerId, fromStatus: QuoteStatus.SENT, toStatus: QuoteStatus.REJECTED },
+        });
+      }
+      return rejected.count;
     });
     if (count === 0) await this.refuseUpdate(id, buyerId, 'This quote can no longer be rejected');
     return this.findOne(id, buyerId);

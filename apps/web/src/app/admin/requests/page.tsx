@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { categoryLabel, readableCode, requestRef } from '@/lib/status';
 import { adminApi } from '@/lib/admin-api';
-import { ProcurementCategory, RequestStatus } from '@amana/core';
+import { ProcurementCategory, REQUEST_STAFF_STEPS, RequestStatus } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
 import { Pager } from '@/components/ui/pager';
 import { usePagedList } from '@/lib/use-paged-list';
@@ -15,6 +15,8 @@ import { toast } from 'sonner';
 // Drafts stay private to the buyer
 const STAFF_STATUSES = Object.values(RequestStatus).filter((status) => status !== RequestStatus.DRAFT);
 
+const nextSteps = (status: string): readonly string[] => REQUEST_STAFF_STEPS[status as keyof typeof REQUEST_STAFF_STEPS] ?? [];
+
 export default function AdminRequestsPage() {
   const { rows: requests, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('requests', adminApi.getAllRequests, {
     status: 'all',
@@ -22,7 +24,8 @@ export default function AdminRequestsPage() {
   });
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
-    if (!window.confirm(`Change this request to ${readableCode(newStatus)}?`)) return;
+    const warning = newStatus === RequestStatus.CANCELLED ? ' This cannot be undone.' : '';
+    if (!window.confirm(`Change this request to ${readableCode(newStatus)}?${warning}`)) return;
 
     try {
       await adminApi.updateRequestStatus(id, newStatus);
@@ -125,10 +128,11 @@ export default function AdminRequestsPage() {
                     <div className="flex space-x-2">
                       <select aria-label="Change status"
                         value={request.status}
+                        disabled={nextSteps(request.status).length === 0}
                         onChange={(e) => handleUpdateStatus(request.id, e.target.value)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        {STAFF_STATUSES.map((status) => (
+                        {[request.status, ...nextSteps(request.status)].map((status) => (
                           <option key={status} value={status}>
                             {readableCode(status)}
                           </option>

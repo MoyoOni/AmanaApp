@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
-import { OPEN_QUOTE_STATUSES, ORDER_STATUS_TRANSITIONS, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
+import { ORDER_STATUS_TRANSITIONS, QUOTE_STAFF_STEPS, REQUEST_STAFF_STEPS, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 import type { ListOrdersDto, ListQuotesDto, ListRequestsDto, ListVendorsDto } from './dto/list-query.dto';
 import {
@@ -50,15 +50,19 @@ export class AdminService {
     return { data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
   }
 
-  async updateRequestStatus(requestId: string, status: string) {
-    if (status === RequestStatus.DRAFT) throw new BadRequestException('A submitted request cannot go back to draft');
-
-    const { count } = await this.prisma.request.updateMany({
-      where: { id: requestId, ...SUBMITTED_REQUESTS },
-      data: { status: status as RequestStatus },
+  async updateRequestStatus(requestId: string, status: string, actorId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const request = await tx.request.findFirst({ where: { id: requestId, AND: SUBMITTED_REQUESTS }, select: { status: true } });
+      if (!request) throw new NotFoundException('Request not found');
+      const nextStatuses: readonly string[] = REQUEST_STAFF_STEPS[request.status];
+      // Conditional, so that a change made at the same moment is not overwritten
+      const { count } = nextStatuses.includes(status)
+        ? await tx.request.updateMany({ where: { id: requestId, status: request.status }, data: { status: status as RequestStatus } })
+        : { count: 0 };
+      if (count === 0) throw new BadRequestException(`A request cannot be moved from ${request.status} to ${status}`);
+      await tx.statusChange.create({ data: { requestId, actorId, fromStatus: request.status, toStatus: status } });
+      return tx.request.findUnique({ where: { id: requestId } });
     });
-    if (count === 0) throw new NotFoundException('Request not found');
-    return this.prisma.request.findUnique({ where: { id: requestId } });
   }
 
   async getAllQuotes({ page, limit, ...filter }: ListQuotesDto) {
@@ -85,25 +89,31 @@ export class AdminService {
     return { data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
   }
 
-  async updateQuoteStatus(quoteId: string, status: string) {
+  async updateQuoteStatus(quoteId: string, status: string, actorId: string) {
     if (status === QuoteStatus.APPROVED) {
       throw new BadRequestException('Only the buyer can approve a quote, because approval creates the order');
     }
 
-    const updated = await this.prisma.quote.updateMany({
-      where: { id: quoteId, status: { in: [...OPEN_QUOTE_STATUSES] } },
-      data: {
-        status: status as QuoteStatus,
-        // Back with the vendor, so Amana must look at it again before the buyer does
-        ...(status === QuoteStatus.DRAFT && { sharedAt: null, isRecommended: false }),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const quote = await tx.quote.findUnique({ where: { id: quoteId }, select: { status: true, requestId: true } });
+      if (!quote) throw new NotFoundException('Quote not found');
+      const nextStatuses: readonly string[] = QUOTE_STAFF_STEPS[quote.status];
+      const { count } = nextStatuses.includes(status)
+        ? await tx.quote.updateMany({
+            where: { id: quoteId, status: quote.status },
+            data: {
+              status: status as QuoteStatus,
+              // Back with the vendor, so Amana must look at it again before the buyer does
+              ...(status === QuoteStatus.DRAFT && { sharedAt: null, isRecommended: false }),
+            },
+          })
+        : { count: 0 };
+      if (count === 0) throw new BadRequestException(`A quote cannot be moved from ${quote.status} to ${status}`);
+      await tx.statusChange.create({
+        data: { requestId: quote.requestId, quoteId, actorId, fromStatus: quote.status, toStatus: status },
+      });
+      return tx.quote.findUnique({ where: { id: quoteId } });
     });
-    const quote = await this.prisma.quote.findUnique({ where: { id: quoteId } });
-    if (!quote) throw new NotFoundException('Quote not found');
-    if (updated.count === 0) {
-      throw new BadRequestException(`This quote is ${quote.status} and can no longer be changed`);
-    }
-    return quote;
   }
 
   async getAllVendors({ page, limit, ...filter }: ListVendorsDto) {

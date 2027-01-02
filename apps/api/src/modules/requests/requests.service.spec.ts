@@ -8,6 +8,8 @@ import { RequestsService } from './requests.service';
 
 describe('RequestsService', () => {
   const prisma = {
+    $transaction: (run: (client: unknown) => Promise<unknown>) => run(prisma),
+    statusChange: { create: jest.fn() },
     bundle: { count: jest.fn() },
     quote: { updateMany: jest.fn() },
     request: { create: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
@@ -97,6 +99,7 @@ describe('RequestsService', () => {
       data: { status: 'REJECTED', rejectionReason: 'Too expensive' },
     });
     await expect(service.rejectQuote('req-1', 'quote-1', 'buyer-1', 'Late')).rejects.toThrow('no longer be rejected');
+    expect(prisma.statusChange.create).toHaveBeenCalledTimes(1);
   });
 
   it('should hide open quotes from blocked vendors, but keep the approved one', async () => {

@@ -38,6 +38,16 @@ export interface SourcingRequest extends Omit<RequestDetail, 'quotes'> {
   internalNotes: string | null;
   checks: RequestCheck[];
   items: RequestItem[];
+  orders: { id: string; number: number; createdAt: string }[];
+  statusChanges: {
+    id: string;
+    fromStatus: string;
+    toStatus: string;
+    createdAt: string;
+    actor: { name: string };
+    // Set when the change was to one of its quotes
+    quote: { vendor: { legalName: string } | null } | null;
+  }[];
   attachments: { id: string; fileName: string; fileUrl: string }[];
   rfqs: Invitation[];
   quotes: SourcingQuote[];

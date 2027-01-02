@@ -22,6 +22,11 @@ export class SourcingService {
       include: {
         items: { orderBy: { position: 'asc' } },
         attachments: true,
+        orders: { select: { id: true, number: true, createdAt: true } },
+        statusChanges: {
+          include: { actor: { select: { name: true } }, quote: { select: { vendor: { select: { legalName: true } } } } },
+          orderBy: { createdAt: 'asc' },
+        },
         buyer: { select: { name: true } },
         bundle: { select: { name: true } },
         rfqs: { include: { vendor: { select: { legalName: true, status: true } } }, orderBy: { sentAt: 'asc' } },
@@ -46,7 +51,7 @@ export class SourcingService {
     };
   }
 
-  async reviewRequest(id: string, { items, checks }: ReviewRequestDto) {
+  async reviewRequest(id: string, { items, checks }: ReviewRequestDto, actorId: string) {
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.request.updateMany({
         where: { id, status: { in: [...REQUEST_REVIEW_STATUSES] } },
@@ -59,24 +64,31 @@ export class SourcingService {
       await tx.requestItem.deleteMany({ where: { requestId: id } });
       await tx.requestItem.createMany({ data: items.map((item, position) => ({ ...item, position, requestId: id })) });
       // From here the buyer can no longer change the request
-      await tx.request.updateMany({ where: { id, status: RequestStatus.SUBMITTED }, data: { status: RequestStatus.UNDER_REVIEW } });
+      const { status } = await tx.request.findUniqueOrThrow({ where: { id }, select: { status: true } });
+      if (status === RequestStatus.SUBMITTED) await this.moveRequest(tx, id, status, RequestStatus.UNDER_REVIEW, actorId);
     });
     return this.getRequest(id);
   }
 
-  async markReady(id: string) {
-    const { count } = await this.prisma.request.updateMany({
-      where: {
-        id,
-        status: { in: [RequestStatus.SUBMITTED, RequestStatus.UNDER_REVIEW] },
-        checks: { hasEvery: Object.values(RequestCheck) },
-        items: { some: {} },
-      },
-      data: { status: RequestStatus.SOURCING },
+  async markReady(id: string, actorId: string) {
+    await this.prisma.$transaction(async (tx) => {
+      // Saving a review has already moved the request to Under review
+      const { count } = await tx.request.updateMany({
+        where: {
+          id,
+          status: RequestStatus.UNDER_REVIEW,
+          checks: { hasEvery: Object.values(RequestCheck) },
+          items: { some: {} },
+        },
+        data: { updatedAt: new Date() },
+      });
+      if (count === 0) {
+        await this.getRequest(id);
+        throw new BadRequestException('List at least one item and finish the checklist first');
+      }
+      await this.moveRequest(tx, id, RequestStatus.UNDER_REVIEW, RequestStatus.SOURCING, actorId);
     });
-    const request = await this.getRequest(id);
-    if (count === 0) throw new BadRequestException('List at least one item and finish the checklist first');
-    return request;
+    return this.getRequest(id);
   }
 
   async updateRequestNotes(id: string, internalNotes: string) {
@@ -110,11 +122,11 @@ export class SourcingService {
       .sort((a, b) => Number(b.servesArea) - Number(a.servesArea) || TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier));
   }
 
-  async inviteVendors(requestId: string, { vendorIds, deadline, notes }: InviteVendorsDto) {
+  async inviteVendors(requestId: string, { vendorIds, deadline, notes }: InviteVendorsDto, actorId: string) {
     if (deadline < earliestValidDate()) throw new BadRequestException('The deadline cannot be in the past');
 
     await this.prisma.$transaction(async (tx) => {
-      const { category } = await this.lockOpenRequest(tx, requestId);
+      const { category, status } = await this.lockOpenRequest(tx, requestId);
       const invitable = await tx.vendor.count({
         where: {
           id: { in: vendorIds }, status: VendorStatus.APPROVED, categories: { has: category }, userId: { not: null },
@@ -132,22 +144,21 @@ export class SourcingService {
           update: { deadline, notes },
         });
       }
-      await tx.request.updateMany({
-        where: { id: requestId, status: { in: [RequestStatus.SUBMITTED, RequestStatus.UNDER_REVIEW] } },
-        data: { status: RequestStatus.SOURCING },
-      });
+      if (status === RequestStatus.SUBMITTED || status === RequestStatus.UNDER_REVIEW) {
+        await this.moveRequest(tx, requestId, status, RequestStatus.SOURCING, actorId);
+      }
     });
     return this.getRequest(requestId);
   }
 
   // Replaces the whole choice, so a quote that is left out is hidden from the buyer again
-  async shareQuotes(requestId: string, { quoteIds, recommendedId }: ShareQuotesDto) {
+  async shareQuotes(requestId: string, { quoteIds, recommendedId }: ShareQuotesDto, actorId: string) {
     if (recommendedId && !quoteIds.includes(recommendedId)) {
       throw new BadRequestException('The recommended quote must be one of the quotes the buyer sees');
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await this.lockOpenRequest(tx, requestId);
+      const { status } = await this.lockOpenRequest(tx, requestId);
       const open = { requestId, status: QuoteStatus.SENT };
       await tx.quote.updateMany({ where: open, data: { isRecommended: false } });
       await tx.quote.updateMany({ where: { ...open, id: { notIn: quoteIds } }, data: { sharedAt: null } });
@@ -163,7 +174,7 @@ export class SourcingService {
       }
       await tx.quote.updateMany({ where: { ...shareable, sharedAt: null }, data: { sharedAt: new Date() } });
       if (recommendedId) await tx.quote.update({ where: { id: recommendedId }, data: { isRecommended: true } });
-      await tx.request.update({ where: { id: requestId }, data: { status: RequestStatus.QUOTED } });
+      if (status !== RequestStatus.QUOTED) await this.moveRequest(tx, requestId, status, RequestStatus.QUOTED, actorId);
     });
     return this.getRequest(requestId);
   }
@@ -184,6 +195,14 @@ export class SourcingService {
       await this.getRequest(id);
       throw new BadRequestException('This request no longer takes quotes');
     }
-    return tx.request.findUniqueOrThrow({ where: { id }, select: { category: true } });
+    return tx.request.findUniqueOrThrow({ where: { id }, select: { category: true, status: true } });
+  }
+
+  // Only inside a transaction that already holds the row
+  private async moveRequest(
+    tx: Prisma.TransactionClient, requestId: string, fromStatus: RequestStatus, toStatus: RequestStatus, actorId: string,
+  ) {
+    await tx.request.update({ where: { id: requestId }, data: { status: toStatus } });
+    await tx.statusChange.create({ data: { requestId, actorId, fromStatus, toStatus } });
   }
 }

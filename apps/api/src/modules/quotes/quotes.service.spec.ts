@@ -10,6 +10,7 @@ describe('QuotesService', () => {
     quote: { updateMany: jest.fn(), findUnique: jest.fn() },
     quoteLineItem: { deleteMany: jest.fn(), createMany: jest.fn() },
     rFQ: { updateMany: jest.fn() },
+    statusChange: { create: jest.fn() },
   };
   const prisma = {
     $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),

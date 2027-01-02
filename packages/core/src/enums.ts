@@ -56,6 +56,33 @@ export const QUOTE_APPROVAL_REQUEST_STATUSES = [
   'QUOTED',
 ] as const satisfies readonly (keyof typeof RequestStatus)[];
 
+// The steps staff can pick by hand. Sourcing and Quoted follow from the review, the invitations and the shared quotes,
+// and from Approved on the request follows its order.
+export const REQUEST_STAFF_STEPS = {
+  DRAFT: [],
+  SUBMITTED: ['UNDER_REVIEW', 'CANCELLED'],
+  UNDER_REVIEW: ['CANCELLED'],
+  SOURCING: ['CANCELLED'],
+  QUOTED: ['CANCELLED'],
+  APPROVED: [],
+  FULFILMENT: [],
+  DELIVERED: [],
+  CLOSED: [],
+  DISPUTED: [],
+  CANCELLED: [],
+} as const satisfies Record<keyof typeof RequestStatus, readonly (keyof typeof RequestStatus)[]>;
+
+// Only the vendor sends a quote, only the buyer approves one, and quotes expire by themselves.
+// Back to draft returns a quote to the vendor for changes.
+export const QUOTE_STAFF_STEPS = {
+  DRAFT: ['CANCELLED'],
+  SENT: ['DRAFT', 'REJECTED', 'CANCELLED'],
+  APPROVED: [],
+  REJECTED: [],
+  EXPIRED: [],
+  CANCELLED: [],
+} as const satisfies Record<keyof typeof QuoteStatus, readonly (keyof typeof QuoteStatus)[]>;
+
 // The only steps an order can take. Delivery allows a payout, so steps must not be skipped.
 export const ORDER_STATUS_TRANSITIONS = {
   CONFIRMED: ['PENDING_PAYMENT', 'CANCELLED'],

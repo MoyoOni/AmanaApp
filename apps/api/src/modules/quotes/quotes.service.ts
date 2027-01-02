@@ -244,6 +244,9 @@ export class QuotesService {
 
     return this.prisma.$transaction(async (tx) => {
       await this.updateOpenQuote(tx, id, { status: QuoteStatus.SENT });
+      await tx.statusChange.create({
+        data: { requestId: quote.requestId, quoteId: id, actorId: userId, fromStatus: quote.status, toStatus: QuoteStatus.SENT },
+      });
       await this.markResponded(tx, rfq.id);
       return tx.quote.findUnique({ where: { id } });
     });
@@ -261,6 +264,9 @@ export class QuotesService {
 
     return this.prisma.$transaction(async (tx) => {
       await this.updateOpenQuote(tx, id, { status: QuoteStatus.CANCELLED });
+      await tx.statusChange.create({
+        data: { requestId: quote.requestId, quoteId: id, actorId: userId, fromStatus: quote.status, toStatus: QuoteStatus.CANCELLED },
+      });
       return tx.quote.findUnique({ where: { id } });
     });
   }

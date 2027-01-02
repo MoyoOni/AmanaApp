@@ -28,6 +28,7 @@ model User {
   requests      Request[]
   investments   Investment[]
   vendorProfile Vendor?
+  statusChanges StatusChange[]
 
   @@map("users")
 }
@@ -114,6 +115,7 @@ model Request {
   buyer           User                @relation(fields: [buyerId], references: [id])
   rfqs            RFQ[]
   items           RequestItem[]
+  statusChanges   StatusChange[]
 
   @@map("requests")
 }
@@ -198,6 +200,7 @@ model Quote {
   lineItems           QuoteLineItem[]
   request             Request         @relation(fields: [requestId], references: [id])
   vendor              Vendor?         @relation(fields: [vendorId], references: [id])
+  statusChanges       StatusChange[]
 
   @@map("quotes")
 }
@@ -238,6 +241,23 @@ model Order {
   shipments   Shipment[]
 
   @@map("orders")
+}
+
+// History of a request and its quotes. Once there is an order, OrderEvent takes over.
+model StatusChange {
+  id         String   @id @default(uuid())
+  requestId  String
+  quoteId    String?
+  actorId    String
+  fromStatus String
+  toStatus   String
+  createdAt  DateTime @default(now())
+  request    Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  quote      Quote?   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  actor      User     @relation(fields: [actorId], references: [id])
+
+  @@index([requestId])
+  @@map("status_changes")
 }
 
 model OrderEvent {

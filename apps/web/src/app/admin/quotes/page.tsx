@@ -5,14 +5,14 @@ import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { adminApi } from '@/lib/admin-api';
-import { OPEN_QUOTE_STATUSES, QuoteStatus } from '@amana/core';
+import { QUOTE_STAFF_STEPS, QuoteStatus } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
 import { Pager } from '@/components/ui/pager';
 import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
 import { readableCode, requestRef } from '@/lib/status';
 
-const isOpen = (status: string) => OPEN_QUOTE_STATUSES.some((open) => open === status);
+const nextSteps = (status: string): readonly string[] => QUOTE_STAFF_STEPS[status as keyof typeof QUOTE_STAFF_STEPS] ?? [];
 
 export default function AdminQuotesPage() {
   const { rows: quotes, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('quotes', adminApi.getAllQuotes, {
@@ -21,7 +21,7 @@ export default function AdminQuotesPage() {
   });
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
-    const warning = isOpen(newStatus) ? '' : ' This cannot be undone.';
+    const warning = newStatus === QuoteStatus.DRAFT ? ' It goes back to the vendor, and the buyer no longer sees it.' : ' This cannot be undone.';
     if (!window.confirm(`Change this quote to ${readableCode(newStatus)}?${warning}`)) return;
 
     try {
@@ -122,12 +122,11 @@ export default function AdminQuotesPage() {
                     <div className="flex space-x-2">
                       <select aria-label="Change status"
                         value={quote.status}
-                        disabled={!isOpen(quote.status)}
+                        disabled={nextSteps(quote.status).length === 0}
                         onChange={(e) => handleUpdateStatus(quote.id, e.target.value)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        {/* Only the buyer's approval can set Approved, because it creates the order */}
-                        {Object.values(QuoteStatus).filter((status) => status !== QuoteStatus.APPROVED || status === quote.status).map((status) => (
+                        {[quote.status, ...nextSteps(quote.status)].map((status) => (
                           <option key={status} value={status}>
                             {readableCode(status)}
                           </option>

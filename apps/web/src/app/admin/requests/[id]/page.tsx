@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { ReviewRequest } from '@/components/sourcing/review-request';
 import { InviteVendors } from '@/components/sourcing/invite-vendors';
+import { RequestHistory } from '@/components/sourcing/request-history';
 import { ShareQuotes } from '@/components/sourcing/share-quotes';
 import { Card } from '@/components/ui/card';
 import { LoadState } from '@/components/ui/load-state';
@@ -67,6 +68,7 @@ export default function AdminRequestPage() {
         isOpen={isOpen}
         onDone={refetch}
       />
+      <RequestHistory request={request} />
     </div>
   );
 }

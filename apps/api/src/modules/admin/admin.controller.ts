@@ -32,8 +32,9 @@ export class AdminController {
   updateRequestStatus(
     @Param('id') id: string,
     @Body('status', new ParseEnumPipe(RequestStatus)) status: RequestStatus,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.adminService.updateRequestStatus(id, status);
+    return this.adminService.updateRequestStatus(id, status, user.id);
   }
 
   @Get('quotes')
@@ -45,8 +46,9 @@ export class AdminController {
   updateQuoteStatus(
     @Param('id') id: string,
     @Body('status', new ParseEnumPipe(QuoteStatus)) status: QuoteStatus,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.adminService.updateQuoteStatus(id, status);
+    return this.adminService.updateQuoteStatus(id, status, user.id);
   }
 
   @Get('vendors')
