@@ -23,6 +23,7 @@ import { AgentsModule } from './modules/agents/agents.module';
 import { ReportingModule } from './modules/reporting/reporting.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { BundlesModule } from './modules/bundles/bundles.module';
+import { FilesModule } from './modules/files/files.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { UnityFundModule } from './modules/unityfund/unityfund.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
@@ -55,6 +56,7 @@ import { IntegrationsModule } from './modules/integrations/integrations.module';
     ReportingModule,
     AdminModule,
     BundlesModule,
+    FilesModule,
     FinanceModule,
     UnityFundModule,
     IntegrationsModule,

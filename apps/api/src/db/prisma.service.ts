@@ -10,6 +10,8 @@ const clientOptions = {
     // Staff notes, and what a buyer told staff about a quote
     request: { internalNotes: true },
     quote: { adminNotes: true, rejectionReason: true },
+    // Where a file is stored. People open it through a link that expires.
+    attachment: { fileUrl: true },
   },
 } satisfies Prisma.PrismaClientOptions;
 

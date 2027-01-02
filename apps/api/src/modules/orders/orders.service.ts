@@ -138,6 +138,8 @@ export class OrdersService {
         payments: { omit: { gatewayMetadata: !isStaff, externalReference: !isStaff, idempotencyKey: !isStaff } },
         disputes: true,
         events: true,
+        // They may name people or hold prices that are not for the vendor
+        attachments: isVendor ? false : { orderBy: { createdAt: 'asc' } },
       },
     });
 

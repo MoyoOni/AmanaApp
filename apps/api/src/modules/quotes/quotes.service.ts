@@ -160,7 +160,6 @@ export class QuotesService {
                 name: true,
               },
             },
-            attachments: true,
           },
         },
         lineItems: true,

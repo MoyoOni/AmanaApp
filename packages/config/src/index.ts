@@ -2,8 +2,6 @@ export const APP_NAME = 'Amana';
 export const APP_VERSION = '1.0.0';
 export const CURRENCY = 'NGN';
 export const DEFAULT_PAGE_SIZE = 20;
-export const MAX_UPLOAD_SIZE_MB = 10;
-export const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
 
 // SLA targets (business hours)
 export const SLA = {
