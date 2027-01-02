@@ -57,9 +57,13 @@ The documents disagree or say nothing on these points. The recommendation is a s
 | D-09 | **What may Finance do that Admin may not, and the reverse?** | No document says. | Finance: payments and payouts. Admin: vendors, requests and quotes. | Product, Finance | AM-015 |
 | D-10 | **Which admin app do we keep?** | There are two; only the one in `apps/web` works. | **Decided 2 Jan 2027:** keep `apps/web`. `apps/admin` is removed. | Engineering | ENG-06 |
 | D-11 | **What are the dispute time limits?** | 72 hours, 7 days and 14 days all appear. | First reply in 4 hours, resolved in 7 days. | Ops | AM-035 |
-| D-12 | **Which categories open first?** | The PRD limits the MVP to construction, AV, solar and fit-outs. The app offers all seven. | Hide the others until vendors are ready. | Founders, Ops | AM-030 |
+| D-12 | **Which categories open first?** | The PRD limits the MVP to construction, AV, solar and fit-outs. The app offers all seven. | Hide the others until vendors are ready. Start with solar in Lagos only: orders are large, fakes are a real fear and serial numbers can be checked. | Founders, Ops | AM-030 |
 | D-13 | **What should Amana look like?** | The DRD sets the tone (serious but warm), navy with an amber accent, and nothing more. There is no mock-up, logo or brand guide. | **Decided 2 Jan 2027:** "Printed sack": deep green, yellow for the main action, brick red for what needs the person, and large condensed marks. Rules are in `apps/web/DESIGN.md`. The app icon follows it; a full logo is still to come. | Founders, Design | UX-18, UX-23 to UX-26 |
 | D-14 | **Do invited vendors see the buyer's files?** | The PRD gives files to buyers and staff. A BOQ helps a vendor price the work, but it can carry the buyer's name and phone number. | **Decided 2 Jan 2027:** staff choose which files to share with the invited vendors. | Product, Ops | AM-027 |
+| D-15 | **Who may hold the buyer's money?** | The plan says Amana holds it in escrow. Public guides disagree on which licence allows this, and one says most payment licences do not. | Ask a lawyer before advertising "escrow". Look at a licensed partner bank first. | Founders, Legal | AM-020, BI-01 |
+| D-16 | **Does VAT apply to the whole price or only to Amana's fee?** | The BRD makes Amana the Merchant of Record, so it may count as the seller of the full order. | Ask an accountant before the first real order. | Finance, Legal | AM-038, BI-12 |
+| D-17 | **Is 5% enough?** | A ₦1,000,000 order earns ₦50,000, before transport problems, site visits, support and refunds. | Keep 5% for goods. Charge separately for inspection, installation and care plans. Review after 10 orders. | Founders, Finance | AM-052, BI-04 |
+| D-18 | **Who pays when prices rise after a quote?** | Quotes have a last valid date, but no document covers a rise between approval and delivery. | The vendor holds the price until the quote's date. After payment, the price does not change. | Product, Ops | BI-01 |
 
 ---
 
@@ -224,6 +228,27 @@ Operations, legal and customer-readiness items stay in `amana-launch-readiness.m
 | Suggestion | **Save delivery addresses** | Contractors order to the same sites again and again. |
 | Suggestion | **Show vendor tier and on-time rate beside each quote** | A strong trust signal in Runbook 3.2, once AM-050 makes the numbers right. |
 | Suggestion | **Ask for a rating after delivery** | Gives the satisfaction score the BRD tracks, which nothing collects today. |
+
+### Business ideas
+
+Added 2 January 2027, in the order we suggest. They are ideas, not proven demand, and are not counted in the open tasks. **Before building one, talk to 10 buyers about it** and agree its rules. Those marked 🔒 touch payments, escrow, disputes or vendor vetting, so they also need sign-off.
+
+| ID | Idea | Why | Smallest first test | Needs |
+|---|---|---|---|---|
+| BI-01 | 🔒 **Build from abroad.** Nigerians abroad pay for their own project at home, one stage at a time. An Amana inspector visits, and the vendor is paid when the stage is approved. | They worry the money will be misused. They are buyers here, not investors, so this is separate from UnityFund (D-07) and promises no return. | Run 3 family projects by hand, with photos and a short video for each stage. | Payment by stage (changes D-06), site visits, payments from abroad, D-15, D-18 |
+| BI-02 | 🔒 **Amana Guarantee.** "Genuine, delivered, or your money back", up to a set limit. | The strongest answer to the fear of fakes. | Offer it on the first 10 orders and record what it costs. | Legal wording, a limit, money set aside per order, AM-022, AM-035 |
+| BI-03 | **Checks for genuine goods.** Staff record serial numbers and photos, and the buyer gets a certificate. | Turns the guarantee into proof, and supports later claims. | Check panels and batteries by hand on the first solar orders. | A way to confirm numbers with each maker |
+| BI-04 | **Care plans.** Yearly servicing for solar and sound systems. | Steady income and a reason to come back. | Offer one to each of the first solar buyers. | Installers, a price, D-17 |
+| BI-05 | 🔒 **Finance from partner lenders.** The lender pays Amana, and the buyer repays the lender. Amana never lends its own money. | Solar and equipment are large one-time costs. | Agree one lender and send them 5 buyers. | A signed partner, buyer consent to share details, AM-061 |
+| BI-06 | **WhatsApp photo to quote.** A buyer sends a picture of a handwritten list, and software turns it into items for staff to check. | Buyers already work in WhatsApp, and it saves staff typing. | Try 20 real lists and count the mistakes. | AM-040, a new integration |
+| BI-07 | 🔒 **Delivery code.** The buyer gives the driver a code only after checking the goods. | Proof from the buyer as well as from staff. | Send codes by hand on the first orders. | AM-040, a rule for how it joins delivery approval (AM-021) |
+| BI-08 | **Free weekly price list** for cement, steel, batteries and similar goods. | Brings people in and makes Amana the name they check. The BRD sells price data; the basic list would be free. | Publish one category each week for a month. | Staff to collect prices |
+| BI-09 | 🔒 **Group buying.** Combine orders from schools, churches or contractors for bulk prices. | Lower prices that one buyer cannot get alone. | Combine one cement order for 3 to 5 buyers by hand. | Rules for a buyer who drops out |
+| BI-10 | **Referral partners.** Architects, quantity surveyors and church networks. | They already advise people on what to buy. | Sign up 5 partners and track who they send. | A reward, paid openly |
+| BI-11 | **Keep buyers and vendors on Amana.** | After one good order, they can deal directly and skip the fee. | Ask the first 10 buyers what would bring them back. | BI-02, BI-04, BI-05 and BI-12 are the reasons to stay |
+| BI-12 | **Invoices that meet the new electronic rules.** | Small businesses are reported to start on 1 July 2027, so ready-made invoices could become a selling point. Confirm the date with the tax authority. | Ask an accountant what an Amana invoice must show. | AM-038, D-16 |
+
+**Suggested order:** complete 10 real solar orders in Lagos by hand and record the profit on each. Then test BI-01 with 3 families.
 
 ---
 
