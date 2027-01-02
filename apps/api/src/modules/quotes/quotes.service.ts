@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException, ForbiddenException 
 import { OPEN_QUOTE_STATUSES } from '@amana/core';
 import { PrismaService } from '../../db/prisma.service';
 import { Prisma, QuoteStatus, RequestStatus } from '@prisma/client';
+import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 
 // The largest amount the database column can hold
 const MAX_AMOUNT_NGN = 2_147_483_647;
@@ -60,7 +61,7 @@ export class QuotesService {
 
     // Verify that the request exists and is in the right status
     const request = await this.prisma.request.findUnique({
-      where: { id: data.requestId },
+      where: { id: data.requestId, ...SUBMITTED_REQUESTS },
     });
     
     if (!request) {

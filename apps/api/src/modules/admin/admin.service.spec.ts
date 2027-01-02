@@ -16,6 +16,7 @@ describe('AdminService', () => {
   const prisma = {
     $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
     quote: { updateMany: jest.fn(), findUnique: jest.fn() },
+    request: { findMany: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
     vendor: { findUnique: jest.fn() },
     user: { findUnique: jest.fn() },
   };
@@ -33,6 +34,25 @@ describe('AdminService', () => {
       ],
     }).compile();
     service = moduleRef.get(AdminService);
+  });
+
+  describe('requests', () => {
+    it('should never list drafts, even when asked for them', async () => {
+      await service.getAllRequests({ status: 'DRAFT' });
+
+      expect(prisma.request.findMany.mock.calls[0][0].where).toEqual({
+        AND: { status: { not: 'DRAFT' } },
+        status: 'DRAFT',
+      });
+    });
+
+    it('should not change a draft or turn a request back into one', async () => {
+      prisma.request.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.updateRequestStatus('req-1', 'SOURCING')).rejects.toThrow('Request not found');
+      await expect(service.updateRequestStatus('req-1', 'DRAFT')).rejects.toThrow('cannot go back to draft');
+      expect(prisma.request.updateMany).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('updateQuoteStatus', () => {

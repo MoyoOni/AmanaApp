@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ProcurementCategory } from '@prisma/client';
 
@@ -9,7 +9,7 @@ import { RequestsService } from './requests.service';
 describe('RequestsService', () => {
   const prisma = {
     bundle: { count: jest.fn() },
-    request: { create: jest.fn(), findFirst: jest.fn() },
+    request: { create: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
   };
   const dto = {
     category: ProcurementCategory.AV_SOUND,
@@ -44,6 +44,45 @@ describe('RequestsService', () => {
 
     await expect(service.create('buyer-1', dto)).rejects.toThrow(BadRequestException);
     expect(prisma.request.create).not.toHaveBeenCalled();
+  });
+
+  it('should save an incomplete draft', async () => {
+    await service.createDraft('buyer-1', { description: 'Speakers' });
+
+    expect(prisma.request.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ buyerId: 'buyer-1', description: 'Speakers', deliveryCity: '', status: 'DRAFT' }),
+    });
+  });
+
+  it('should submit a draft and start its reply time', async () => {
+    prisma.request.updateMany.mockResolvedValue({ count: 1 });
+    prisma.request.findFirst.mockResolvedValue({ id: 'req-1' });
+
+    await service.update('req-1', 'buyer-1', dto);
+
+    expect(prisma.request.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.request.updateMany).toHaveBeenCalledWith({
+      where: { id: 'req-1', buyerId: 'buyer-1', status: 'DRAFT' },
+      data: expect.objectContaining({ status: 'SUBMITTED', createdAt: expect.any(Date), budgetMin: null }),
+    });
+  });
+
+  it('should only change a submitted request before review starts', async () => {
+    prisma.request.updateMany.mockResolvedValue({ count: 0 });
+    prisma.request.findFirst.mockResolvedValue({ id: 'req-1' });
+
+    await expect(service.update('req-1', 'buyer-1', dto)).rejects.toThrow(BadRequestException);
+    expect(prisma.request.updateMany).toHaveBeenLastCalledWith({
+      where: { id: 'req-1', buyerId: 'buyer-1', status: 'SUBMITTED' },
+      data: expect.not.objectContaining({ status: expect.anything() }),
+    });
+  });
+
+  it("should not reveal another buyer's request", async () => {
+    prisma.request.updateMany.mockResolvedValue({ count: 0 });
+    prisma.request.findFirst.mockResolvedValue(null);
+
+    await expect(service.updateDraft('req-1', 'buyer-2', {})).rejects.toThrow(NotFoundException);
   });
 
   it('should hide open quotes from blocked vendors, but keep the approved one', async () => {

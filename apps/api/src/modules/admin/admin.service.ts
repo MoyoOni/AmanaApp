@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import { OPEN_QUOTE_STATUSES, ORDER_STATUS_TRANSITIONS } from '@amana/core';
+import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 import {
   Prisma, RequestStatus, QuoteStatus, VendorStatus, VendorTier,
   OrderStatus, ProcurementCategory, UserRole, Vendor,
@@ -12,7 +13,7 @@ export class AdminService {
 
   async getDashboardStats() {
     const [totalRequests, pendingQuotes, activeVendors, totalOrders] = await Promise.all([
-      this.prisma.request.count(),
+      this.prisma.request.count({ where: SUBMITTED_REQUESTS }),
       this.prisma.quote.count({ where: { status: QuoteStatus.SENT } }),
       this.prisma.vendor.count({ where: { status: VendorStatus.APPROVED } }),
       this.prisma.order.count(),
@@ -22,6 +23,7 @@ export class AdminService {
 
   async getRecentRequests(limit = 5) {
     return this.prisma.request.findMany({
+      where: SUBMITTED_REQUESTS,
       take: limit,
       orderBy: { createdAt: 'desc' },
       include: { buyer: { select: { name: true, email: true } } },
@@ -31,6 +33,7 @@ export class AdminService {
   async getAllRequests(filter: { status?: string; category?: string } = {}) {
     return this.prisma.request.findMany({
       where: {
+        AND: SUBMITTED_REQUESTS,
         ...(filter.status && { status: filter.status as RequestStatus }),
         ...(filter.category && { category: filter.category as ProcurementCategory }),
       },
@@ -40,10 +43,14 @@ export class AdminService {
   }
 
   async updateRequestStatus(requestId: string, status: string) {
-    return this.prisma.request.update({
-      where: { id: requestId },
+    if (status === RequestStatus.DRAFT) throw new BadRequestException('A submitted request cannot go back to draft');
+
+    const { count } = await this.prisma.request.updateMany({
+      where: { id: requestId, ...SUBMITTED_REQUESTS },
       data: { status: status as RequestStatus },
     });
+    if (count === 0) throw new NotFoundException('Request not found');
+    return this.prisma.request.findUnique({ where: { id: requestId } });
   }
 
   async getAllQuotes(filter: { status?: string; vendor?: string } = {}) {
