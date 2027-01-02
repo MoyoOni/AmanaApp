@@ -108,6 +108,7 @@ export class OrdersService {
       include: {
         request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },
         quote: {
+          omit: { adminNotes: isVendor || Boolean(filters?.buyerId) },
           include: {
             vendor: filters?.buyerId ? BUYER_VENDOR_VIEW : true,
           },
@@ -121,11 +122,13 @@ export class OrdersService {
   async findOne(id: string, userId: string, userRole: string) {
     const isVendor = userRole === UserRole.VENDOR;
     const isBuyer = userRole === UserRole.BUYER;
+    const isStaff = userRole === UserRole.ADMIN || userRole === UserRole.FINANCE;
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: {
         request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },
         quote: {
+          omit: { adminNotes: !isStaff },
           include: {
             vendor: isBuyer ? BUYER_VENDOR_VIEW : true,
             lineItems: true,
@@ -133,7 +136,7 @@ export class OrdersService {
         },
         buyer: { select: { id: true, name: true, email: !isVendor } },
         shipments: { omit: { pickupAddress: isBuyer } },
-        payments: true,
+        payments: { omit: { gatewayMetadata: !isStaff, externalReference: !isStaff, idempotencyKey: !isStaff } },
         disputes: true,
         events: true,
       },

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { OPEN_QUOTE_STATUSES } from '@amana/core';
 import { PrismaService } from '../../db/prisma.service';
-import { Prisma, QuoteStatus } from '@prisma/client';
+import { Prisma, QuoteStatus, RequestStatus } from '@prisma/client';
 
 // The largest amount the database column can hold
 const MAX_AMOUNT_NGN = 2_147_483_647;
@@ -51,6 +51,7 @@ export class QuotesService {
     paymentTerms?: string;
     lineItems: LineItemInput[];
     buyerNotes?: string;
+    isDraft?: boolean;
   }) {
     const { lineItems, totalAmount } = priceLineItems(data.lineItems);
 
@@ -77,7 +78,7 @@ export class QuotesService {
         deliveryWindowEnd: data.deliveryWindowEnd,
         paymentTerms: data.paymentTerms,
         buyerNotes: data.buyerNotes,
-        status: QuoteStatus.SENT, // Automatically set to SENT when created by vendor
+        status: data.isDraft ? QuoteStatus.DRAFT : QuoteStatus.SENT,
         lineItems: {
           create: lineItems,
         },
@@ -87,13 +88,7 @@ export class QuotesService {
       },
     });
 
-    // Update the request status to QUOTED if it was SOURCING
-    if (request.status === 'SOURCING') {
-      await this.prisma.request.update({
-        where: { id: request.id },
-        data: { status: 'QUOTED' },
-      });
-    }
+    if (!data.isDraft) await this.markRequestQuoted(this.prisma, request.id);
 
     return quote;
   }
@@ -104,6 +99,7 @@ export class QuotesService {
         vendor: { userId },
         ...(status && { status }),
       },
+      omit: { adminNotes: true },
       include: {
         request: {
           omit: { budgetMin: true, budgetMax: true },
@@ -125,6 +121,7 @@ export class QuotesService {
   async findByIdAndVendor(id: string, userId: string) {
     const quote = await this.prisma.quote.findFirst({
       where: { id, vendor: { userId } },
+      omit: { adminNotes: true },
       include: {
         request: {
           omit: { budgetMin: true, budgetMax: true },
@@ -151,8 +148,8 @@ export class QuotesService {
 
   async update(id: string, userId: string, data: {
     validUntil?: Date;
-    deliveryWindowStart?: Date;
-    deliveryWindowEnd?: Date;
+    deliveryWindowStart?: Date | null;
+    deliveryWindowEnd?: Date | null;
     paymentTerms?: string;
     lineItems?: LineItemInput[];
     buyerNotes?: string;
@@ -216,7 +213,11 @@ export class QuotesService {
       throw new ForbiddenException('Cannot send quote that does not belong to you');
     }
 
-    return this.setStatus(id, QuoteStatus.SENT);
+    return this.prisma.$transaction(async (tx) => {
+      await this.updateOpenQuote(tx, id, { status: QuoteStatus.SENT });
+      await this.markRequestQuoted(tx, quote.requestId);
+      return tx.quote.findUnique({ where: { id } });
+    });
   }
 
   async cancel(id: string, userId: string) {
@@ -229,13 +230,16 @@ export class QuotesService {
       throw new ForbiddenException('Cannot cancel quote that does not belong to you');
     }
 
-    return this.setStatus(id, QuoteStatus.CANCELLED);
+    return this.prisma.$transaction(async (tx) => {
+      await this.updateOpenQuote(tx, id, { status: QuoteStatus.CANCELLED });
+      return tx.quote.findUnique({ where: { id } });
+    });
   }
 
-  private setStatus(id: string, status: QuoteStatus) {
-    return this.prisma.$transaction(async (tx) => {
-      await this.updateOpenQuote(tx, id, { status });
-      return tx.quote.findUnique({ where: { id } });
+  private async markRequestQuoted(client: { request: Pick<Prisma.TransactionClient['request'], 'updateMany'> }, requestId: string) {
+    await client.request.updateMany({
+      where: { id: requestId, status: RequestStatus.SOURCING },
+      data: { status: RequestStatus.QUOTED },
     });
   }
 

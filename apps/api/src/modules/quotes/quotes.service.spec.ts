@@ -9,11 +9,12 @@ describe('QuotesService', () => {
   const tx = {
     quote: { updateMany: jest.fn(), findUnique: jest.fn() },
     quoteLineItem: { deleteMany: jest.fn(), createMany: jest.fn() },
+    request: { updateMany: jest.fn() },
   };
   const prisma = {
     $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
     vendor: { findUnique: jest.fn() },
-    request: { findUnique: jest.fn() },
+    request: { findUnique: jest.fn(), updateMany: jest.fn() },
     quote: { create: jest.fn(), findFirst: jest.fn(), findMany: jest.fn() },
   };
   const item = { description: 'Cement', quantity: 2, unit: 'bag', unitPrice: 500 };
@@ -85,6 +86,35 @@ describe('QuotesService', () => {
       await expect(service.update('q-1', 'user-1', { lineItems })).rejects.toThrow(BadRequestException);
       expect(prisma.quote.create).not.toHaveBeenCalled();
       expect(tx.quote.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('drafts', () => {
+    const markQuoted = { where: { id: 'req-1', status: 'SOURCING' }, data: { status: 'QUOTED' } };
+
+    beforeEach(() => {
+      prisma.vendor.findUnique.mockResolvedValue({ id: 'vendor-1' });
+      prisma.request.findUnique.mockResolvedValue({ id: 'req-1' });
+    });
+
+    it('should send a new quote and mark the request as quoted', async () => {
+      await service.createForVendor('user-1', data);
+
+      expect(prisma.quote.create.mock.calls[0][0].data.status).toBe('SENT');
+      expect(prisma.request.updateMany).toHaveBeenCalledWith(markQuoted);
+    });
+
+    it('should leave the request alone until a draft is sent', async () => {
+      await service.createForVendor('user-1', { ...data, isDraft: true });
+
+      expect(prisma.quote.create.mock.calls[0][0].data.status).toBe('DRAFT');
+      expect(prisma.request.updateMany).not.toHaveBeenCalled();
+
+      prisma.quote.findFirst.mockResolvedValue({ id: 'q-1', requestId: 'req-1' });
+      tx.quote.updateMany.mockResolvedValue({ count: 1 });
+      await service.send('q-1', 'user-1');
+
+      expect(tx.request.updateMany).toHaveBeenCalledWith(markQuoted);
     });
   });
 

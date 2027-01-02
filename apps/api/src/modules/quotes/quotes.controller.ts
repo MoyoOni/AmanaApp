@@ -31,12 +31,13 @@ interface CreateQuoteDto {
     notes?: string;
   }[];
   buyerNotes?: string;
+  isDraft?: boolean;
 }
 
 interface UpdateQuoteDto {
   validUntil?: string; // ISO date string
-  deliveryWindowStart?: string; // ISO date string
-  deliveryWindowEnd?: string; // ISO date string
+  deliveryWindowStart?: string | null; // ISO date string, or null to clear it
+  deliveryWindowEnd?: string | null; // ISO date string, or null to clear it
   paymentTerms?: string;
   lineItems?: {
     id?: string;
@@ -153,6 +154,8 @@ export class QuotesController {
         throw new BadRequestException('Delivery window start date is invalid');
       }
       updateData.deliveryWindowStart = deliveryWindowStart;
+    } else if (dto.deliveryWindowStart === null) {
+      updateData.deliveryWindowStart = null;
     }
 
     if (dto.deliveryWindowEnd) {
@@ -161,6 +164,8 @@ export class QuotesController {
         throw new BadRequestException('Delivery window end date is invalid');
       }
       updateData.deliveryWindowEnd = deliveryWindowEnd;
+    } else if (dto.deliveryWindowEnd === null) {
+      updateData.deliveryWindowEnd = null;
     }
 
     return this.quotesService.update(id, user.id, updateData);

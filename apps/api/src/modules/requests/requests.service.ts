@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { RequestStatus, RequestUrgency } from '@prisma/client';
 
-import { PrismaService } from '../../db/prisma.service';
+import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
 import type { CreateRequestDto } from './dto/create-request.dto';
 
@@ -46,7 +46,9 @@ export class RequestsService {
               { status: 'SENT', NOT: { vendor: { status: { in: BLOCKED_VENDOR_STATUSES } } } },
             ],
           },
-          include: { lineItems: true },
+          // Staff notes are for staff only
+          omit: { adminNotes: true },
+          include: { lineItems: true, vendor: BUYER_VENDOR_VIEW },
           orderBy: { isRecommended: 'desc' },
         },
         attachments: true,
