@@ -9,9 +9,10 @@ const clientOptions = {
     vendor: { bankName: true, bankAccountNo: true, bankAccountName: true },
     // Staff notes, and what a buyer told staff about a quote
     request: { internalNotes: true },
-    quote: { adminNotes: true, rejectionReason: true },
+    quote: { adminNotes: true, rejectionReason: true, changeRequest: true },
     // Where a file is stored. People open it through a link that expires.
     attachment: { fileUrl: true },
+    vendorDocument: { fileUrl: true },
   },
 } satisfies Prisma.PrismaClientOptions;
 

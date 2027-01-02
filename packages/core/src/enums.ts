@@ -87,20 +87,23 @@ export const QUOTE_STAFF_STEPS = {
 export const ORDER_STATUS_TRANSITIONS = {
   CONFIRMED: ['PENDING_PAYMENT', 'CANCELLED'],
   PENDING_PAYMENT: ['PAID', 'CANCELLED'],
-  PAID: ['IN_FULFILMENT', 'CANCELLED'],
-  IN_FULFILMENT: ['DELIVERED', 'CANCELLED'],
+  PAID: ['IN_FULFILMENT', 'DISPUTED', 'CANCELLED'],
+  IN_FULFILMENT: ['DELIVERED', 'DISPUTED', 'CANCELLED'],
   DELIVERED: ['CLOSED', 'DISPUTED', 'REFUNDED'],
-  DISPUTED: ['CLOSED', 'CANCELLED'],
+  DISPUTED: ['PAID', 'IN_FULFILMENT', 'DELIVERED'],
   CLOSED: ['REFUNDED'],
   CANCELLED: [],
   REFUNDED: [],
 } as const satisfies Record<keyof typeof OrderStatus, readonly (keyof typeof OrderStatus)[]>;
 
-// These steps need more than a new status: proof of delivery, the payment to the vendor, and a full refund.
+// These steps need more than a new status: proof of delivery, the payment to the vendor, a full refund, and a dispute
+// that is opened or settled.
 // A closed order's money has already left, so nobody can mark it as refunded by hand either.
 const CHECKED_ORDER_STEPS: Partial<Record<keyof typeof OrderStatus, readonly (keyof typeof OrderStatus)[]>> = {
-  IN_FULFILMENT: ['DELIVERED'],
-  DELIVERED: ['CLOSED', 'REFUNDED'],
+  PAID: ['DISPUTED'],
+  IN_FULFILMENT: ['DELIVERED', 'DISPUTED'],
+  DELIVERED: ['CLOSED', 'DISPUTED', 'REFUNDED'],
+  DISPUTED: ['PAID', 'IN_FULFILMENT', 'DELIVERED'],
   CLOSED: ['REFUNDED'],
 };
 
@@ -110,6 +113,9 @@ export const orderStatusesByHand = (status: keyof typeof OrderStatus): (keyof ty
 
 // An order exists once the buyer approves a quote, but work on it starts only after payment
 export const UNPAID_ORDER_STATUSES = ['CONFIRMED', 'PENDING_PAYMENT'] as const satisfies readonly (keyof typeof OrderStatus)[];
+
+// From payment until the vendor is paid, Amana holds the money and can settle a dispute with it
+export const DISPUTABLE_ORDER_STATUSES = ['PAID', 'IN_FULFILMENT', 'DELIVERED'] as const satisfies readonly (keyof typeof OrderStatus)[];
 
 // What the buyer sees on the request once its order moves on. Other order steps leave it as it is.
 export const REQUEST_STATUS_FOR_ORDER: Partial<Record<keyof typeof OrderStatus, keyof typeof RequestStatus>> = {
@@ -157,6 +163,27 @@ export enum VendorStatus {
   DEACTIVATED = 'DEACTIVATED',
 }
 
+// A vendor is approved only once all of these are confirmed by staff
+export enum VendorCheckKind {
+  CAC_NUMBER = 'CAC_NUMBER',
+  TAX_NUMBER = 'TAX_NUMBER',
+  CONTACT_PHONED = 'CONTACT_PHONED',
+  REFERENCES = 'REFERENCES',
+}
+
+export const VENDOR_DOCUMENTS = {
+  CAC_CERTIFICATE: { name: 'CAC certificate', isRequired: true },
+  CONTACT_ID: { name: 'ID of the contact person', isRequired: true },
+  LICENCE: { name: 'Licence or certification', isRequired: false },
+  INSURANCE: { name: 'Insurance', isRequired: false },
+  OTHER: { name: 'Other document', isRequired: false },
+} as const;
+export type VendorDocumentKind = keyof typeof VENDOR_DOCUMENTS;
+export const VENDOR_DOCUMENT_KINDS = ['CAC_CERTIFICATE', 'CONTACT_ID', 'LICENCE', 'INSURANCE', 'OTHER'] as const satisfies readonly VendorDocumentKind[];
+
+// Before the decision the applicant can still change their details
+export const OPEN_VENDOR_STATUSES = ['APPLIED', 'UNDER_REVIEW'] as const satisfies readonly (keyof typeof VendorStatus)[];
+
 // Vendor performance tier
 export enum VendorTier {
   BRONZE = 'BRONZE',
@@ -170,6 +197,16 @@ export enum DisputeStatus {
   UNDER_INVESTIGATION = 'UNDER_INVESTIGATION',
   RESOLVED = 'RESOLVED',
   CLOSED = 'CLOSED',
+}
+
+// While a dispute has one of these, its order and money are held
+export const OPEN_DISPUTE_STATUSES = ['OPEN', 'UNDER_INVESTIGATION'] as const satisfies readonly (keyof typeof DisputeStatus)[];
+
+export enum DisputeOutcome {
+  REPLACED = 'REPLACED',
+  PARTIAL_REFUND = 'PARTIAL_REFUND',
+  FULL_REFUND = 'FULL_REFUND',
+  NO_FAULT = 'NO_FAULT',
 }
 
 export enum DisputeType {

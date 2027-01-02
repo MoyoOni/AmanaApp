@@ -8,31 +8,35 @@ datasource db {
 }
 
 model User {
-  id            String             @id @default(uuid())
-  email         String             @unique
-  phone         String             @unique
-  name          String
-  passwordHash  String
-  role          UserRole
-  mfaEnabled    Boolean            @default(false)
-  mfaSecret     String?
-  isActive      Boolean            @default(true)
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
-  agentProfile  Agent?
-  auditLogs     AuditLog[]
-  disputes      Dispute[]          @relation("DisputeRaisedBy")
-  notifications Notification[]
-  orders        Order[]
-  refreshTokens RefreshToken[]
-  requests      Request[]
-  investments   Investment[]
-  vendorProfile Vendor?
-  statusChanges StatusChange[]
-  payouts       Payout[]
-  refunds       Refund[]
-  bankChanges   VendorBankChange[] @relation("BankChangeBy")
-  bankConfirms  VendorBankChange[] @relation("BankChangeConfirmedBy")
+  id              String             @id @default(uuid())
+  email           String             @unique
+  phone           String             @unique
+  name            String
+  passwordHash    String
+  role            UserRole
+  mfaEnabled      Boolean            @default(false)
+  mfaSecret       String?
+  isActive        Boolean            @default(true)
+  // Anyone signed in before this moment must sign in again
+  sessionsEndedAt DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  agentProfile    Agent?
+  auditLogs       AuditLog[]
+  disputes        Dispute[]          @relation("DisputeRaisedBy")
+  notifications   Notification[]
+  orders          Order[]
+  refreshTokens   RefreshToken[]
+  requests        Request[]
+  investments     Investment[]
+  vendorProfile   Vendor?
+  statusChanges   StatusChange[]
+  payouts         Payout[]
+  refunds         Refund[]
+  bankChanges     VendorBankChange[] @relation("BankChangeBy")
+  bankConfirms    VendorBankChange[] @relation("BankChangeConfirmedBy")
+  disputeReplies  DisputeReply[]
+  vendorChecks    VendorCheck[]
 
   @@map("users")
 }
@@ -57,6 +61,12 @@ model Vendor {
   contactName     String
   contactEmail    String
   contactPhone    String
+  // Two customers or suppliers Amana can call
+  references      String?
+  // When the applicant sent it to Amana. Empty while they are still filling it in.
+  submittedAt     DateTime?
+  // What staff still need from the vendor
+  vettingNote     String?
   categories      ProcurementCategory[]
   regions         String[]
   bankName        String?
@@ -76,6 +86,7 @@ model Vendor {
   bankChanges     VendorBankChange[]
   shipments       Shipment[]
   documents       VendorDocument[]
+  checks          VendorCheck[]
   user            User?                 @relation(fields: [userId], references: [id])
 
   @@map("vendors")
@@ -108,11 +119,27 @@ model VendorDocument {
   vendorId   String
   fileUrl    String
   fileType   String
+  // One of VENDOR_DOCUMENTS in packages/core
   label      String
+  fileName   String   @default("")
+  sizeBytes  Int      @default(0)
   uploadedAt DateTime @default(now())
   vendor     Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
 
   @@map("vendor_documents")
+}
+
+// What staff confirmed about a vendor before approval
+model VendorCheck {
+  vendorId    String
+  kind        VendorCheckKind
+  checkedById String
+  checkedAt   DateTime        @default(now())
+  vendor      Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  checkedBy   User            @relation(fields: [checkedById], references: [id])
+
+  @@id([vendorId, kind])
+  @@map("vendor_checks")
 }
 
 model Request {
@@ -224,6 +251,8 @@ model Quote {
   adminNotes          String?
   buyerNotes          String?
   rejectionReason     String?
+  // What the buyer asked to have changed. Cleared when the vendor sends the quote again.
+  changeRequest       String?
   // When Amana chose to show this quote to the buyer
   sharedAt            DateTime?
   createdAt           DateTime        @default(now())
@@ -411,13 +440,36 @@ model Dispute {
   resolution   String?
   resolvedAt   DateTime?
   resolvedById String?
+  // Where the order goes back to once the dispute is settled
+  heldStatus   OrderStatus?
+  outcome      DisputeOutcome?
+  // For a partial refund: what staff agreed, in whole naira
+  refundAmount Int?
+  // What the buyer must have got back on this order in total before the vendor is paid
+  refundTotal  Int?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   attachments  Attachment[]
+  replies      DisputeReply[]
   order        Order           @relation(fields: [orderId], references: [id])
   raisedBy     User            @relation("DisputeRaisedBy", fields: [raisedById], references: [id])
 
   @@map("disputes")
+}
+
+// The buyer and the vendor each write with Amana, and neither sees the other's conversation
+model DisputeReply {
+  id        String      @id @default(uuid())
+  disputeId String
+  side      DisputeSide
+  authorId  String
+  body      String
+  createdAt DateTime    @default(now())
+  dispute   Dispute     @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  author    User        @relation(fields: [authorId], references: [id])
+
+  @@index([disputeId, createdAt])
+  @@map("dispute_replies")
 }
 
 model Notification {
@@ -581,6 +633,13 @@ enum VendorStatus {
   DEACTIVATED
 }
 
+enum VendorCheckKind {
+  CAC_NUMBER
+  TAX_NUMBER
+  CONTACT_PHONED
+  REFERENCES
+}
+
 enum VendorTier {
   BRONZE
   SILVER
@@ -592,6 +651,18 @@ enum DisputeStatus {
   UNDER_INVESTIGATION
   RESOLVED
   CLOSED
+}
+
+enum DisputeOutcome {
+  REPLACED
+  PARTIAL_REFUND
+  FULL_REFUND
+  NO_FAULT
+}
+
+enum DisputeSide {
+  BUYER
+  VENDOR
 }
 
 enum DisputeType {
