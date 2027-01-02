@@ -10,6 +10,20 @@ jobs:
   validate-and-test:
     name: Lint, Typecheck & Test (E10)
     runs-on: ubuntu-latest
+    # Empty, and thrown away after each run. Only the buying flow test uses them.
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
@@ -34,6 +48,9 @@ jobs:
         
       - name: Run Unit Tests
         run: pnpm test
+
+      - name: Run Buying Flow Test (E21)
+        run: pnpm test:e2e
 
   security-scans:
     name: Security & Dependency Scan (E27, E28)
