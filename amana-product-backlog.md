@@ -102,13 +102,13 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment is not saved and does not move the order. | Buyer sees a summary with fees and the escrow message, pays, and the order becomes Paid. Needs AM-007, AM-008, D-03, D-04. | PRD 3.6–3.7 | ⬜ |
 | AM-021 | 🔴 P0 | L | **Escrow release and vendor payout** | Finance can prepare a payout, but nothing releases, sends or records it. | Finance releases after verified delivery; payment records and history are saved. Needs D-06. | PRD 3.7, Runbook 3.4 | ⬜ |
 | AM-022 | 🔴 P0 | M | **Record refunds** | The refund route calls the payment provider but never updates the payment or order. | Full and partial refunds update both, with a limit on the total refunded. | PRD 3.7 | ⬜ |
-| AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | ⬜ |
-| AM-024 | 🔴 P0 | M | **Vendor Orders page** | Vendors cannot see their orders, so the menu link is hidden. | Vendor sees orders and updates fulfilment without buyer contact details. | PRD 3.4, 6 | ⬜ |
-| AM-025 | 🔴 P0 | S | **Show the full quote before approval** | Buyers see only the total and expiry date. | Vendor business name, items, delivery window, terms and notes are shown. | PRD 3.6 | ⬜ |
+| AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | 🔄 Built, needs a check |
+| AM-024 | 🔴 P0 | M | **Vendor Orders page** | Vendors cannot see their orders, so the menu link is hidden. | Vendor sees orders and updates fulfilment without buyer contact details. | PRD 3.4, 6 | 🔄 Built, needs a check |
+| AM-025 | 🔴 P0 | S | **Show the full quote before approval** | Buyers see only the total and expiry date. | Vendor business name, items, delivery window, terms and notes are shown. | PRD 3.6 | 🔄 Built, needs a check |
 | AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | ⬜ |
 | AM-027 | 🔴 P0 | L | **File uploads** | There is no upload anywhere. Dispute evidence sent to the API is silently dropped. | PDF, image and spreadsheet upload on requests, disputes, deliveries and vendor documents, with size and type limits. | PRD 3.2, 3.9 | ⬜ |
 | AM-028 | 🔴 P0 | M | **Vendor request list** | To quote, a vendor must type in a request ID that the app never shows them. | Vendor opens an assigned request and quotes from it. Needs AM-030. | DRD 2.4 | ⬜ |
-| AM-029 | 🔴 P0 | M | **Vendor quote pages** | View and Edit lead to "page not found", and Send does nothing. | Vendors can view, edit, send and cancel a quote, and save a draft. | DRD 2.4 | ⬜ |
+| AM-029 | 🔴 P0 | M | **Vendor quote pages** | View and Edit lead to "page not found", and Send does nothing. | Vendors can view, edit, send and cancel a quote, and save a draft. | DRD 2.4 | 🔄 Built, needs a check |
 | AM-030 | 🔴 P0 | L | **Invite vendors to quote (RFQ)** | The database has a table for this, but no code uses it. | Staff pick vetted vendors by category and region, set a deadline and see responses. | PRD 3.4, Runbook 3.2 | ⬜ |
 | AM-031 | 🔴 P0 | L | **Request review workspace** | Staff can only change a status; View does nothing. Requests have no structured list of items. | Staff turn a request into items and quantities, use a checklist, add notes and see files. | PRD 3.4, DRD 2.3 | ⬜ |
 | AM-032 | 🟠 P1 | M | **Quote curation** | Vendor quotes go straight to the buyer. Staff cannot compare, annotate or recommend. | Staff choose which 1–3 quotes the buyer sees and mark one as recommended. Needs D-01. | BRD 4.1, PRD 3.4 | ⬜ |
@@ -151,7 +151,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | UX-02 | 🔴 P0 | M | **Menu on phones for vendors and staff** | Below laptop size the sidebar disappears and nothing replaces it. Buyers do have a phone menu. | Every role can reach every section on a phone. | DRD 1, 3 | 🔄 Built, needs a check |
 | UX-03 | 🔴 P0 | S | **Send each role to its own home after sign-in** | Everyone lands on the buyer dashboard, including vendors and staff. | Vendors reach the vendor portal and staff the admin area. | DRD 3 | 🔄 Built, needs a check |
 | UX-04 | 🟠 P1 | S | **Remove or finish dead buttons and links** | View, Export Data, Add Vendor, Run Report, Generate Report, Send and Manage. | Nothing on screen does nothing. | DRD 1 | ⬜ |
-| UX-05 | 🟠 P1 | S | **Replace made-up figures** | The vendor dashboard shows two invented quotes. | Real numbers, or an honest empty state. | DRD 2.4 | ⬜ |
+| UX-05 | 🟠 P1 | S | **Replace made-up figures** | The vendor dashboard shows two invented quotes. | Real numbers, or an honest empty state. | DRD 2.4 | 🔄 Built, needs a check |
 | UX-06 | 🟠 P1 | M | **Home page that explains and reassures** | No Sign In link, no explanation of how Amana works, and no contact. | Visitors understand the service, can sign in and can reach support. | DRD 2.1 | ⬜ |
 | UX-07 | 🟠 P1 | S | **Trust messages where decisions are made** | Escrow and vetting are not mentioned at quote approval or on bundles. | DRD 5.1 wording appears on approval, payment and bundle pages. | PRD 4, DRD 5.1 | ⬜ |
 | UX-08 | 🟠 P1 | M | **Step-by-step request form** | One long form, with no progress, review or confirmation page. | Four steps, a review, then a confirmation with ID and expected reply time. | DRD 2.1 | ⬜ |
@@ -164,7 +164,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | UX-15 | 🟡 P2 | S | **Accessibility basics** | Many filters have no label, tap targets are as small as 17px, and some pages have two main headings. | Labels on all fields and tap targets of at least 44px. | DRD 6 | ⬜ |
 | UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | ⬜ |
 | UX-17 | 🟡 P2 | S | **App icons** | The install icons do not exist, so the app cannot be installed properly on Android. | App installs with the Amana icon. | Launch E22 | ⬜ |
-| UX-18 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | ⬜ |
+| UX-18 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | 🔄 Built, needs a check |
 | UX-19 | 🟠 P1 | S | **Sign out on a phone for buyers** | The only Sign out button is in the sidebar, which buyers do not get on a phone. | Buyers can sign out from their profile on any device. | PRD 3.1 | ⬜ |
 
 ### Engineering and launch
