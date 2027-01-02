@@ -118,7 +118,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-036 | 🟠 P1 | S | **Let vendors open disputes on their orders** | A dispute raised by the buyer appears in the vendor list but cannot be opened. | Vendor can read and respond to disputes on their own orders. | Runbook 3.5 | ⬜ |
 | AM-037 | 🟠 P1 | S | **Expire old quotes** | Nothing ever sets a quote to Expired. | A daily job expires them. | Architecture 4.2 | ⬜ |
 | AM-038 | 🟠 P1 | M | **Invoices and receipts** | Neither exists. | Buyer and Finance can download both for an order. Wording needs Legal and Finance. | PRD 3.9 | ⬜ |
-| AM-039 | 🟠 P1 | S | **Delivery history** | Tracking shows only the current status; past steps are not saved. | Each change is saved with a time and shown in order. | PRD 3.8 | ⬜ |
+| AM-039 | 🟠 P1 | S | **Delivery history** | Tracking shows only the current status; past steps are not saved. | Each change is saved with a time and shown in order. | PRD 3.8 | 🔄 Built, needs a check |
 | AM-040 | 🔴 P0 | L | **Notifications by email, SMS and in the app** | The notifications module is empty. Nobody is told about quotes, payments or deliveries. | The events in PRD 3.10 reach the right person. | PRD 3.10, BRD 4.4 | ⬜ |
 | AM-041 | 🔴 P0 | M | **Password reset** | There is no screen, and the email is never sent. | A user can reset a forgotten password without help. Needs AM-040 for email. | PRD 3.1 | ⬜ |
 | AM-042 | 🟠 P1 | M | **Messages between buyer and Amana** | The database has a table, but no code uses it. | One conversation per order, with no direct buyer–vendor contact. | PRD 3.10 | ⬜ |
@@ -328,7 +328,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | 🔴 **P0** | Quote comparison and selection (buyer side) | 🔄 | Select works, no comparison; AM-025 |
 | 🔴 **P0** | Order confirmation and payment processing | 🔄 | Order works, payment does not; AM-020 |
 | 🔴 **P0** | Escrow hold and release mechanisms | ⬜ | AM-021 |
-| 🔴 **P0** | Delivery tracking and acceptance | 🔄 | Tracking works, acceptance does not; AM-034, AM-039 |
+| 🔴 **P0** | Delivery tracking and acceptance | 🔄 | Tracking and its history work, acceptance does not; AM-034 |
 | 🔴 **P0** | Invoice generation and payment reconciliation | ⬜ | AM-038 |
 
 **🎯 Acceptance Criteria & Metrics**
@@ -363,7 +363,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
 | 🟠 **P1** | Delivery scheduling, routing, and 3PL integration | ⬜ | AM-059 |
-| 🟠 **P1** | Real-time shipment tracking & timeline history | 🔄 | Current status only; AM-039 |
+| 🟠 **P1** | Real-time shipment tracking & timeline history | 🔄 | History is built and needs a check (AM-039); no live updates |
 | 🟠 **P1** | Digital proof of delivery (photos, signatures) | ⬜ | AM-027, AM-034 |
 | 🟠 **P1** | Exception handling (delays, damages, shortages) | 🔄 | Failed and Rescheduled statuses only; AM-035 |
 | 🟠 **P1** | Return and exchange management | ⬜ | AM-059 |
