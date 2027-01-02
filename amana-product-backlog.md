@@ -77,7 +77,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
-| AM-001 | 🔴 P0 | S | **Fix staff sign-in after two-factor setup** | The sign-in screen sends the code to `/auth/mfa/complete`, which does not exist (404). Admin and Finance staff can sign in once, then never again. | Staff can sign out and back in with a code. | PRD 3.1 | ⬜ |
+| AM-001 | 🔴 P0 | S | **Fix staff sign-in after two-factor setup** | The sign-in screen sends the code to `/auth/mfa/complete`, which does not exist (404). Admin and Finance staff can sign in once, then never again. | Staff can sign out and back in with a code. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-002 | 🔴 P0 | S | **Lock a quote once it is approved** | A vendor can change an approved quote (₦900,000 to ₦1 in our test) or re-send it, which sets it back to Sent. | Approved, rejected, expired and cancelled quotes cannot be edited, sent or moved back. | PRD 3.6 | ⬜ |
 | AM-003 | 🔴 P0 | S | **Check quote amounts on the server** | The API accepted a total of −₦100, and a total of ₦5 for items worth ₦500. | The server works out the total from the items and refuses zero or negative amounts. | PRD 3.6 | ⬜ |
 | AM-004 | 🔴 P0 | M | **Only approved, assigned vendors can quote** | A suspended vendor could quote, on a request never assigned to them, in a category they do not serve. | The API checks vendor status and assignment. Needs D-02 and AM-030. | BRD 4.1, DRD 2.4 | ⬜ |
@@ -146,7 +146,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
-| UX-01 | 🔴 P0 | S | **Restore button and badge styling** | The web app does not load styles used only by shared components. Small buttons are 20px tall, and some status badges have no background. | Buttons and badges look as designed on every page. | DRD 4.4 | ⬜ |
+| UX-01 | 🔴 P0 | S | **Restore button and badge styling** | The web app does not load styles used only by shared components. Small buttons are 20px tall, and some status badges have no background. | Buttons and badges look as designed on every page. | DRD 4.4 | 🔄 Built, needs a check |
 | UX-02 | 🔴 P0 | M | **Menu on phones for vendors and staff** | Below laptop size the sidebar disappears and nothing replaces it. Buyers do have a phone menu. | Every role can reach every section on a phone. | DRD 1, 3 | ⬜ |
 | UX-03 | 🔴 P0 | S | **Send each role to its own home after sign-in** | Everyone lands on the buyer dashboard, including vendors and staff. | Vendors reach the vendor portal and staff the admin area. | DRD 3 | ⬜ |
 | UX-04 | 🟠 P1 | S | **Remove or finish dead buttons and links** | View, Export Data, Add Vendor, Run Report, Generate Report, Send and Manage. | Nothing on screen does nothing. | DRD 1 | ⬜ |
