@@ -12,7 +12,7 @@ export const authApi = {
     api.post<(AuthTokens & { user: UserProfile }) | MfaChallenge | MfaSetupChallenge>('/auth/login', data).then((r) => r.data),
 
   completeMfa: (data: { mfaToken: string; code: string }) =>
-    api.post<AuthTokens & { user: UserProfile }>('/auth/mfa/complete', data).then((r) => r.data),
+    api.post<AuthTokens & { user: UserProfile }>('/auth/login/mfa', data).then((r) => r.data),
 
   startMfaSetup: (mfaToken: string) =>
     api.post<{ secret: string; qrCodeDataUrl: string }>('/auth/login/mfa/setup', { mfaToken }).then((r) => r.data),
