@@ -20,14 +20,6 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { UserRole } from '@prisma/client';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
 
-interface ApiCallDto {
-  endpoint: string;
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-  headers?: Record<string, string>;
-  data?: Record<string, unknown>;
-  params?: Record<string, unknown>;
-}
-
 interface PaymentInitiateDto {
   provider: 'paystack' | 'flutterwave';
   amount: number;
@@ -96,40 +88,6 @@ export class ExternalApisController {
       const msg = error instanceof Error ? error.message : 'Unknown error';
       console.error(`Error processing ${provider} webhook:`, msg);
       res.status(200).send({ status: 'error', message: msg });
-    }
-  }
-
-  @Post('api-call')
-  @Roles(UserRole.ADMIN)
-  async makeExternalApiCall(
-    @Body() body: ApiCallDto,
-    @Headers('x-api-key') apiKey?: string,
-  ) {
-    try {
-      const { endpoint, method, headers, data, params } = body;
-      
-      if (!endpoint) {
-        throw new BadRequestException('Endpoint is required');
-      }
-      
-      if (!method) {
-        throw new BadRequestException('Method is required');
-      }
-
-      const options = {
-        method,
-        headers,
-        data,
-        params,
-      };
-
-      return await this.integrationsService.makeExternalApiCall(endpoint, options, apiKey);
-    } catch (error: unknown) {
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-      const msg = error instanceof Error ? error.message : 'Unknown error';
-      throw new InternalServerErrorException(`Failed to make external API call: ${msg}`);
     }
   }
 
