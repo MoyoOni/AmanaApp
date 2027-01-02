@@ -9,8 +9,10 @@ import {
   Query,
   ForbiddenException,
   NotFoundException,
+  ParseEnumPipe,
 } from '@nestjs/common';
 import { ShipmentStatus, UserRole } from '@prisma/client';
+import { CreateShipmentDto, UpdateShipmentDto } from './dto/shipment.dto';
 import { LogisticsService } from './logistics.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -23,16 +25,7 @@ export class LogisticsController {
   @Post('shipments')
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
   async createShipment(
-    @Body() createShipmentDto: {
-      orderId: string;
-      vendorId: string;
-      pickupAddress?: string;
-      deliveryAddress: string;
-      carrierName?: string;
-      carrierPhone?: string;
-      trackingRef?: string;
-      eta?: Date;
-    },
+    @Body() createShipmentDto: CreateShipmentDto,
     @CurrentUser() user: AuthUser,
   ) {
     if (user.role === UserRole.VENDOR) {
@@ -106,16 +99,7 @@ export class LogisticsController {
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
   async updateShipment(
     @Param('id') id: string,
-    @Body() updateShipmentDto: {
-      status?: ShipmentStatus;
-      carrierName?: string;
-      carrierPhone?: string;
-      trackingRef?: string;
-      eta?: Date;
-      deliveryAddress?: string;
-      verifiedAt?: Date;
-      verifiedBy?: string;
-    },
+    @Body() updateShipmentDto: UpdateShipmentDto,
     @CurrentUser() user: AuthUser,
   ) {
     // Verify permissions
@@ -136,7 +120,7 @@ export class LogisticsController {
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
   async updateShipmentStatus(
     @Param('id') id: string,
-    @Body('status') status: ShipmentStatus,
+    @Body('status', new ParseEnumPipe(ShipmentStatus)) status: ShipmentStatus,
     @CurrentUser() user: AuthUser,
   ) {
     // Verify permissions

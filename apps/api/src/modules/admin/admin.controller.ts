@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseEnumPipe, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
 import { UserRole } from '@amana/core';
+import { OrderStatus, QuoteStatus, RequestStatus, VendorStatus } from '@prisma/client';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
@@ -32,7 +33,7 @@ export class AdminController {
   @Patch('requests/:id/status')
   updateRequestStatus(
     @Param('id') id: string,
-    @Body('status') status: string,
+    @Body('status', new ParseEnumPipe(RequestStatus)) status: RequestStatus,
   ) {
     return this.adminService.updateRequestStatus(id, status);
   }
@@ -48,7 +49,7 @@ export class AdminController {
   @Patch('quotes/:id/status')
   updateQuoteStatus(
     @Param('id') id: string,
-    @Body('status') status: string,
+    @Body('status', new ParseEnumPipe(QuoteStatus)) status: QuoteStatus,
   ) {
     return this.adminService.updateQuoteStatus(id, status);
   }
@@ -65,7 +66,7 @@ export class AdminController {
   @Patch('vendors/:id/status')
   updateVendorStatus(
     @Param('id') id: string,
-    @Body('status') status: string,
+    @Body('status', new ParseEnumPipe(VendorStatus)) status: VendorStatus,
     @CurrentUser() user: AuthUser,
   ) {
     return this.adminService.updateVendorStatus(id, status, user.id);
@@ -76,7 +77,7 @@ export class AdminController {
   @Roles(UserRole.ADMIN)
   linkVendorUser(
     @Param('id') id: string,
-    @Body('userId') userId: string,
+    @Body('userId', ParseUUIDPipe) userId: string,
     @CurrentUser() user: AuthUser,
   ) {
     return this.adminService.linkVendorUser(id, userId, user.id);
@@ -90,7 +91,7 @@ export class AdminController {
   @Patch('orders/:id/status')
   updateOrderStatus(
     @Param('id') id: string,
-    @Body('status') status: string,
+    @Body('status', new ParseEnumPipe(OrderStatus)) status: OrderStatus,
     @CurrentUser() user: AuthUser,
   ) {
     return this.adminService.updateOrderStatus(id, status, user.id);

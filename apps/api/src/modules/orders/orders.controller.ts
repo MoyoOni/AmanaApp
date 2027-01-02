@@ -9,7 +9,9 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ParseEnumPipe,
 } from '@nestjs/common';
+import { TrackFulfilmentDto } from './dto/track-fulfilment.dto';
 import { OrdersService } from './orders.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole, OrderStatus } from '@prisma/client';
@@ -96,12 +98,8 @@ export class OrdersController {
   async updateOrderStatus(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-    @Body('status') newStatus: OrderStatus,
+    @Body('status', new ParseEnumPipe(OrderStatus)) newStatus: OrderStatus,
   ) {
-    if (!newStatus) {
-      throw new BadRequestException('Status is required');
-    }
-
     if (user.role === UserRole.VENDOR) {
       await this.ordersService.assertVendorOwnsOrder(id, user.id);
       // Delivery makes an order eligible for payout, so Amana confirms it rather than the vendor
@@ -129,12 +127,7 @@ export class OrdersController {
   async trackFulfillmentProgress(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-    @Body() progressData: {
-      stage: string;
-      status: string;
-      notes?: string;
-      completedAt?: Date;
-    },
+    @Body() progressData: TrackFulfilmentDto,
   ) {
     await this.ordersService.assertVendorOwnsOrder(id, user.id);
 

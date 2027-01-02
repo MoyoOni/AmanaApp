@@ -46,8 +46,8 @@ export class QuotesService {
   async createForVendor(userId: string, data: {
     requestId: string;
     validUntil: Date;
-    deliveryWindowStart?: Date;
-    deliveryWindowEnd?: Date;
+    deliveryWindowStart?: Date | null;
+    deliveryWindowEnd?: Date | null;
     paymentTerms?: string;
     lineItems: LineItemInput[];
     buyerNotes?: string;
@@ -167,7 +167,7 @@ export class QuotesService {
     const updateData: Prisma.QuoteUpdateManyMutationInput = {};
     
     if (priced) updateData.totalAmount = priced.totalAmount;
-    if (data.validUntil !== undefined) updateData.validUntil = data.validUntil;
+    if (data.validUntil) updateData.validUntil = data.validUntil;
     if (data.deliveryWindowStart !== undefined) updateData.deliveryWindowStart = data.deliveryWindowStart;
     if (data.deliveryWindowEnd !== undefined) updateData.deliveryWindowEnd = data.deliveryWindowEnd;
     if (data.paymentTerms !== undefined) updateData.paymentTerms = data.paymentTerms;

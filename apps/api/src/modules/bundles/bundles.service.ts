@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
 import { ProcurementCategory } from '@prisma/client';
-import { CreateBundleDto, UpdateBundleDto } from '@amana/core';
+import type { CreateBundleDto, UpdateBundleDto } from './dto/bundle.dto';
 import type { Prisma } from '@prisma/client';
 
 type BundleRecord = Prisma.BundleGetPayload<Record<string, never>>;

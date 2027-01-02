@@ -9,7 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { BundlesService } from './bundles.service';
-import { CreateBundleDto, UpdateBundleDto } from '@amana/core';
+import { CreateBundleDto, UpdateBundleDto } from './dto/bundle.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '@amana/core';
 
