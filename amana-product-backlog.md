@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 15 P0 · 17 P1 · 9 P2 · 1 P3
+**Open tasks:** 12 P0 · 16 P1 · 9 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 41
+**Built, waiting for someone else to check:** 45
 
 ---
 
@@ -46,8 +46,8 @@ The documents disagree or say nothing on these points. The recommendation is a s
 
 | ID | Question | What we found | Recommendation | Who decides | Blocks |
 |---|---|---|---|---|---|
-| D-01 | **Do vendor quotes go straight to the buyer, or does Amana choose 1–3 first?** | BRD and PRD say Amana curates. DRD says vendors send to buyers. The code sends directly. | Amana curates. It is the core promise. | Product | AM-032 |
-| D-02 | **Can vendors see all matching requests, or only ones assigned to them?** | BRD 4.4 says matching requests; DRD 2.4 says assigned ones. | Assigned only, for the MVP. | Product, Ops | AM-004, AM-030 |
+| D-01 | **Do vendor quotes go straight to the buyer, or does Amana choose 1–3 first?** | BRD and PRD say Amana curates. DRD says vendors send to buyers. The code sends directly. | **Decided 2 Jan 2027:** Amana curates. DRD 2.4 still says vendors send to buyers and needs updating. | Product | AM-032 |
+| D-02 | **Can vendors see all matching requests, or only ones assigned to them?** | BRD 4.4 says matching requests; DRD 2.4 says assigned ones. | **Decided 2 Jan 2027:** assigned only, for the MVP. BRD 4.4 still says matching requests and needs updating. | Product, Ops | AM-004, AM-030 |
 | D-03 | **When does an order exist: at approval or after payment?** | PRD says at approval. The Runbook says after payment. | At approval, as built now. Work starts only after payment. | Product, Finance | AM-020 |
 | D-04 | **What are the fees, and who sees them?** | Code uses construction 3%, AV 7%, solar 5% + ₦25,000, other 5%. No document confirms these. Fit-out is unclear: 5% or 6%. | Finance confirms a rate table. | Finance | AM-020, AM-047, AM-052 |
 | D-05 | **Do we confirm phone numbers at sign-up?** | The architecture says a code is sent; the PRD does not require it; the code does not. | Yes, once SMS works. | Product | AM-040, AM-044 |
@@ -82,7 +82,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-001 | 🔴 P0 | S | **Fix staff sign-in after two-factor setup** | The sign-in screen sends the code to `/auth/mfa/complete`, which does not exist (404). Admin and Finance staff can sign in once, then never again. | Staff can sign out and back in with a code. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-002 | 🔴 P0 | S | **Lock a quote once it is approved** | A vendor can change an approved quote (₦900,000 to ₦1 in our test) or re-send it, which sets it back to Sent. | Approved, rejected, expired and cancelled quotes cannot be edited, sent or moved back. | PRD 3.6 | 🔄 Built, needs a check |
 | AM-003 | 🔴 P0 | S | **Check quote amounts on the server** | The API accepted a total of −₦100, and a total of ₦5 for items worth ₦500. | The server works out the total from the items and refuses zero or negative amounts. | PRD 3.6 | 🔄 Built, needs a check |
-| AM-004 | 🔴 P0 | M | **Only approved, assigned vendors can quote** | A suspended vendor could quote, on a request never assigned to them, in a category they do not serve. | The API checks vendor status and assignment. Built so far: suspended and deactivated vendors cannot quote, and buyers cannot see or approve their open quotes. Needs D-02 and AM-030. | BRD 4.1, DRD 2.4 | ⬜ |
+| AM-004 | 🔴 P0 | M | **Only approved, assigned vendors can quote** | A suspended vendor could quote, on a request never assigned to them, in a category they do not serve. | The API checks vendor status and assignment. Built: only approved, invited vendors can quote, and buyers cannot see or approve open quotes from suspended or deactivated vendors. | BRD 4.1, DRD 2.4 | 🔄 Built, needs a check |
 | AM-005 | 🔴 P0 | M | **Make agent cash collection safe, or switch it off** | Collecting ₦50 marked a cancelled ₦900,000 order as Paid. The daily limit is ignored: ₦5m passed a ₦1,000 limit. | Limit enforced, part-payments tracked, order steps followed, history recorded. Switch the route off until then (D-08). | PRD 3.12 | 🔄 Switched off; safe version not built |
 | AM-006 | 🔴 P0 | S | **Switch off UnityFund investing** | Any signed-in user can record an active investment with a promised return, without paying. The BRD and PRD place this after the MVP. | The investing route is unavailable until D-07 is decided. | BRD 6.2, PRD 5 | 🔄 Built, needs a check |
 | AM-007 | 🔴 P0 | S | **Secure the payment start route** | Any signed-in user can start a payment for any order, and the browser chooses the amount. | Only the order's buyer can pay, and the server sets the amount. | PRD 3.7 | ⬜ |
@@ -109,11 +109,11 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-025 | 🔴 P0 | S | **Show the full quote before approval** | Buyers see only the total and expiry date. | Vendor business name, items, delivery window, terms and notes are shown. | PRD 3.6 | 🔄 Built, needs a check |
 | AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | 🔄 Rejecting is built; asking for changes and telling staff (AM-040) are not |
 | AM-027 | 🔴 P0 | L | **File uploads** | There is no upload anywhere. Dispute evidence sent to the API is silently dropped. | PDF, image and spreadsheet upload on requests, disputes, deliveries and vendor documents, with size and type limits. | PRD 3.2, 3.9 | ⬜ |
-| AM-028 | 🔴 P0 | M | **Vendor request list** | To quote, a vendor must type in a request ID that the app never shows them. | Vendor opens an assigned request and quotes from it. Needs AM-030. | DRD 2.4 | ⬜ |
+| AM-028 | 🔴 P0 | M | **Vendor request list** | To quote, a vendor must type in a request ID that the app never shows them. | Vendor opens an assigned request and quotes from it. Needs AM-030. | DRD 2.4 | 🔄 Built, needs a check |
 | AM-029 | 🔴 P0 | M | **Vendor quote pages** | View and Edit lead to "page not found", and Send does nothing. | Vendors can view, edit, send and cancel a quote, and save a draft. | DRD 2.4 | 🔄 Built, needs a check |
-| AM-030 | 🔴 P0 | L | **Invite vendors to quote (RFQ)** | The database has a table for this, but no code uses it. | Staff pick vetted vendors by category and region, set a deadline and see responses. | PRD 3.4, Runbook 3.2 | ⬜ |
+| AM-030 | 🔴 P0 | L | **Invite vendors to quote (RFQ)** | The database has a table for this, but no code uses it. | Staff pick vetted vendors by category and region, set a deadline and see responses. | PRD 3.4, Runbook 3.2 | 🔄 Built, needs a check |
 | AM-031 | 🔴 P0 | L | **Request review workspace** | Staff can only change a status; View does nothing. Requests have no structured list of items. | Staff turn a request into items and quantities, use a checklist, add notes and see files. | PRD 3.4, DRD 2.3 | ⬜ |
-| AM-032 | 🟠 P1 | M | **Quote curation** | Vendor quotes go straight to the buyer. Staff cannot compare, annotate or recommend. | Staff choose which 1–3 quotes the buyer sees and mark one as recommended. Needs D-01. | BRD 4.1, PRD 3.4 | ⬜ |
+| AM-032 | 🟠 P1 | M | **Quote curation** | Vendor quotes go straight to the buyer. Staff cannot compare, annotate or recommend. | Staff choose which 1–3 quotes the buyer sees and mark one as recommended. | BRD 4.1, PRD 3.4 | 🔄 Built, needs a check |
 | AM-033 | 🟠 P1 | S | **Keep request status in step with its order** | A request stays Approved after its order is delivered or closed. | Request status follows the order. | PRD 3.2 | 🔄 Built, needs a check |
 | AM-034 | 🟠 P1 | M | **Delivery verification** | A delivery marked Delivered does not update the order, and there is no approval screen. | Staff review proof and approve; only then can funds be released. | PRD 3.9, BRD 4.1 | ⬜ |
 | AM-035 | 🟠 P1 | M | **Raise a dispute in the app** | Buyers and vendors have no dispute screen. A new dispute does not mark the order Disputed. | Buyer or vendor raises one with evidence, and the order and payout are held. | PRD 3.4, Runbook 3.5 | ⬜ |
@@ -288,7 +288,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 |----------|---------|--------|---|
 | 🔴 **P0** | Request management dashboard (review, assign, escalate) | 🔄 | Status changes only; AM-031 |
 | 🔴 **P0** | Vendor onboarding and approval workflow | 🔄 | Status changes only; AM-046 |
-| 🔴 **P0** | Quote curation and approval | 🔄 | Status changes only; AM-032 |
+| 🔴 **P0** | Quote curation and approval | 🔄 | Built, not checked; AM-032 |
 | 🔴 **P0** | Order tracking and fulfillment oversight | 🔄 | AM-034 |
 | 🔴 **P0** | Dispute management and resolution | 🔄 | Status changes only; AM-035 |
 | 🔴 **P0** | Financial reconciliation and escrow management | 🔄 | View totals and payments; AM-021, AM-022 |
@@ -326,7 +326,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 **📋 Features**
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
-| 🔴 **P0** | Quote creation from requests (vendor side) | 🔄 | AM-004, AM-028 |
+| 🔴 **P0** | Quote creation from requests (vendor side) | 🔄 | Built, not checked; AM-004, AM-028 |
 | 🔴 **P0** | Quote comparison and selection (buyer side) | 🔄 | Select works, no comparison; AM-025 |
 | 🔴 **P0** | Order confirmation and payment processing | 🔄 | Order works, payment does not; AM-020 |
 | 🔴 **P0** | Escrow hold and release mechanisms | ⬜ | AM-021 |
