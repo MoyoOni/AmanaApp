@@ -14,12 +14,12 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 | Status | Features | Meaning |
 |---|---|---|
 | ✅ Works | 3 | Usable on screen today |
-| 🔄 Partly | 59 | Some of it exists, but it cannot be relied on yet |
-| ⬜ Not built | 29 | Nothing a user can use |
+| 🔄 Partly | 62 | Some of it exists, but it cannot be relied on yet |
+| ⬜ Not built | 26 | Nothing a user can use |
 
 **What works:** sign-up, creating a request, including drafts and edits, a vendor creating a quote, a buyer approving it, the order and its pages, staff moving orders through their steps, delivery status with its history, and bundles.
 
-**What stops the first real order:** nobody is notified, the app is not hosted, and payment has not been tried with a real Paystack account.
+**What stops the first real order:** the app is not hosted, the email and SMS accounts do not exist yet, and payment has not been tried with a real Paystack account.
 
 **What is unsafe today:** the tasks in Milestone 1 that are not built yet. Finish these before any real user or money.
 
@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 6 P0 · 10 P1 · 7 P2 · 1 P3
+**Open tasks:** 4 P0 · 10 P1 · 7 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 76
+**Built, waiting for someone else to check:** 78
 
 ---
 
@@ -64,6 +64,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 | D-16 | **Does VAT apply to the whole price or only to Amana's fee?** | The BRD makes Amana the Merchant of Record, so it may count as the seller of the full order. | Ask an accountant before the first real order. | Finance, Legal | AM-038, BI-12 |
 | D-17 | **Is 5% enough?** | A ₦1,000,000 order earns ₦50,000, before transport problems, site visits, support and refunds. | Keep 5% for goods. Charge separately for inspection, installation and care plans. Review after 10 orders. | Founders, Finance | AM-052, BI-04 |
 | D-18 | **Who pays when prices rise after a quote?** | Quotes have a last valid date, but no document covers a rise between approval and delivery. | The vendor holds the price until the quote's date. After payment, the price does not change. | Product, Ops | BI-01 |
+| D-19 | **Which services send email and SMS?** | The plans only say "SendGrid-like" and "Twilio-like". Twilio charges about $0.39 for each SMS to Nigeria. | **Decided 2 Jan 2027:** Resend for email and Termii for SMS, on its Do Not Disturb route. Get the naira price from Termii in writing. Africa's Talking is the backup. | Founders | AM-040, AM-041 |
 
 ---
 
@@ -113,7 +114,7 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | 🔄 Built, needs a check |
 | AM-024 | 🔴 P0 | M | **Vendor Orders page** | Vendors cannot see their orders, so the menu link is hidden. | Vendor sees orders and updates fulfilment without buyer contact details. | PRD 3.4, 6 | 🔄 Built, needs a check |
 | AM-025 | 🔴 P0 | S | **Show the full quote before approval** | Buyers see only the total and expiry date. | Vendor business name, items, delivery window, terms and notes are shown. | PRD 3.6 | 🔄 Built, needs a check |
-| AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | 🔄 Rejecting is built; asking for changes and telling staff (AM-040) are not |
+| AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | 🔄 Rejecting is built, and staff are told; asking for changes is not |
 | AM-027 | 🔴 P0 | L | **File uploads** | There is no upload anywhere. Dispute evidence sent to the API is silently dropped. | PDF, image and spreadsheet upload on requests, disputes, deliveries and vendor documents, with size and type limits. | PRD 3.2, 3.9 | 🔄 Built for requests and orders; not for disputes (AM-035) and vendor documents (AM-046) |
 | AM-028 | 🔴 P0 | M | **Vendor request list** | To quote, a vendor must type in a request ID that the app never shows them. | Vendor opens an assigned request and quotes from it. Needs AM-030. | DRD 2.4 | 🔄 Built, needs a check |
 | AM-029 | 🔴 P0 | M | **Vendor quote pages** | View and Edit lead to "page not found", and Send does nothing. | Vendors can view, edit, send and cancel a quote, and save a draft. | DRD 2.4 | 🔄 Built, needs a check |
@@ -127,8 +128,8 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-037 | 🟠 P1 | S | **Expire old quotes** | Nothing ever sets a quote to Expired. | A daily job expires them. | Architecture 4.2 | 🔄 Built, needs a check |
 | AM-038 | 🟠 P1 | M | **Invoices and receipts** | Neither exists. | Buyer and Finance can download both for an order. Wording needs Legal and Finance. | PRD 3.9 | ⬜ |
 | AM-039 | 🟠 P1 | S | **Delivery history** | Tracking shows only the current status; past steps are not saved. | Each change is saved with a time and shown in order. | PRD 3.8 | 🔄 Built, needs a check |
-| AM-040 | 🔴 P0 | L | **Notifications by email, SMS and in the app** | The notifications module is empty. Nobody is told about quotes, payments or deliveries. | The events in PRD 3.10 reach the right person. | PRD 3.10, BRD 4.4 | ⬜ |
-| AM-041 | 🔴 P0 | M | **Password reset** | There is no screen, and the email is never sent. | A user can reset a forgotten password without help. Needs AM-040 for email. | PRD 3.1 | ⬜ |
+| AM-040 | 🔴 P0 | L | **Notifications by email, SMS and in the app** | The notifications module is empty. Nobody is told about quotes, payments or deliveries. | The events in PRD 3.10 reach the right person, and so do invitations, approved quotes, cancelled orders, vendor payments and refunds. An Updates page shows them in the app. Email goes through Resend and SMS through Termii (D-19) once the accounts exist. SMS only for payment, dispatch, delivery and disputes. | PRD 3.10, BRD 4.4 | 🔄 Built, but email and SMS have not been tried with real accounts |
+| AM-041 | 🔴 P0 | M | **Password reset** | There is no screen, and the email is never sent. | A user can ask for a link by email and choose a new password. The link works once, for 30 minutes. Needs the Resend account. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-042 | 🟠 P1 | M | **Messages between buyer and Amana** | The database has a table, but no code uses it. | One conversation per order, with no direct buyer–vendor contact. | PRD 3.10 | 🔄 Built, needs a check |
 | AM-043 | 🟠 P1 | M | **Edit and draft requests** | Edit Request leads to "page not found", and drafts cannot be saved. | Buyers can save a draft and edit until review starts. | PRD 3.2 | 🔄 Built, needs a check |
 | AM-044 | 🟠 P1 | S | **Fix phone numbers at sign-up** | The form suggests `+234 801 234 5678`, which the API refuses because of the spaces. | Common Nigerian formats work and are saved one way. | PRD 3.1 | 🔄 Built, needs a check |
@@ -294,7 +295,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 |----------|---------|--------|---|
 | 🔴 **P0** | Registration (email/phone + OTP verification) | 🔄 | No code sent to confirm phone; D-05 |
 | 🔴 **P0** | Login/logout with session management | 🔄 | AM-001, AM-009 |
-| 🔴 **P0** | Password reset and account recovery | ⬜ | AM-041 |
+| 🔴 **P0** | Password reset and account recovery | 🔄 | Built, needs the email account; AM-041 |
 | 🔴 **P0** | Multi-factor authentication (SMS-based OTP) | 🔄 | Authenticator app, not SMS. Built, needs a check; AM-001, AM-057 |
 | 🔴 **P0** | Profile management (details, preferences, notifications) | 🔄 | View only, apart from two-factor; AM-046 |
 | 🔴 **P0** | Role assignment (Buyer, Vendor, Admin, Agent) | 🔄 | API only, no screen; AM-015 |
@@ -314,7 +315,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | 🔴 **P0** | Request submission and management dashboard | 🔄 | Built, needs a check; AM-043 |
 | 🔴 **P0** | Quote viewing and approval workflow | 🔄 | Approving and rejecting are built and need a check; asking for changes is not (AM-026) |
 | 🔴 **P0** | Order tracking (payment, fulfillment, delivery) | ⬜ | AM-023 |
-| 🔴 **P0** | Notification center and alerts | ⬜ | AM-040 |
+| 🔴 **P0** | Notification center and alerts | 🔄 | Built, needs the email and SMS accounts; AM-040 |
 | 🔴 **P0** | Document center (BOQs, invoices, warranties) | 🔄 | AM-027, AM-038 |
 | 🔴 **P0** | Support and feedback channels | 🔄 | Help page and order messages are built; no support contact yet (UX-12) |
 
@@ -525,7 +526,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | 🟢 **P3** | RESTful APIs with OAuth 2.0, API keys, and Sandbox testing | ⬜ | AM-059 |
 | 🟢 **P3** | Webhooks processing, signature validation, and event notifications | 🔄 | AM-008 |
 | 🟢 **P3** | Payment gateway integrations (Paystack, Flutterwave) | 🔄 | Paystack payments move the order to Paid; Flutterwave is not supported; AM-020 |
-| 🟢 **P3** | WhatsApp Business, SMS, and Shipping provider integrations | ⬜ | AM-040, AM-059 |
+| 🟢 **P3** | WhatsApp Business, SMS, and Shipping provider integrations | 🔄 | SMS is built; WhatsApp and shipping are not; AM-040, AM-059 |
 | 🟢 **P3** | Rate limiting and usage analytics | 🔄 | Rate limits work, no usage analytics |
 | 🟢 **P3** | SDKs for popular development platforms | ⬜ | AM-059 |
 

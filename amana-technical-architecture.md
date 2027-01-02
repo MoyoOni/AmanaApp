@@ -50,7 +50,7 @@ The system is a **modular monolith**: one NestJS API, divided into modules by bu
 - **Authentication:** JWT access tokens with refresh token rotation
 - **Redis:** short-lived sign-in data only (two-factor sessions and password reset tokens)
 - **File Storage:** Request files and order documents, in a private S3 bucket. Buyers and staff open them through links that expire after 5 minutes. Delivery proof, dispute evidence and vendor documents are **Planned**
-- **Notifications:** **Planned** (AM-040). The module is empty
+- **Notifications:** messages in the app, email through Resend and SMS through Termii (section 4.3). Email and SMS stay off until their keys are set
 
 ### 3.2 Technology Stack
 
@@ -109,7 +109,7 @@ The system is a **modular monolith**: one NestJS API, divided into modules by bu
 │   auth · users · requests · quotes · orders · vendors      │
 │   admin · bundles · logistics · finance · disputes         │
 │   reporting · integrations · agents · unityfund · health   │
-│   (payments and notifications are empty modules)           │
+│   (payments is an empty module)                            │
 └────────────────────────────────────────────────────────────┘
               │                              │
 ┌──────────────────────────┐   ┌──────────────────────────────┐
@@ -127,7 +127,7 @@ Each module is in `apps/api/src/modules/`.
 
 | Module | What it does now | Planned or missing |
 |---|---|---|
-| `auth` | Sign-up, sign-in, token renewal, sign-out, two-factor setup and sign-in, password reset tokens | Sending the reset email, and a reset screen (AM-041) |
+| `auth` | Sign-up, sign-in, token renewal, sign-out, two-factor setup and sign-in, password reset by email | — |
 | `users` | User list and details, role changes, deactivation | Preferences |
 | `requests` | Drafts, submission, editing until review starts, cancelling, rejecting a quote | — |
 | `files` | Adding, opening and removing request files and order documents | Files on deliveries, disputes and vendor profiles (AM-027) |
@@ -142,7 +142,7 @@ Each module is in `apps/api/src/modules/`.
 | `reporting` | Reports in section 5.1 | Scheduled reports, export |
 | `integrations` | Starting a Paystack payment, moving the order to Paid on a signed confirmation, asking about unconfirmed payments every 15 minutes, refunds (`refunds.service.ts`) | Paystack's newer `Paystack-Signature` header |
 | `payments` | Empty | AM-020 |
-| `notifications` | Empty | Email, SMS and in-app messages (AM-040) |
+| `notifications` | Messages in the app, by email and by SMS | Choosing which messages to get; WhatsApp |
 | `agents` | Registration, profile, cash limit | Cash collection is switched off (AM-005) |
 | `unityfund` | Creating and listing funding pools | Investing is switched off (AM-006) |
 | `health` | Health check | — |
@@ -165,6 +165,8 @@ Each module is in `apps/api/src/modules/`.
 **Refunds:** Finance can refund a Paystack payment in full or in part until the vendor is paid. The refund is saved in `refunds` before Paystack is asked. If Paystack's answer is lost, the refund stays open and blocks the payout until Finance or a signed Paystack message makes the API ask Paystack again. A full refund before delivery cancels the order as soon as Paystack accepts it. A full refund after delivery makes the order Refunded once the money has gone back. After a partial refund, the payout in step 8 is what is left minus 5%. Refunds and payouts lock the order, so they cannot both count the same money.
 
 **Bank details:** only the vendor can save them, with their password. Each change is kept in `vendor_bank_changes`, and the API refuses a payout until Finance has confirmed the latest one by phone.
+
+**Messages:** a change and the messages about it are saved in one transaction, in `notifications`. Every minute the API sends the waiting emails and SMS. A failed one is tried six times over about two and a half hours. The texts are in `notifications/messages.ts`. SMS is only for payment, dispatch, delivery and disputes, and its texts avoid links and special characters, which would cut an SMS from 160 to 70 characters. Staff are told in the app only.
 
 Steps 7 and 8 cannot be done by changing the status by hand. Allowed status steps are defined once, in `packages/core/src/enums.ts`. Changes to requests and quotes are kept in `status_changes`, and changes to orders in `order_events`.
 
@@ -329,8 +331,10 @@ payouts (id, orderId, vendorId, amount, fee, currency, reference, bankName,
 disputes (id, orderId, raisedById, type, severity, status, description,
     resolution, resolvedAt, resolvedById, createdAt, updatedAt)
 
+notifications (id, userId, channel, event, payload, status, sentAt, attempts,
+    sendAfter, readAt, createdAt)
+
 -- No screens yet
-notifications (id, userId, channel, event, payload, status, sentAt, createdAt)
 agents (id, userId, dailyCashLimitNgn, reconciliationScore, createdAt)
 "FundingPool" (id, name, description, totalAmount, fundedAmount,
     minInvestment, maxInvestment, expectedReturnRate, durationMonths, status,

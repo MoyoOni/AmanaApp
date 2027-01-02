@@ -85,10 +85,11 @@ cp apps/web/.env.example apps/web/.env.local
 | `S3_SECRET_KEY` | ✅ | Storage secret key |
 | `S3_BUCKET` | ✅ | Default bucket name |
 | `PAYSTACK_SECRET_KEY` | ⬜ Local optional | Paystack secret — use test key in dev. Also checks the signature on Paystack's messages |
-| `SENDGRID_API_KEY` | ⬜ Local optional | Email — can stub in dev |
-| `TWILIO_SID` | ⬜ Local optional | SMS — can stub in dev |
-| `TWILIO_AUTH_TOKEN` | ⬜ Local optional | SMS auth |
-| `TWILIO_FROM_NUMBER` | ⬜ Local optional | Sender number |
+| `RESEND_API_KEY` | ⬜ Local optional | Email. Without it, messages only show in the app, and password reset links are written to the API log |
+| `EMAIL_FROM` | ⬜ Local optional | The sender, on a web address confirmed with Resend |
+| `TERMII_API_KEY` | ⬜ Local optional | SMS |
+| `TERMII_BASE_URL` | ⬜ Local optional | Your account's own address, from the Termii dashboard |
+| `TERMII_SENDER_ID` | ⬜ Local optional | The approved sender name |
 | `SENTRY_DSN` | ⬜ Staging/Prod | Error tracking |
 | `LOG_LEVEL` | ⬜ | `debug` / `info` / `warn` / `error` |
 
