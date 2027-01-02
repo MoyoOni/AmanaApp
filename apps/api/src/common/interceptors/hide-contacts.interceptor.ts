@@ -15,7 +15,7 @@ const WRITTEN_BY_OTHERS: Partial<Record<UserRole, string[]>> = {
   [UserRole.BUYER]: ['quote', 'quotes'],
   [UserRole.VENDOR]: ['request'],
 };
-const TEXT_FIELDS = ['description', 'subCategory', 'deliveryAddress', 'paymentTerms', 'buyerNotes', 'notes', 'unit'];
+const TEXT_FIELDS = ['description', 'subCategory', 'deliveryAddress', 'paymentTerms', 'buyerNotes', 'notes', 'unit', 'fileName'];
 
 export const hideContacts = (text: string) => text.replace(EMAIL, HIDDEN).replace(PHONE, HIDDEN);
 

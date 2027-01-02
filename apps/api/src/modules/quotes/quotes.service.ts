@@ -112,6 +112,11 @@ export class QuotesService {
             id: true, number: true, category: true, subCategory: true, description: true,
             deliveryCity: true, deliveryLga: true, urgency: true, status: true,
             items: { select: { id: true, description: true, quantity: true, unit: true, specification: true }, orderBy: { position: 'asc' } },
+            attachments: {
+              where: { sharedWithVendors: true },
+              select: { id: true, fileName: true, sizeBytes: true, createdAt: true },
+              orderBy: { createdAt: 'asc' },
+            },
             quotes: { where: { vendor: { userId } }, select: { id: true, status: true }, orderBy: { createdAt: 'desc' } },
           },
         },

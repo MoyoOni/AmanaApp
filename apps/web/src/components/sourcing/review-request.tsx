@@ -10,6 +10,7 @@ import { RecordFiles } from '@/components/files/record-files';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
+import { filesApi } from '@/lib/files-api';
 import { sourcingApi, type SourcingRequest } from '@/lib/sourcing-api';
 
 const CHECKS: Record<RequestCheck, string> = {
@@ -45,6 +46,11 @@ export function ReviewRequest({ request, onDone }: ReviewRequestProps) {
   const canEdit = REQUEST_REVIEW_STATUSES.some((status) => status === request.status);
   const isBeforeSourcing = request.status === RequestStatus.SUBMITTED || request.status === RequestStatus.UNDER_REVIEW;
 
+  const share = useMutation({
+    mutationFn: ({ id, shared }: { id: string; shared: boolean }) => filesApi.share(id, shared),
+    onError: (error) => toast.error(errorMessage(error, 'This could not be changed. Please try again.')),
+    onSettled: onDone,
+  });
   const save = useMutation({
     mutationFn: async (isReady: boolean) => {
       await sourcingApi.saveReview(request.id, {
@@ -189,8 +195,27 @@ export function ReviewRequest({ request, onDone }: ReviewRequestProps) {
       </div>
       {request.attachments.length > 0 && (
         <div>
-          <h3 className="mb-2 font-medium">Files from the buyer</h3>
-          <RecordFiles owner="requests" ownerId={request.id} files={request.attachments} empty="No files." />
+          <h3 className="font-medium">Files from the buyer</h3>
+          <p className="mb-2 text-sm text-gray-600">
+            Vendors see only the files you share. Open each one first, and keep back any that name the buyer or show their phone number.
+          </p>
+          <RecordFiles
+            owner="requests"
+            ownerId={request.id}
+            files={request.attachments}
+            empty="No files."
+            control={(file) => (
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={file.sharedWithVendors}
+                  disabled={share.isPending}
+                  onChange={(event) => share.mutate({ id: file.id, shared: event.target.checked })}
+                />
+                Share with invited vendors
+              </label>
+            )}
+          />
         </div>
       )}
     </Card>

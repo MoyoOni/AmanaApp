@@ -46,13 +46,18 @@ export class FilesService {
   }
 
   async createLink(id: string, user: AuthUser) {
-    const visible: Prisma.AttachmentWhereInput[] =
-      user.role === UserRole.BUYER
-        ? [{ request: { buyerId: user.id } }, { order: { buyerId: user.id } }]
-        : [{ request: SUBMITTED_REQUESTS }, { orderId: { not: null } }];
-    const file = await this.prisma.attachment.findFirst({ where: { id, OR: visible }, omit: { fileUrl: false } });
+    const file = await this.prisma.attachment.findFirst({ where: { id, OR: this.visibleTo(user) }, omit: { fileUrl: false } });
     if (!file) throw new NotFoundException('File not found');
     return { url: await this.storage.createLink(file.fileUrl, file.fileName) };
+  }
+
+  async shareWithVendors(id: string, shared: boolean) {
+    const { count } = await this.prisma.attachment.updateMany({
+      where: { id, request: SUBMITTED_REQUESTS },
+      data: { sharedWithVendors: shared },
+    });
+    if (count === 0) throw new NotFoundException('File not found');
+    return { id, sharedWithVendors: shared };
   }
 
   // Order documents are kept as a record, so only files on an open request can be removed
@@ -66,6 +71,12 @@ export class FilesService {
     if (!EDITABLE.includes(file.request.status)) throw new BadRequestException(TOO_LATE);
     await this.storage.remove(file.fileUrl);
     await this.prisma.attachment.delete({ where: { id } });
+  }
+
+  private visibleTo({ id, role }: AuthUser): Prisma.AttachmentWhereInput[] {
+    if (role === UserRole.BUYER) return [{ request: { buyerId: id } }, { order: { buyerId: id } }];
+    if (role === UserRole.VENDOR) return [{ sharedWithVendors: true, request: { rfqs: { some: { vendor: { userId: id } } } } }];
+    return [{ request: SUBMITTED_REQUESTS }, { orderId: { not: null } }];
   }
 
   private async add(owner: { requestId: string } | { orderId: string }, uploadedBy: string, file?: UploadedContent) {

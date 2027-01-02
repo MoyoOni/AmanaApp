@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { MAX_FILES_PER_RECORD, MAX_UPLOAD_MB } from '@amana/core';
 import { RequestStatus, UserRole } from '@prisma/client';
@@ -17,7 +17,7 @@ describe('Files', () => {
   const prisma = {
     request: { findFirst: jest.fn() },
     order: { count: jest.fn() },
-    attachment: { count: jest.fn(), create: jest.fn(), delete: jest.fn(), findFirst: jest.fn() },
+    attachment: { count: jest.fn(), create: jest.fn(), delete: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
   };
   const storage = { save: jest.fn(), remove: jest.fn(), createLink: jest.fn() };
   const buyer = { id: 'buyer-1', email: 'buyer@test.ng', role: UserRole.BUYER };
@@ -38,6 +38,7 @@ describe('Files', () => {
       req.user = user;
       next();
     });
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
   });
 
@@ -116,6 +117,31 @@ describe('Files', () => {
     user = staff;
     await upload('orders/ord-1', 'invoice.pdf', PDF).expect(201);
     expect(prisma.order.count).toHaveBeenCalledWith({ where: { id: 'ord-1' } });
+  });
+
+  it('should let staff choose whether vendors see a request file', async () => {
+    user = staff;
+    prisma.attachment.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValue({ count: 0 });
+
+    await request(app.getHttpServer()).put('/files/file-1/sharing').send({ shared: true }).expect(200);
+    expect(prisma.attachment.updateMany).toHaveBeenCalledWith({
+      where: { id: 'file-1', request: { status: { not: 'DRAFT' } } },
+      data: { sharedWithVendors: true },
+    });
+    await request(app.getHttpServer()).put('/files/order-file/sharing').send({ shared: true }).expect(404);
+    await request(app.getHttpServer()).put('/files/file-1/sharing').send({}).expect(400);
+  });
+
+  it('should give a vendor a link only to shared files of a request they were invited to', async () => {
+    user = { id: 'vendor-user', email: 'vendor@test.ng', role: UserRole.VENDOR };
+    prisma.attachment.findFirst.mockResolvedValue(null);
+
+    await request(app.getHttpServer()).get('/files/file-1/link').expect(404);
+    expect(prisma.attachment.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'file-1', OR: [{ sharedWithVendors: true, request: { rfqs: { some: { vendor: { userId: 'vendor-user' } } } } }] },
+      }),
+    );
   });
 
   it('should give buyers a link to their own files only, and staff none from a draft', async () => {

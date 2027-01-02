@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { OPEN_QUOTE_STATUSES } from '@amana/core';
+import { RecordFiles } from '@/components/files/record-files';
 import { Header } from '@/components/layout/header';
 import { Card } from '@/components/ui/card';
 import { LoadState } from '@/components/ui/load-state';
@@ -56,6 +57,12 @@ function InvitationCard({ invitation: { request, deadline, notes, quotes, isOpen
             </li>
           ))}
         </ul>
+      )}
+      {request.attachments.length > 0 && (
+        <div className="mt-4">
+          <h3 className="mb-2 font-medium">Files</h3>
+          <RecordFiles owner="requests" ownerId={request.id} files={request.attachments} empty="" />
+        </div>
       )}
       {notes && <p className="mt-3 whitespace-pre-line break-words rounded-lg bg-gray-50 p-3 text-sm">Note from Amana: {notes}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-end gap-4">

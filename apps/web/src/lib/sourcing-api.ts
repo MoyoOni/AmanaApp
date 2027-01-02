@@ -3,7 +3,7 @@ import type { Quote, QuoteStatus, RequestDetail } from '@/types';
 
 import { api } from './api';
 import { apiClient } from './api-client';
-import type { SavedFile } from './files-api';
+import type { SavedFile, SharedFile } from './files-api';
 
 export interface SourcingQuote extends Omit<Quote, 'vendor'> {
   adminNotes: string | null;
@@ -83,6 +83,7 @@ export interface VendorInvitation {
     deliveryLga: string;
     urgency: string;
     items: RequestItem[];
+    attachments: SharedFile[];
   };
   quotes: { id: string; status: QuoteStatus }[];
 }

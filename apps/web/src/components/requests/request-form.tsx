@@ -301,7 +301,7 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
           <>
             <p className="max-w-[60ch]">
               Add a BOQ, drawing, photo or WhatsApp list if you have one. You can also skip this and add files later, until we start to review
-              your request.
+              your request. Amana may share them with the vendors we invite to quote.
             </p>
             {request ? (
               <RecordFiles owner="requests" ownerId={request.id} files={request.attachments ?? []} canAdd canRemove empty="No files yet." />

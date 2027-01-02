@@ -1,11 +1,12 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { FileList } from '@/components/files/file-list';
 import { FilePicker } from '@/components/files/file-picker';
 import { errorMessage } from '@/lib/api';
-import { addFiles, filesApi, type FileOwner, type SavedFile } from '@/lib/files-api';
+import { addFiles, filesApi, type FileOwner, type SharedFile } from '@/lib/files-api';
 import { formatDate } from '@/lib/status';
 
 async function openFile(id: string) {
@@ -25,18 +26,19 @@ async function openFile(id: string) {
   }
 }
 
-interface RecordFilesProps {
+interface RecordFilesProps<T extends SharedFile> {
   owner: FileOwner;
   ownerId: string;
-  files: SavedFile[];
+  files: T[];
   canAdd?: boolean;
   canRemove?: boolean;
   empty: string;
   // Who added a file, where more than one side can
-  addedBy?: (file: SavedFile) => string;
+  addedBy?: (file: T) => string;
+  control?: (file: T) => ReactNode;
 }
 
-export function RecordFiles({ owner, ownerId, files, canAdd, canRemove, empty, addedBy }: RecordFilesProps) {
+export function RecordFiles<T extends SharedFile>({ owner, ownerId, files, canAdd, canRemove, empty, addedBy, control }: RecordFilesProps<T>) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries();
   const add = useMutation({
@@ -66,6 +68,7 @@ export function RecordFiles({ owner, ownerId, files, canAdd, canRemove, empty, a
             size: file.sizeBytes,
             note: [formatDate(file.createdAt), addedBy?.(file)].filter(Boolean).join(' · '),
             onOpen: () => void openFile(file.id),
+            control: control?.(file),
             onRemove: canRemove ? () => window.confirm(`Remove ${file.fileName}?`) && remove.mutate(file.id) : undefined,
           }))}
         />

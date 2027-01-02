@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Button } from '@amana/ui';
 import { formatSize } from '@/lib/files-api';
 
@@ -8,13 +9,14 @@ interface FileRow {
   note?: string;
   onOpen?: () => void;
   onRemove?: () => void;
+  control?: ReactNode;
 }
 
 export function FileList({ files, disabled }: { files: FileRow[]; disabled?: boolean }) {
   return (
     <ul className="divide-y-2 divide-surface border-y-2 border-surface">
-      {files.map(({ key, name, size, note, onOpen, onRemove }) => (
-        <li key={key} className="flex items-center justify-between gap-3 py-2">
+      {files.map(({ key, name, size, note, onOpen, onRemove, control }) => (
+        <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-2">
           <div className="min-w-0">
             {onOpen ? (
               <button
@@ -29,6 +31,7 @@ export function FileList({ files, disabled }: { files: FileRow[]; disabled?: boo
             )}
             <p className="text-sm text-gray-600">{[formatSize(size), note].filter(Boolean).join(' · ')}</p>
           </div>
+          {control}
           {onRemove && (
             <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={onRemove} aria-label={`Remove ${name}`}>
               Remove
