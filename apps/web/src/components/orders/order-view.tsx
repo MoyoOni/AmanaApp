@@ -61,6 +61,17 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['orders'] }),
   });
 
+  const cancel = useMutation({
+    mutationFn: () => ordersApi.cancel(id),
+    onSuccess: () => toast.success('Order cancelled.'),
+    onError: (error) => toast.error(errorMessage(error, 'The order could not be cancelled. Please try again.')),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['my-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['request-detail'] });
+    },
+  });
+
   if (!order) return <LoadState isLoading={isLoading} what="this order" onRetry={refetch} />;
 
   const hasRefund = order.payments.some(({ refunds }) => refunds.length > 0);
@@ -82,13 +93,23 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
         </div>
         <p>{NEXT_STEP[order.status][viewer]}</p>
         {viewer === 'buyer' && isAwaitingPayment(order) && (
-          <LinkButton
-            href={`/dashboard/orders/${order.id}/pay`}
-            variant="accent"
-            className="mt-4 min-h-13 w-full font-display text-2xl font-bold sm:w-auto sm:px-10"
-          >
-            Pay {formatNgn(order.totalAmount)}
-          </LinkButton>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <LinkButton
+              href={`/dashboard/orders/${order.id}/pay`}
+              variant="accent"
+              className="min-h-13 w-full font-display text-2xl font-bold sm:w-auto sm:px-10"
+            >
+              Pay {formatNgn(order.totalAmount)}
+            </LinkButton>
+            <Button
+              variant="ghost"
+              className="min-h-11 px-0 underline underline-offset-4 sm:px-3"
+              loading={cancel.isPending}
+              onClick={() => window.confirm('Cancel this order? This also closes your request and cannot be undone.') && cancel.mutate()}
+            >
+              Cancel order
+            </Button>
+          </div>
         )}
         {viewer === 'vendor' && order.status === 'PAID' && (
           <div className="mt-4 flex justify-end">

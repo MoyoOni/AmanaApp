@@ -31,6 +31,10 @@ const SECTIONS = [
         answer: 'Amana holds it. The vendor is paid only after our team has checked proof of the delivery, such as a photo or a signed note.',
       },
       {
+        question: 'Can I cancel?',
+        answer: 'Yes, until you pay. Open the request or order and choose Cancel. After you have paid, write to us from your order page.',
+      },
+      {
         question: 'I have paid, but my order still says it is waiting. What now?',
         answer: 'Please do not pay again. Your order changes to Paid when Paystack confirms the payment to us. If it takes long, write to us from your order page.',
       },

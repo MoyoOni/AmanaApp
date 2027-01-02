@@ -60,6 +60,8 @@ export const ordersApi = {
 
   approveDelivery: (id: string, fileIds: string[]) => api.post(`/admin/orders/${id}/delivery-approval`, { fileIds }),
 
+  cancel: (id: string) => api.post(`/orders/${id}/cancel`),
+
   startFulfilment: (id: string) => api.patch(`/orders/${id}/status`, { status: 'IN_FULFILMENT' }),
 };
 

@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { OrderStatus, UserRole } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
+import { IntegrationsService } from '../integrations/integrations.service';
 
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
@@ -20,7 +21,11 @@ describe('OrdersController vendor access', () => {
     jest.resetAllMocks();
     const moduleRef = await Test.createTestingModule({
       controllers: [OrdersController],
-      providers: [OrdersService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        OrdersService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: IntegrationsService, useValue: {} },
+      ],
     }).compile();
     controller = moduleRef.get(OrdersController);
   });

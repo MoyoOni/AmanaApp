@@ -4,11 +4,15 @@ import { orderStatusesByHand, REQUEST_STATUS_FOR_ORDER, QUOTE_APPROVAL_REQUEST_S
 import { OrderStatus, Prisma, QuoteStatus, RefundStatus, RequestStatus, UserRole } from '@prisma/client';
 
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
+import { IntegrationsService } from '../integrations/integrations.service';
 import { earliestValidDate } from '../quotes/quote-validity';
 
 @Injectable()
 export class OrdersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly integrations: IntegrationsService,
+  ) {}
 
   async createFromQuote(quoteId: string, buyerId: string) {
     const quote = await this.prisma.quote.findFirst({
@@ -222,6 +226,34 @@ export class OrdersService {
     });
 
     return updatedOrder;
+  }
+
+  // Once the buyer has paid, only a refund by Finance can end the order
+  async cancelForBuyer(id: string, buyerId: string) {
+    const order = await this.prisma.order.findFirst({ where: { id, buyerId }, select: { status: true, requestId: true } });
+    if (!order) throw new NotFoundException('Order not found');
+    // The buyer may have paid a moment ago
+    await this.integrations.checkPendingPayments({ orderId: id });
+
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { id, status: { in: [...UNPAID_ORDER_STATUSES] } },
+        data: { status: OrderStatus.CANCELLED },
+      });
+      if (count === 0) {
+        throw new BadRequestException('This order can no longer be cancelled here. If you have paid, please write to us under “Messages with Amana”.');
+      }
+      await tx.request.update({ where: { id: order.requestId }, data: { status: REQUEST_STATUS_FOR_ORDER.CANCELLED } });
+      await tx.orderEvent.create({
+        data: {
+          orderId: id,
+          actorId: buyerId,
+          event: `ORDER_STATUS_CHANGED_TO_${OrderStatus.CANCELLED}`,
+          metadata: { previousStatus: order.status, newStatus: OrderStatus.CANCELLED },
+        },
+      });
+      return { id, status: OrderStatus.CANCELLED };
+    });
   }
 
   async trackFulfillment(id: string, progressData: {

@@ -1,19 +1,22 @@
 import { Test } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { OrdersService } from './orders.service';
+import { IntegrationsService } from '../integrations/integrations.service';
 import { PrismaService } from '../../db/prisma.service';
 import { OrderStatus, QuoteStatus, RequestStatus } from '@prisma/client';
 
 describe('OrdersService', () => {
   let ordersService: OrdersService;
   const tx = {
-    request: { updateMany: jest.fn() },
+    request: { updateMany: jest.fn(), update: jest.fn() },
     quote: { updateMany: jest.fn() },
-    order: { create: jest.fn() },
+    order: { create: jest.fn(), updateMany: jest.fn() },
+    orderEvent: { create: jest.fn() },
   };
+  const integrations = { checkPendingPayments: jest.fn() };
   const prisma = {
     quote: { findFirst: jest.fn() },
-    order: { findUnique: jest.fn() },
+    order: { findUnique: jest.fn(), findFirst: jest.fn() },
     orderEvent: { create: jest.fn() },
     $transaction: jest.fn((run: (client: typeof tx) => unknown) => run(tx)),
   };
@@ -21,7 +24,11 @@ describe('OrdersService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     const moduleRef = await Test.createTestingModule({
-      providers: [OrdersService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        OrdersService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: IntegrationsService, useValue: integrations },
+      ],
     }).compile();
 
     ordersService = moduleRef.get(OrdersService);
@@ -95,6 +102,44 @@ describe('OrdersService', () => {
 
       await expect(ordersService.createFromQuote('quote-id', 'buyer-id')).rejects.toThrow(BadRequestException);
       expect(tx.order.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('cancelForBuyer', () => {
+    beforeEach(() => {
+      prisma.order.findFirst.mockResolvedValue({ status: OrderStatus.CONFIRMED, requestId: 'request-id' });
+      tx.order.updateMany.mockResolvedValue({ count: 1 });
+    });
+
+    it('should cancel an unpaid order and its request, after asking Paystack', async () => {
+      integrations.checkPendingPayments.mockImplementationOnce(async () => expect(tx.order.updateMany).not.toHaveBeenCalled());
+      await ordersService.cancelForBuyer('ord-1', 'buyer-id');
+
+      expect(integrations.checkPendingPayments).toHaveBeenCalledWith({ orderId: 'ord-1' });
+      expect(tx.order.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ord-1', status: { in: ['CONFIRMED', 'PENDING_PAYMENT'] } },
+        data: { status: 'CANCELLED' },
+      });
+      expect(tx.request.update).toHaveBeenCalledWith({ where: { id: 'request-id' }, data: { status: 'CANCELLED' } });
+      expect(tx.orderEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ actorId: 'buyer-id', event: 'ORDER_STATUS_CHANGED_TO_CANCELLED' }),
+      });
+    });
+
+    it('should refuse once the order is paid', async () => {
+      tx.order.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(ordersService.cancelForBuyer('ord-1', 'buyer-id')).rejects.toThrow(BadRequestException);
+      expect(tx.request.update).not.toHaveBeenCalled();
+      expect(tx.orderEvent.create).not.toHaveBeenCalled();
+    });
+
+    it("should not find another buyer's order", async () => {
+      prisma.order.findFirst.mockResolvedValue(null);
+
+      await expect(ordersService.cancelForBuyer('ord-1', 'other-buyer')).rejects.toThrow(NotFoundException);
+      expect(prisma.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'ord-1', buyerId: 'other-buyer' } }));
+      expect(tx.order.updateMany).not.toHaveBeenCalled();
     });
   });
 

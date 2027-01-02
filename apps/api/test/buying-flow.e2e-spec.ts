@@ -192,5 +192,50 @@ describe('One order, from sign-up to payout', () => {
     expect((await pay().expect(201)).body).toMatchObject({ amount: 760_000, fee: 40_000, bankAccountNo: '0123456789' });
     await pay().expect(400);
     expect(await orderStatus()).toBe('CLOSED');
+    await call('admin', 'patch', `/admin/orders/${orderId}/status`, { status: 'REFUNDED' }).expect(400);
+  });
+
+  describe('when the buyer changes their mind', () => {
+    // A second request, already at the point where the buyer has approved a quote
+    const approvedOrder = async () => {
+      const buyer = await prisma.user.findUniqueOrThrow({ where: { email: 'buyer@e2e.test' } });
+      const place = { deliveryCity: 'Lagos', deliveryLga: 'Ikeja', deliveryAddress: '1 Test Road' };
+      const made = await prisma.request.create({
+        data: { buyerId: buyer.id, category: 'SOLAR_POWER', description: 'Batteries', status: 'QUOTED', ...place },
+      });
+      const quote = await prisma.quote.create({
+        data: { requestId: made.id, vendorId, totalAmount: 5_000, status: 'SENT', sharedAt: new Date(), validUntil: soon(7) },
+      });
+      const order = await call('buyer', 'post', `/orders/from-quote/${quote.id}`).expect(201);
+      return { id: order.body.id as string, requestId: made.id, quoteId: quote.id };
+    };
+
+    it('lets them cancel a request, which then takes no order', async () => {
+      const body = { category: 'SOLAR_POWER', description: 'One inverter', deliveryCity: 'Lagos', deliveryLga: 'Ikeja', deliveryAddress: '1 Test Road' };
+      const { id } = (await call('buyer', 'post', '/requests', body).expect(201)).body;
+      await call('vendor', 'post', `/requests/${id}/cancel`).expect(403);
+      expect((await call('buyer', 'post', `/requests/${id}/cancel`).expect(201)).body.status).toBe('CANCELLED');
+      await call('buyer', 'post', `/requests/${id}/cancel`).expect(400);
+      await call('admin', 'patch', `/admin/requests/${id}/status`, { status: 'UNDER_REVIEW' }).expect(400);
+    });
+
+    it('lets them cancel an unpaid order together with its request', async () => {
+      const order = await approvedOrder();
+      await call('buyer', 'post', `/requests/${order.requestId}/cancel`).expect(400);
+      await call('buyer', 'post', `/orders/${order.id}/cancel`).expect(201, { id: order.id, status: 'CANCELLED' });
+      expect((await call('buyer', 'get', `/requests/${order.requestId}`).expect(200)).body.status).toBe('CANCELLED');
+      await call('buyer', 'post', '/integration/initiate-payment', { orderId: order.id }).expect(400);
+    });
+
+    it('keeps an order whose payment Paystack has received, even before its message arrives', async () => {
+      const order = await approvedOrder();
+      paystack.request.mockReturnValue(of({ data: { data: { authorization_url: 'https://checkout.paystack.com/y' } } }));
+      const started = await call('buyer', 'post', '/integration/initiate-payment', { orderId: order.id }).expect(201);
+
+      const verified = { id: 2, status: 'success', reference: started.body.reference, amount: 500_000, currency: 'NGN' };
+      paystack.request.mockReturnValue(of({ data: { data: verified } }));
+      await call('buyer', 'post', `/orders/${order.id}/cancel`).expect(400);
+      expect((await call('buyer', 'get', `/orders/${order.id}`).expect(200)).body.status).toBe('PAID');
+    });
   });
 });

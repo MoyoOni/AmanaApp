@@ -36,6 +36,11 @@ export class RequestsController {
     return this.requestsService.update(id, user.id, dto);
   }
 
+  @Post(':id/cancel')
+  cancel(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.requestsService.cancel(id, user.id);
+  }
+
   @Post(':id/quotes/:quoteId/reject')
   rejectQuote(
     @CurrentUser() user: AuthUser,

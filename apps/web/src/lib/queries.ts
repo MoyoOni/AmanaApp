@@ -70,6 +70,8 @@ export const requestsApi = {
 
   get: (id: string) => api.get<RequestDetail>(`/requests/${id}`).then((r) => r.data),
 
+  cancel: (id: string) => api.post<RequestDetail>(`/requests/${id}/cancel`).then((r) => r.data),
+
   rejectQuote: ({ id, quoteId, reason }: { id: string; quoteId: string; reason: string }) =>
     api.post<RequestDetail>(`/requests/${id}/quotes/${quoteId}/reject`, { reason }).then((r) => r.data),
 

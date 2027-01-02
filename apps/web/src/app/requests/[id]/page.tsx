@@ -1,7 +1,10 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
+import { toast } from 'sonner';
+import { Button } from '@amana/ui';
+import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { RecordFiles } from '@/components/files/record-files';
 import { BuyerPage } from '@/components/layout/buyer-page';
 import { StageTrack } from '@/components/projects/stage-track';
@@ -10,6 +13,7 @@ import { Card } from '@/components/ui/card';
 import { LinkButton } from '@/components/ui/link-button';
 import { LoadState } from '@/components/ui/load-state';
 import { RequestStatusBadge } from '@/components/ui/status';
+import { errorMessage } from '@/lib/api';
 import { ordersApi } from '@/lib/orders-api';
 import { requestsApi } from '@/lib/queries';
 import { orderStage, requestStage } from '@/lib/stages';
@@ -19,12 +23,22 @@ const BACK = { label: 'Requests', href: '/dashboard/requests' };
 
 export default function RequestDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
   const { data: request, isLoading, refetch } = useQuery({
     queryKey: ['request-detail', id],
     queryFn: () => requestsApi.get(id),
     refetchOnMount: 'always',
   });
   const { data: orders } = useQuery({ queryKey: ['orders'], queryFn: ordersApi.list });
+  const cancel = useMutation({
+    mutationFn: () => requestsApi.cancel(id),
+    onSuccess: () => toast.success('Request cancelled.'),
+    onError: (error) => toast.error(errorMessage(error, 'The request could not be cancelled. Please try again.')),
+    onSettled: () => {
+      refetch();
+      queryClient.invalidateQueries({ queryKey: ['my-requests'] });
+    },
+  });
 
   if (!request) {
     return (
@@ -59,6 +73,16 @@ export default function RequestDetailPage() {
           )}
         </div>
         <StageTrack done={(order ? orderStage(order.status) : requestStage(request.status)).done} />
+        {QUOTE_APPROVAL_REQUEST_STATUSES.some((status) => status === request.status) && (
+          <Button
+            variant="ghost"
+            className="min-h-11 px-0 underline underline-offset-4"
+            loading={cancel.isPending}
+            onClick={() => window.confirm('Cancel this request? We will stop looking for quotes. This cannot be undone.') && cancel.mutate()}
+          >
+            Cancel request
+          </Button>
+        )}
       </Card>
 
       {request.quotes && request.quotes.length > 0 && <QuoteCompare request={request} quotes={request.quotes} onChange={refetch} />}

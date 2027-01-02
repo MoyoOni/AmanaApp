@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { Prisma, ProcurementCategory, QuoteStatus, RequestStatus, RequestUrgency } from '@prisma/client';
 
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
@@ -75,6 +76,30 @@ export class RequestsService {
         await this.refuseUpdate(id, buyerId, 'This request can no longer be changed, because Amana has started to review it');
       }
     }
+    return this.findOne(id, buyerId);
+  }
+
+  // From approval on there is an order, which is cancelled instead
+  async cancel(id: string, buyerId: string) {
+    const count = await this.prisma.$transaction(async (tx) => {
+      const request = await tx.request.findFirst({
+        where: { id, buyerId, status: { in: [...QUOTE_APPROVAL_REQUEST_STATUSES] } },
+        select: { status: true },
+      });
+      if (!request) return 0;
+      // Conditional, so that a quote approved at the same moment keeps its request
+      const cancelled = await tx.request.updateMany({
+        where: { id, status: request.status },
+        data: { status: RequestStatus.CANCELLED },
+      });
+      if (cancelled.count > 0) {
+        await tx.statusChange.create({
+          data: { requestId: id, actorId: buyerId, fromStatus: request.status, toStatus: RequestStatus.CANCELLED },
+        });
+      }
+      return cancelled.count;
+    });
+    if (count === 0) await this.refuseUpdate(id, buyerId, 'This request can no longer be cancelled');
     return this.findOne(id, buyerId);
   }
 

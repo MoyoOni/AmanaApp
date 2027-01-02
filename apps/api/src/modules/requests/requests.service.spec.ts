@@ -138,6 +138,38 @@ describe('RequestsService', () => {
     expect(prisma.statusChange.create).toHaveBeenCalledTimes(1);
   });
 
+  it('should cancel a request and record it', async () => {
+    prisma.request.findFirst.mockResolvedValue({ status: 'QUOTED' });
+    prisma.request.updateMany.mockResolvedValue({ count: 1 });
+
+    await service.cancel('req-1', 'buyer-1');
+
+    expect(prisma.request.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'req-1',
+      buyerId: 'buyer-1',
+      status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'SOURCING', 'QUOTED'] },
+    });
+    expect(prisma.request.updateMany).toHaveBeenCalledWith({ where: { id: 'req-1', status: 'QUOTED' }, data: { status: 'CANCELLED' } });
+    expect(prisma.statusChange.create).toHaveBeenCalledWith({
+      data: { requestId: 'req-1', actorId: 'buyer-1', fromStatus: 'QUOTED', toStatus: 'CANCELLED' },
+    });
+  });
+
+  it('should not cancel a request with an order, or one that a quote was just approved on', async () => {
+    prisma.request.findFirst.mockResolvedValueOnce(null).mockResolvedValue({ id: 'req-1', status: 'QUOTED' });
+    await expect(service.cancel('req-1', 'buyer-1')).rejects.toThrow(BadRequestException);
+    expect(prisma.request.updateMany).not.toHaveBeenCalled();
+
+    prisma.request.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.cancel('req-1', 'buyer-1')).rejects.toThrow(BadRequestException);
+    expect(prisma.statusChange.create).not.toHaveBeenCalled();
+  });
+
+  it("should not reveal another buyer's request when cancelling", async () => {
+    prisma.request.findFirst.mockResolvedValue(null);
+    await expect(service.cancel('req-1', 'buyer-2')).rejects.toThrow(NotFoundException);
+  });
+
   it('should hide open quotes from blocked vendors, but keep the approved one', async () => {
     prisma.request.findFirst.mockResolvedValue({ id: 'req-1' });
 

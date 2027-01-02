@@ -31,6 +31,12 @@ export class OrdersController {
     return this.ordersService.createFromQuote(quoteId, user.id);
   }
 
+  @Post(':id/cancel')
+  @Roles(UserRole.BUYER)
+  async cancelOrder(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.ordersService.cancelForBuyer(id, user.id);
+  }
+
   @Get()
   @Roles(UserRole.BUYER, UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
   async findAllOrders(
