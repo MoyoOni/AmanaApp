@@ -21,7 +21,7 @@ export class StorageService {
     this.bucket = config.get<string>('S3_BUCKET') ?? 'amana';
     this.client = new S3Client({
       region: config.get<string>('AWS_REGION') ?? 'us-east-1',
-      // MinIO has no separate address per bucket
+      // The local storage has no separate address per bucket
       ...(endpoint && { endpoint, forcePathStyle: true }),
       // Without keys, the server's own AWS role is used
       ...(accessKeyId && secretAccessKey && { credentials: { accessKeyId, secretAccessKey } }),
