@@ -87,7 +87,7 @@ export default function VendorLogisticsPage() {
       </div>
 
       <div className="flex justify-between mb-6">
-        <select
+        <select aria-label="Filter by status"
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
           className="border border-gray-300 rounded-md px-3 py-2 text-sm"
@@ -105,7 +105,7 @@ export default function VendorLogisticsPage() {
         <h2 className="text-xl font-semibold mb-4">Active Shipments</h2>
         
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
@@ -121,20 +121,20 @@ export default function VendorLogisticsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredShipments.map((shipment) => (
                 <tr key={shipment.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{shipment.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.orderId.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.order.buyerId.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{shipment.deliveryAddress}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.trackingRef || '-'}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{shipment.id.substring(0, 8)}...</td>
+                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.orderId.substring(0, 8)}...</td>
+                  <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.order.buyerId.substring(0, 8)}...</td>
+                  <td data-label="Delivery Address" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{shipment.deliveryAddress}</td>
+                  <td data-label="Tracking Ref" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.trackingRef || '-'}</td>
+                  <td data-label="ETA" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {shipment.eta ? new Date(shipment.eta).toLocaleDateString() : '-'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={shipment.status} />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex flex-col space-y-2">
-                      <select
+                      <select aria-label="Change status"
                         value={shipment.status}
                         onChange={(e) => handleStatusChange(shipment.id, e.target.value as ShipmentStatus)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
@@ -171,7 +171,7 @@ export default function VendorLogisticsPage() {
 
       {/* Tracking Modal */}
       {trackingModalOpen && selectedShipment && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg max-w-2xl w-full max-h-96 overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">

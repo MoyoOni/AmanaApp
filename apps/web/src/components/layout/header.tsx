@@ -6,6 +6,8 @@ import { Button } from '@amana/ui';
 interface HeaderProps {
   title: string;
   subtitle?: string;
+  // Pages inside the portals have their own main heading
+  isPageHeading?: boolean;
   onMenuClick?: () => void;
   action?: {
     label: string;
@@ -13,7 +15,9 @@ interface HeaderProps {
   };
 }
 
-export function Header({ title, subtitle, onMenuClick, action }: HeaderProps) {
+export function Header({ title, subtitle, isPageHeading = true, onMenuClick, action }: HeaderProps) {
+  const Title = isPageHeading ? 'h1' : 'p';
+
   return (
     <header className="h-16 bg-white border-b border-[#e2e5ea] flex items-center justify-between px-6 sticky top-0 z-20">
       <div className="flex items-center gap-3 min-w-0">
@@ -30,7 +34,7 @@ export function Header({ title, subtitle, onMenuClick, action }: HeaderProps) {
           </button>
         )}
         <div className="min-w-0">
-          <h1 className="text-lg font-semibold text-[#1a1a2e]">{title}</h1>
+          <Title className="text-lg font-semibold text-[#1a1a2e]">{title}</Title>
           {subtitle && <p className="text-sm text-gray-500 truncate">{subtitle}</p>}
         </div>
       </div>

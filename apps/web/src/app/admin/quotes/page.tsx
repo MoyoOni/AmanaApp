@@ -93,7 +93,7 @@ export default function AdminQuotesPage() {
           <h2 className="text-xl font-semibold">All Quotes</h2>
           
           <div className="flex flex-wrap gap-3">
-            <select 
+            <select aria-label="Filter by status" 
               value={filters.status}
               onChange={(e) => setFilters({...filters, status: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
@@ -106,7 +106,7 @@ export default function AdminQuotesPage() {
               ))}
             </select>
             
-            <input
+            <input aria-label="Filter by vendor"
               type="text"
               placeholder="Filter by vendor..."
               value={filters.vendor}
@@ -117,7 +117,7 @@ export default function AdminQuotesPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
@@ -134,21 +134,21 @@ export default function AdminQuotesPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredQuotes.map((quote) => (
                 <tr key={quote.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{quote.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.requestId.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.vendor?.legalName ?? 'N/A'}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.request.buyer.name}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{quote.totalAmount.toLocaleString()}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(quote.validUntil)}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{quote.id.substring(0, 8)}...</td>
+                  <td data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.requestId.substring(0, 8)}...</td>
+                  <td data-label="Vendor" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.vendor?.legalName ?? 'N/A'}</td>
+                  <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.request.buyer.name}</td>
+                  <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{quote.totalAmount.toLocaleString()}</td>
+                  <td data-label="Validity" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(quote.validUntil)}</td>
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={quote.status} />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Recommended" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {quote.isRecommended ? '✅ Yes' : 'No'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
-                      <select
+                      <select aria-label="Change status"
                         value={quote.status}
                         disabled={!isOpen(quote.status)}
                         onChange={(e) => handleUpdateStatus(quote.id, e.target.value)}

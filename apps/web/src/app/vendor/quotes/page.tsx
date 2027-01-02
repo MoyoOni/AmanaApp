@@ -33,7 +33,7 @@ export default function VendorQuotesPage() {
   if (!isHydrated) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -43,7 +43,7 @@ export default function VendorQuotesPage() {
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-6">
         <h2 className="text-xl font-semibold mb-4">Access Denied</h2>
         <p className="text-gray-600 mb-4">Only vendors can access this area</p>
-        <Link href="/login" className="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
+        <Link href="/login" className="px-6 py-3 bg-primary text-white rounded-md hover:bg-primary-dark transition-colors">
           Sign In
         </Link>
       </div>
@@ -67,7 +67,7 @@ export default function VendorQuotesPage() {
             onClick={() => setStatusFilter('ALL')}
             className={`px-4 py-2 rounded-md text-sm font-medium ${
               statusFilter === 'ALL'
-                ? 'bg-blue-600 text-white'
+                ? 'bg-primary text-white'
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >
@@ -77,7 +77,7 @@ export default function VendorQuotesPage() {
             onClick={() => setStatusFilter(QuoteStatus.DRAFT)}
             className={`px-4 py-2 rounded-md text-sm font-medium ${
               statusFilter === QuoteStatus.DRAFT
-                ? 'bg-blue-600 text-white'
+                ? 'bg-primary text-white'
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >
@@ -87,7 +87,7 @@ export default function VendorQuotesPage() {
             onClick={() => setStatusFilter(QuoteStatus.SENT)}
             className={`px-4 py-2 rounded-md text-sm font-medium ${
               statusFilter === QuoteStatus.SENT
-                ? 'bg-blue-600 text-white'
+                ? 'bg-primary text-white'
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >
@@ -118,7 +118,7 @@ export default function VendorQuotesPage() {
 
       {isLoading ? (
         <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
         </div>
       ) : isError ? (
         <LoadState isLoading={false} what="your quotes" onRetry={refetch} />
@@ -129,13 +129,13 @@ export default function VendorQuotesPage() {
               ? "You haven't created any quotes yet." 
               : `No ${statusFilter.toLowerCase()} quotes.`}
           </p>
-          <Link href="/vendor/quotes/new" className="mt-4 inline-block bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">
+          <Link href="/vendor/quotes/new" className="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
             Create New Quote
           </Link>
         </Card>
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request</th>
@@ -149,30 +149,30 @@ export default function VendorQuotesPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredQuotes.map((quote) => (
                 <tr key={quote.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <Link href={`/vendor/quotes/${quote.id}`} className="text-blue-600 hover:underline">
+                  <td data-label="Request" className="px-6 py-4 whitespace-nowrap">
+                    <Link href={`/vendor/quotes/${quote.id}`} className="text-primary hover:underline">
                       {quote.request.description.substring(0, 40)}{quote.request.description.length > 40 ? '...' : ''}
                     </Link>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {formatNgn(quote.totalAmount)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={quote.status} />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Valid Until" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(quote.validUntil).toLocaleDateString()}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(quote.createdAt).toLocaleDateString()}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <Link href={`/vendor/quotes/${quote.id}`} className="text-blue-600 hover:underline mr-4">
+                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <Link href={`/vendor/quotes/${quote.id}`} className="text-primary hover:underline mr-4">
                       View
                     </Link>
                     {quote.status === 'DRAFT' && (
                       <>
-                        <Link href={`/vendor/quotes/${quote.id}/edit`} className="text-blue-600 hover:underline mr-4">
+                        <Link href={`/vendor/quotes/${quote.id}/edit`} className="text-primary hover:underline mr-4">
                           Edit
                         </Link>
                         <button

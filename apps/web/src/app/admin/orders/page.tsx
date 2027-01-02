@@ -90,7 +90,7 @@ export default function AdminOrdersPage() {
           <h2 className="text-xl font-semibold">All Orders</h2>
           
           <div className="flex flex-wrap gap-3">
-            <select 
+            <select aria-label="Filter by status" 
               value={filters.status}
               onChange={(e) => setFilters({...filters, status: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
@@ -103,7 +103,7 @@ export default function AdminOrdersPage() {
               ))}
             </select>
             
-            <select 
+            <select aria-label="Filter by payments" 
               value={filters.paymentStatus}
               onChange={(e) => setFilters({...filters, paymentStatus: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
@@ -119,7 +119,7 @@ export default function AdminOrdersPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
@@ -136,21 +136,21 @@ export default function AdminOrdersPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredOrders.map((order) => (
                 <tr key={order.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{order.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.requestId.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.buyer.name}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.quote.vendor?.legalName ?? 'N/A'}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{order.totalAmount.toLocaleString()}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(order.quote.deliveryWindowEnd)}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{order.id.substring(0, 8)}...</td>
+                  <td data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.requestId.substring(0, 8)}...</td>
+                  <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.buyer.name}</td>
+                  <td data-label="Vendor" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.quote.vendor?.legalName ?? 'N/A'}</td>
+                  <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{order.totalAmount.toLocaleString()}</td>
+                  <td data-label="Est. Delivery" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(order.quote.deliveryWindowEnd)}</td>
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={order.status} />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Payment" className="px-6 py-4 whitespace-nowrap">
                     {order.payments[0] ? <RequestStatusBadge status={order.payments[0].status} /> : 'None'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
-                      <select
+                      <select aria-label="Change status"
                         value={order.status}
                         disabled={ORDER_STATUS_TRANSITIONS[order.status].length === 0}
                         onChange={(e) => handleUpdateStatus(order.id, e.target.value as AdminOrder['status'])}

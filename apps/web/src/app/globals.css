@@ -27,3 +27,66 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* Fingers need a larger target than a mouse pointer */
+@media (pointer: coarse) {
+  button,
+  select,
+  input:not([type='checkbox'], [type='radio']) {
+    min-height: 2.75rem;
+  }
+}
+
+/* On a phone, each row becomes a card and each cell shows its column name */
+@media (width < 48rem) {
+  .phone-cards,
+  .phone-cards tbody,
+  .phone-cards tr,
+  .phone-cards td {
+    display: block;
+  }
+
+  .phone-cards thead {
+    display: none;
+  }
+
+  .phone-cards tr {
+    padding: 0.75rem 1rem;
+  }
+
+  .phone-cards td {
+    max-width: none;
+    padding: 0.25rem 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .phone-cards td[data-label] {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .phone-cards td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  .phone-cards td[data-label] > * {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .phone-cards select {
+    max-width: 100%;
+  }
+
+  .phone-cards td a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}

@@ -38,7 +38,7 @@ export default function DashboardPage() {
   if (!isHydrated || (isAuthenticated && !isHome)) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -47,7 +47,7 @@ export default function DashboardPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-6">
         <h2 className="text-xl font-semibold mb-4">Please sign in to access your dashboard</h2>
-        <Link href="/login" className="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
+        <Link href="/login" className="px-6 py-3 bg-primary text-white rounded-md hover:bg-primary-dark transition-colors">
           Sign In
         </Link>
       </div>
@@ -87,20 +87,20 @@ export default function DashboardPage() {
         
         {isLoading ? (
           <div className="flex justify-center items-center h-32">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
           </div>
         ) : isError ? (
           <LoadState isLoading={false} what="your requests" onRetry={refetch} />
         ) : requests.length === 0 ? (
           <Card className="p-6 text-center">
             <p className="text-gray-500">You haven't created any requests yet.</p>
-            <Link href="/requests/new" className="mt-4 inline-block bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">
+            <Link href="/requests/new" className="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
               Create Your First Request
             </Link>
           </Card>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="phone-cards min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
@@ -114,24 +114,24 @@ export default function DashboardPage() {
               <tbody className="bg-white divide-y divide-gray-200">
                 {requests.slice(0, 5).map((request: RequestDetail) => (
                   <tr key={request.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <Link href={`/requests/${request.id}`} className="text-blue-600 hover:underline">
+                    <td data-label="Title" className="px-6 py-4 whitespace-nowrap">
+                      <Link href={`/requests/${request.id}`} className="text-primary hover:underline">
                         {requestTitle(request.description)}
                       </Link>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td data-label="Category" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {categoryLabel(request.category)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                       <RequestStatusBadge status={request.status} />
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td data-label="Urgency" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {urgencyLabel(request.urgency)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td data-label="Budget" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {formatBudget(request.budgetMin, request.budgetMax)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td data-label="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {new Date(request.createdAt).toLocaleDateString()}
                     </td>
                   </tr>
@@ -140,7 +140,7 @@ export default function DashboardPage() {
             </table>
             
             <div className="mt-4 text-right">
-              <Link href="/dashboard/requests" className="text-blue-600 hover:underline text-sm">
+              <Link href="/dashboard/requests" className="inline-flex min-h-11 items-center text-primary hover:underline text-sm">
                 View all requests →
               </Link>
             </div>

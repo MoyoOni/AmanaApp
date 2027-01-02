@@ -90,7 +90,7 @@ export default function AdminDashboardPage() {
         <Card className="p-6">
           <h2 className="text-xl font-semibold mb-4">Recent Requests</h2>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="phone-cards min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
@@ -103,11 +103,11 @@ export default function AdminDashboardPage() {
               <tbody className="bg-white divide-y divide-gray-200">
                 {recentRequests.map((request) => (
                   <tr key={request.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{request.id.substring(0, 8)}...</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{request.description}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.buyer.name}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{categoryLabel(request.category)}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{request.id.substring(0, 8)}...</td>
+                    <td data-label="Description" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{request.description}</td>
+                    <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.buyer.name}</td>
+                    <td data-label="Category" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{categoryLabel(request.category)}</td>
+                    <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                       <RequestStatusBadge status={request.status} />
                     </td>
                   </tr>

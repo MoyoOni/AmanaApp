@@ -31,7 +31,7 @@ export default function ProfilePage() {
   if (!isHydrated) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -40,7 +40,7 @@ export default function ProfilePage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-6">
         <h2 className="text-xl font-semibold mb-4">Please sign in to view your profile</h2>
-        <Link href="/login" className="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
+        <Link href="/login" className="px-6 py-3 bg-primary text-white rounded-md hover:bg-primary-dark transition-colors">
           Sign In
         </Link>
       </div>
@@ -56,7 +56,7 @@ export default function ProfilePage() {
 
       {isLoading ? (
         <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
         </div>
       ) : isError ? (
         <LoadState isLoading={false} what="your profile" onRetry={refetch} />
@@ -68,7 +68,7 @@ export default function ProfilePage() {
         <div className="space-y-6">
           <Card className="p-6">
             <div className="flex items-center">
-              <div className="w-16 h-16 rounded-full bg-blue-500 flex items-center justify-center text-white text-xl font-bold mr-4">
+              <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center text-white text-xl font-bold mr-4">
                 {profile.name.charAt(0).toUpperCase()}
               </div>
               <div>
@@ -112,7 +112,7 @@ export default function ProfilePage() {
             </Button>
             <Link 
               href="/dashboard" 
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+              className="inline-flex min-h-11 items-center px-4 py-2 bg-primary text-white rounded-md hover:bg-primary-dark"
             >
               Back to Dashboard
             </Link>

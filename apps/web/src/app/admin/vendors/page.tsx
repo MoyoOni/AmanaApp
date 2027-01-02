@@ -89,7 +89,7 @@ export default function AdminVendorsPage() {
           <h2 className="text-xl font-semibold">All Vendors</h2>
           
           <div className="flex flex-wrap gap-3">
-            <select 
+            <select aria-label="Filter by status" 
               value={filters.status}
               onChange={(e) => setFilters({...filters, status: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
@@ -102,7 +102,7 @@ export default function AdminVendorsPage() {
               ))}
             </select>
             
-            <select 
+            <select aria-label="Filter by tier" 
               value={filters.tier}
               onChange={(e) => setFilters({...filters, tier: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
@@ -115,7 +115,7 @@ export default function AdminVendorsPage() {
               ))}
             </select>
             
-            <select
+            <select aria-label="Filter by category"
               value={filters.category}
               onChange={(e) => setFilters({...filters, category: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
@@ -131,7 +131,7 @@ export default function AdminVendorsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
@@ -147,18 +147,18 @@ export default function AdminVendorsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredVendors.map((vendor) => (
                 <tr key={vendor.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{vendor.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{vendor.id.substring(0, 8)}...</td>
+                  <td data-label="Name" className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">{vendor.legalName}</div>
                     <div className="text-sm text-gray-500">{vendor.contactName}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Categories" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {vendor.categories.map(categoryLabel).join(', ')}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Regions" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {vendor.regions.join(', ')}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Tier" className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
                       ${vendor.tier === VendorTier.GOLD ? 'bg-yellow-100 text-yellow-800' : 
                         vendor.tier === VendorTier.SILVER ? 'bg-gray-100 text-gray-800' : 
@@ -166,15 +166,15 @@ export default function AdminVendorsPage() {
                       {vendor.tier}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="On Time" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {Math.round(vendor.onTimeRate)}%
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={vendor.status} />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
-                      <select
+                      <select aria-label="Change status"
                         value={vendor.status}
                         onChange={(e) => handleUpdateVettingStatus(vendor.id, e.target.value)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"

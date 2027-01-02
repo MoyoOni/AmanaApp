@@ -16,7 +16,6 @@ export function Select({ className, error, placeholder, options, ...props }: Sel
           'focus:border-[#0F4C75] focus:ring-2 focus:ring-[#0F4C75]/20',
           error && 'border-red-400 focus:border-red-400 focus:ring-red-400/20',
           'disabled:bg-[#f3f4f6] disabled:cursor-not-allowed',
-          !props.value && 'text-[#9ca3af]',
           className,
         )}
         {...props}

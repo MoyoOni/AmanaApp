@@ -34,7 +34,7 @@ export function PortalShell({ navItems, title, subtitle, children }: PortalShell
       <Sidebar navItems={navItems} isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
       <div className="flex flex-col flex-1 overflow-hidden lg:pl-60" inert={isMenuOpen}>
-        <Header title={title} subtitle={subtitle} onMenuClick={() => setIsMenuOpen(true)} />
+        <Header title={title} subtitle={subtitle} isPageHeading={false} onMenuClick={() => setIsMenuOpen(true)} />
 
         <main className="flex-1 overflow-y-auto p-6 bg-gray-50">
           <div className="max-w-7xl mx-auto">{children}</div>

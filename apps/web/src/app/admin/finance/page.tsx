@@ -83,7 +83,7 @@ export default function AdminFinancePage() {
       <Card className="p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold">Latest 50 Payments</h2>
-          <select
+          <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="border border-gray-300 rounded-md px-3 py-2 text-sm"
@@ -98,7 +98,7 @@ export default function AdminFinancePage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
@@ -113,15 +113,15 @@ export default function AdminFinancePage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {payments.map((payment) => (
                 <tr key={payment.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{payment.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.orderId.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatAmount(payment.amount, payment.currency)}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.gateway}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.type}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{payment.id.substring(0, 8)}...</td>
+                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.orderId.substring(0, 8)}...</td>
+                  <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatAmount(payment.amount, payment.currency)}</td>
+                  <td data-label="Gateway" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.gateway}</td>
+                  <td data-label="Type" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.type}</td>
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={payment.status} />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Date" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(payment.createdAt).toLocaleDateString()}
                   </td>
                 </tr>

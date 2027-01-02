@@ -117,7 +117,7 @@ export default function AdminLogisticsPage() {
       </div>
 
       <div className="flex justify-between mb-6">
-        <select
+        <select aria-label="Filter by status"
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
           className="border border-gray-300 rounded-md px-3 py-2 text-sm"
@@ -145,8 +145,9 @@ export default function AdminLogisticsPage() {
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Order ID</label>
+                <label htmlFor="order-id" className="block text-sm font-medium text-gray-700 mb-1">Order ID</label>
                 <input
+                  id="order-id"
                   type="text"
                   name="orderId"
                   value={formData.orderId}
@@ -157,8 +158,9 @@ export default function AdminLogisticsPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Vendor ID</label>
+                <label htmlFor="vendor-id" className="block text-sm font-medium text-gray-700 mb-1">Vendor ID</label>
                 <input
+                  id="vendor-id"
                   type="text"
                   name="vendorId"
                   value={formData.vendorId}
@@ -169,8 +171,9 @@ export default function AdminLogisticsPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Pickup Address</label>
+                <label htmlFor="pickup-address" className="block text-sm font-medium text-gray-700 mb-1">Pickup Address</label>
                 <input
+                  id="pickup-address"
                   type="text"
                   name="pickupAddress"
                   value={formData.pickupAddress}
@@ -180,8 +183,9 @@ export default function AdminLogisticsPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Address</label>
+                <label htmlFor="delivery-address" className="block text-sm font-medium text-gray-700 mb-1">Delivery Address</label>
                 <input
+                  id="delivery-address"
                   type="text"
                   name="deliveryAddress"
                   value={formData.deliveryAddress}
@@ -192,8 +196,9 @@ export default function AdminLogisticsPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Carrier Name</label>
+                <label htmlFor="carrier-name" className="block text-sm font-medium text-gray-700 mb-1">Carrier Name</label>
                 <input
+                  id="carrier-name"
                   type="text"
                   name="carrierName"
                   value={formData.carrierName}
@@ -203,8 +208,9 @@ export default function AdminLogisticsPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Carrier Phone</label>
+                <label htmlFor="carrier-phone" className="block text-sm font-medium text-gray-700 mb-1">Carrier Phone</label>
                 <input
+                  id="carrier-phone"
                   type="text"
                   name="carrierPhone"
                   value={formData.carrierPhone}
@@ -214,8 +220,9 @@ export default function AdminLogisticsPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Tracking Reference</label>
+                <label htmlFor="tracking-reference" className="block text-sm font-medium text-gray-700 mb-1">Tracking Reference</label>
                 <input
+                  id="tracking-reference"
                   type="text"
                   name="trackingRef"
                   value={formData.trackingRef}
@@ -225,8 +232,9 @@ export default function AdminLogisticsPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">ETA</label>
+                <label htmlFor="eta" className="block text-sm font-medium text-gray-700 mb-1">ETA</label>
                 <input
+                  id="eta"
                   type="datetime-local"
                   name="eta"
                   value={formData.eta}
@@ -245,7 +253,7 @@ export default function AdminLogisticsPage() {
         <h2 className="text-xl font-semibold mb-4">Shipments</h2>
         
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
@@ -261,23 +269,23 @@ export default function AdminLogisticsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredShipments.map((shipment) => (
                 <tr key={shipment.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{shipment.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.orderId.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.vendor.legalName}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{shipment.id.substring(0, 8)}...</td>
+                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.orderId.substring(0, 8)}...</td>
+                  <td data-label="Vendor" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.vendor.legalName}</td>
+                  <td data-label="Carrier" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {shipment.carrierName || '-'}<br />
                     <span className="text-gray-400">{shipment.carrierPhone || '-'}</span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.trackingRef || '-'}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Tracking" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.trackingRef || '-'}</td>
+                  <td data-label="ETA" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {shipment.eta ? new Date(shipment.eta).toLocaleDateString() : '-'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={shipment.status} />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex flex-col space-y-2">
-                      <select
+                      <select aria-label="Change status"
                         value={shipment.status}
                         onChange={(e) => handleStatusChange(shipment.id, e.target.value as ShipmentStatus)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"

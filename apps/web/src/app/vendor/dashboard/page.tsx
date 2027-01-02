@@ -28,7 +28,7 @@ export default function VendorDashboardPage() {
   if (!isHydrated) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -38,7 +38,7 @@ export default function VendorDashboardPage() {
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-6">
         <h2 className="text-xl font-semibold mb-4">Access Denied</h2>
         <p className="text-gray-600 mb-4">Only vendors can access this area</p>
-        <Link href="/login" className="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
+        <Link href="/login" className="px-6 py-3 bg-primary text-white rounded-md hover:bg-primary-dark transition-colors">
           Sign In
         </Link>
       </div>
@@ -84,20 +84,20 @@ export default function VendorDashboardPage() {
         
         {isLoading ? (
           <div className="flex justify-center items-center h-32">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
           </div>
         ) : isError ? (
           <LoadState isLoading={false} what="your quotes" onRetry={refetch} />
         ) : quotes.length === 0 ? (
           <Card className="p-6 text-center">
             <p className="text-gray-500">You haven't created any quotes yet.</p>
-            <Link href="/vendor/quotes/new" className="mt-4 inline-block bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">
+            <Link href="/vendor/quotes/new" className="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
               Create Your First Quote
             </Link>
           </Card>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="phone-cards min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request</th>
@@ -110,21 +110,21 @@ export default function VendorDashboardPage() {
               <tbody className="bg-white divide-y divide-gray-200">
                 {quotes.slice(0, 5).map((quote) => (
                   <tr key={quote.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <Link href={`/vendor/quotes/${quote.id}`} className="text-blue-600 hover:underline">
+                    <td data-label="Request" className="px-6 py-4 whitespace-nowrap">
+                      <Link href={`/vendor/quotes/${quote.id}`} className="text-primary hover:underline">
                         {quote.request.description.substring(0, 40)}{quote.request.description.length > 40 ? '...' : ''}
                       </Link>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {formatNgn(quote.totalAmount)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                       <RequestStatusBadge status={quote.status} />
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td data-label="Valid Until" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {new Date(quote.validUntil).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td data-label="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {new Date(quote.createdAt).toLocaleDateString()}
                     </td>
                   </tr>
@@ -133,7 +133,7 @@ export default function VendorDashboardPage() {
             </table>
             
             <div className="mt-4 text-right">
-              <Link href="/vendor/quotes" className="text-blue-600 hover:underline text-sm">
+              <Link href="/vendor/quotes" className="inline-flex min-h-11 items-center text-primary hover:underline text-sm">
                 View all quotes →
               </Link>
             </div>

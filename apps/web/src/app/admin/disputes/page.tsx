@@ -130,7 +130,7 @@ export default function AdminDisputesPage() {
         
         <Card className="p-4 text-center">
           <h3 className="text-lg font-medium text-gray-900">Investigating</h3>
-          <p className="text-2xl font-bold mt-2 text-blue-600">{stats.underInvestigation}</p>
+          <p className="text-2xl font-bold mt-2 text-primary">{stats.underInvestigation}</p>
         </Card>
         
         <Card className="p-4 text-center">
@@ -150,7 +150,7 @@ export default function AdminDisputesPage() {
           <h2 className="text-xl font-semibold">Disputes</h2>
           
           <div className="flex flex-wrap gap-3">
-            <select 
+            <select aria-label="Filter by status" 
               value={filters.status}
               onChange={(e) => {
                 setFilters({...filters, status: e.target.value});
@@ -166,7 +166,7 @@ export default function AdminDisputesPage() {
               ))}
             </select>
             
-            <select 
+            <select aria-label="Filter by type" 
               value={filters.type}
               onChange={(e) => {
                 setFilters({...filters, type: e.target.value});
@@ -182,7 +182,7 @@ export default function AdminDisputesPage() {
               ))}
             </select>
             
-            <select 
+            <select aria-label="Filter by severity" 
               value={filters.severity}
               onChange={(e) => {
                 setFilters({...filters, severity: e.target.value});
@@ -201,7 +201,7 @@ export default function AdminDisputesPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
@@ -216,10 +216,10 @@ export default function AdminDisputesPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {disputes.map((dispute) => (
                 <tr key={dispute.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{dispute.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dispute.order.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{readableCode(dispute.type)}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{dispute.id.substring(0, 8)}...</td>
+                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dispute.order.id.substring(0, 8)}...</td>
+                  <td data-label="Type" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{readableCode(dispute.type)}</td>
+                  <td data-label="Severity" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     <span className={`px-2 py-1 text-xs rounded-full ${
                       dispute.severity === 'CRITICAL' ? 'bg-red-100 text-red-800' :
                       dispute.severity === 'MAJOR' ? 'bg-orange-100 text-orange-800' :
@@ -228,13 +228,13 @@ export default function AdminDisputesPage() {
                       {readableCode(dispute.severity)}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dispute.raisedBy.name}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Raised By" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dispute.raisedBy.name}</td>
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={dispute.status} />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex flex-col space-y-2">
-                      <select
+                      <select aria-label="Change status"
                         value={dispute.status}
                         onChange={(e) => handleUpdateStatus(dispute.id, e.target.value as DisputeStatus)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"

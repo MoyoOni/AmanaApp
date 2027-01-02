@@ -177,8 +177,9 @@ export default function AdminBundlesPage() {
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Name</label>
                 <input
+                  id="name"
                   type="text"
                   name="name"
                   value={formData.name}
@@ -189,8 +190,9 @@ export default function AdminBundlesPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-1">Category</label>
                 <select
+                  id="category"
                   name="category"
                   value={formData.category}
                   onChange={handleInputChange}
@@ -206,8 +208,9 @@ export default function AdminBundlesPage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Tier</label>
+                <label htmlFor="tier" className="block text-sm font-medium text-gray-700 mb-1">Tier</label>
                 <input
+                  id="tier"
                   type="text"
                   name="tier"
                   value={formData.tier}
@@ -220,7 +223,7 @@ export default function AdminBundlesPage() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Price Range (NGN)</label>
                 <div className="flex space-x-2">
-                  <input
+                  <input aria-label="Minimum price (NGN)"
                     type="number"
                     name="priceMinNgn"
                     value={formData.priceMinNgn}
@@ -228,7 +231,7 @@ export default function AdminBundlesPage() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-md"
                     placeholder="Min"
                   />
-                  <input
+                  <input aria-label="Maximum price (NGN)"
                     type="number"
                     name="priceMaxNgn"
                     value={formData.priceMaxNgn}
@@ -241,8 +244,9 @@ export default function AdminBundlesPage() {
             </div>
             
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+              <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">Description</label>
               <textarea
+                id="description"
                 name="description"
                 value={formData.description}
                 onChange={handleInputChange}
@@ -263,7 +267,7 @@ export default function AdminBundlesPage() {
               {formData.components.map((comp, index) => (
                 <div key={index} className="grid grid-cols-12 gap-2 mb-2 items-end">
                   <div className="col-span-3">
-                    <input
+                    <input aria-label={`Component ${index + 1}: name`}
                       type="text"
                       value={comp.name}
                       onChange={(e) => handleComponentChange(index, 'name', e.target.value)}
@@ -272,7 +276,7 @@ export default function AdminBundlesPage() {
                     />
                   </div>
                   <div className="col-span-3">
-                    <input
+                    <input aria-label={`Component ${index + 1}: description`}
                       type="text"
                       value={comp.description}
                       onChange={(e) => handleComponentChange(index, 'description', e.target.value)}
@@ -281,7 +285,7 @@ export default function AdminBundlesPage() {
                     />
                   </div>
                   <div className="col-span-1">
-                    <input
+                    <input aria-label={`Component ${index + 1}: qty`}
                       type="number"
                       value={comp.quantity}
                       onChange={(e) => handleComponentChange(index, 'quantity', parseFloat(e.target.value))}
@@ -290,7 +294,7 @@ export default function AdminBundlesPage() {
                     />
                   </div>
                   <div className="col-span-1">
-                    <input
+                    <input aria-label={`Component ${index + 1}: unit`}
                       type="text"
                       value={comp.unit}
                       onChange={(e) => handleComponentChange(index, 'unit', e.target.value)}
@@ -299,7 +303,7 @@ export default function AdminBundlesPage() {
                     />
                   </div>
                   <div className="col-span-2">
-                    <input
+                    <input aria-label={`Component ${index + 1}: min price`}
                       type="number"
                       value={comp.minUnitPrice}
                       onChange={(e) => handleComponentChange(index, 'minUnitPrice', parseFloat(e.target.value))}
@@ -308,7 +312,7 @@ export default function AdminBundlesPage() {
                     />
                   </div>
                   <div className="col-span-2">
-                    <input
+                    <input aria-label={`Component ${index + 1}: max price`}
                       type="number"
                       value={comp.maxUnitPrice}
                       onChange={(e) => handleComponentChange(index, 'maxUnitPrice', parseFloat(e.target.value))}
@@ -355,7 +359,7 @@ export default function AdminBundlesPage() {
         <h2 className="text-xl font-semibold mb-4">Existing Bundles</h2>
         
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
@@ -370,26 +374,26 @@ export default function AdminBundlesPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {bundles.map((bundle) => (
                 <tr key={bundle.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Name" className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">{bundle.name}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Category" className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm text-gray-500">{categoryLabel(bundle.category)}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{bundle.tier}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Tier" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{bundle.tier}</td>
+                  <td data-label="Components" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {bundle.components.length} components
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-label="Price Range" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     ₦{bundle.priceMinNgn?.toLocaleString() || '0'} - ₦{bundle.priceMaxNgn?.toLocaleString() || '∞'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
                       ${bundle.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                       {bundle.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
                       <Button 
                         variant="secondary" 
