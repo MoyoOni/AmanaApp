@@ -7,6 +7,7 @@ import { Button } from '@amana/ui';
 import { bundlesApi } from '@/lib/bundles-api';
 import { Bundle, ProcurementCategory } from '@amana/core';
 import Link from 'next/link';
+import { VettedVendorsNote } from '@/components/ui/trust-note';
 import { LoadState } from '@/components/ui/load-state';
 import { categoryLabel } from '@/lib/status';
 
@@ -67,6 +68,9 @@ export default function BundlesPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Pre-configured Bundles</h1>
         <p className="text-gray-600">Browse and select from our pre-configured procurement bundles</p>
+        <div className="mt-4">
+          <VettedVendorsNote />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
