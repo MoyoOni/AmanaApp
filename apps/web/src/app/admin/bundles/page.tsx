@@ -9,6 +9,7 @@ import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import { categoryLabel, readableCode } from '@/lib/status';
+import { useIsAdmin } from '@/store/auth';
 
 const EMPTY_FORM = {
   name: '',
@@ -25,6 +26,7 @@ const EMPTY_FORM = {
 };
 
 export default function AdminBundlesPage() {
+  const isAdmin = useIsAdmin();
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -149,18 +151,20 @@ export default function AdminBundlesPage() {
         <p className="mt-2 text-gray-600">Create and manage pre-configured procurement bundles</p>
       </div>
 
-      <div className="flex justify-between mb-6">
-        <Button 
-          variant="primary" 
-          onClick={() => {
-            setShowCreateForm(!showCreateForm);
-            setEditingBundle(null);
-            setFormData(EMPTY_FORM);
-          }}
-        >
-          {showCreateForm ? 'Cancel' : 'Create New Bundle'}
-        </Button>
-      </div>
+      {isAdmin && (
+        <div className="flex justify-between mb-6">
+          <Button 
+            variant="primary" 
+            onClick={() => {
+              setShowCreateForm(!showCreateForm);
+              setEditingBundle(null);
+              setFormData(EMPTY_FORM);
+            }}
+          >
+            {showCreateForm ? 'Cancel' : 'Create New Bundle'}
+          </Button>
+        </div>
+      )}
 
       {showCreateForm && (
         <Card className="p-6 mb-6">
@@ -426,7 +430,7 @@ export default function AdminBundlesPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Components</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price Range</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                {isAdmin && <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>}
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -451,24 +455,26 @@ export default function AdminBundlesPage() {
                       {bundle.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => handleEdit(bundle)}
-                      >
-                        Edit
-                      </Button>
-                      <Button 
-                        variant="danger" 
-                        size="sm"
-                        onClick={() => handleDelete(bundle.id)}
-                      >
-                        Delete
-                      </Button>
-                    </div>
-                  </td>
+                  {isAdmin && (
+                    <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex space-x-2">
+                        <Button 
+                          variant="secondary" 
+                          size="sm"
+                          onClick={() => handleEdit(bundle)}
+                        >
+                          Edit
+                        </Button>
+                        <Button 
+                          variant="danger" 
+                          size="sm"
+                          onClick={() => handleDelete(bundle.id)}
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
               {bundles.length === 0 && (

@@ -206,7 +206,7 @@ function LoginForm() {
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-600">
             Don't have an account?{' '}
-            <Link href="/signup" className="inline-flex min-h-11 items-center font-medium text-primary hover:text-primary-dark">
+            <Link href={callbackUrl ? `/signup?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/signup'} className="inline-flex min-h-11 items-center font-medium text-primary hover:text-primary-dark">
               Sign up
             </Link>
           </p>

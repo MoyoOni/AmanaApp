@@ -11,8 +11,10 @@ import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import { readableCode, orderRef, requestRef, formatDate } from '@/lib/status';
+import { useIsAdmin } from '@/store/auth';
 
 export default function AdminOrdersPage() {
+  const isAdmin = useIsAdmin();
   const { rows: orders, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('orders', adminApi.getAllOrders, {
     status: 'all',
     paymentStatus: 'all',
@@ -125,23 +127,25 @@ export default function AdminOrdersPage() {
                   </td>
                   <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex flex-wrap gap-x-3 gap-y-1">
-                      <select aria-label="Change status"
-                        value={order.status}
-                        disabled={orderStatusesByHand(order.status).length === 0}
-                        onChange={(e) => handleUpdateStatus(order.id, e.target.value as AdminOrder['status'])}
-                        className="border border-gray-300 rounded-md px-2 py-1 text-sm"
-                      >
-                        {[order.status, ...orderStatusesByHand(order.status)].map((status) => (
-                          <option key={status} value={status}>
-                            {readableCode(status)}
-                          </option>
-                        ))}
-                      </select>
+                      {isAdmin && (
+                        <select aria-label="Change status"
+                          value={order.status}
+                          disabled={orderStatusesByHand(order.status).length === 0}
+                          onChange={(e) => handleUpdateStatus(order.id, e.target.value as AdminOrder['status'])}
+                          className="border border-gray-300 rounded-md px-2 py-1 text-sm"
+                        >
+                          {[order.status, ...orderStatusesByHand(order.status)].map((status) => (
+                            <option key={status} value={status}>
+                              {readableCode(status)}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                       <Link href={`/admin/orders/${order.id}/messages`} className="self-center text-primary hover:underline">
                         Messages{order.unreadMessages > 0 && ` (${order.unreadMessages} new)`}
                       </Link>
                       <Link href={`/admin/orders/${order.id}/documents`} className="self-center text-primary hover:underline">
-                        {order.status === 'IN_FULFILMENT' ? 'Approve delivery' : 'Documents'}
+                        {isAdmin && order.status === 'IN_FULFILMENT' ? 'Approve delivery' : 'Documents'}
                       </Link>
                     </div>
                   </td>

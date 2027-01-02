@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
 import { filesApi } from '@/lib/files-api';
 import { sourcingApi, type SourcingRequest } from '@/lib/sourcing-api';
+import { useIsAdmin } from '@/store/auth';
 
 const CHECKS: Record<RequestCheck, string> = {
   [RequestCheck.UNITS_AND_QUANTITIES]: 'Units and quantities are confirmed',
@@ -37,13 +38,14 @@ interface ReviewRequestProps {
 }
 
 export function ReviewRequest({ request, onDone }: ReviewRequestProps) {
+  const isAdmin = useIsAdmin();
   const [rows, setRows] = useState<ItemRow[]>(() =>
     request.items.length > 0
       ? request.items.map((item) => ({ ...newRow(), ...item, quantity: String(item.quantity), specification: item.specification ?? '' }))
       : [newRow()],
   );
   const [checks, setChecks] = useState(request.checks);
-  const canEdit = REQUEST_REVIEW_STATUSES.some((status) => status === request.status);
+  const canEdit = isAdmin && REQUEST_REVIEW_STATUSES.some((status) => status === request.status);
   const isBeforeSourcing = request.status === RequestStatus.SUBMITTED || request.status === RequestStatus.UNDER_REVIEW;
 
   const share = useMutation({
@@ -209,7 +211,7 @@ export function ReviewRequest({ request, onDone }: ReviewRequestProps) {
                 <input
                   type="checkbox"
                   checked={file.sharedWithVendors}
-                  disabled={share.isPending}
+                  disabled={!isAdmin || share.isPending}
                   onChange={(event) => share.mutate({ id: file.id, shared: event.target.checked })}
                 />
                 Share with invited vendors

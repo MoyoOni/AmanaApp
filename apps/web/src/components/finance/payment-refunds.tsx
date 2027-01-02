@@ -55,10 +55,15 @@ export function PaymentRefunds({ payment, onDone }: { payment: Payment; onDone: 
     !payment.order.payout &&
     payment.refunds.every(({ status }) => status !== 'PENDING');
 
-  if (!canRefund && payment.refunds.length === 0) return <span className="text-gray-600">None</span>;
+  if (!canRefund && payment.refunds.length === 0 && payment.refundDue === 0) return <span className="text-gray-600">None</span>;
 
   return (
     <div className="w-full space-y-3 text-left sm:w-64">
+      {payment.refundDue > 0 && (
+        <p className="rounded-md bg-accent p-2 font-medium text-text">
+          {formatNgn(payment.refundDue)} agreed in a dispute, not sent yet
+        </p>
+      )}
       {payment.refunds.map((refund) => (
         <div key={refund.id}>
           <p className="font-medium">
@@ -81,7 +86,7 @@ export function PaymentRefunds({ payment, onDone }: { payment: Payment; onDone: 
           size="sm"
           aria-label={`Refund ${orderRef(payment.order)}`}
           onClick={() => {
-            setAmount(String(left));
+            setAmount(String(payment.refundDue || left));
             setIsOpen(true);
           }}
         >

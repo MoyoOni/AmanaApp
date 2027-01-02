@@ -13,6 +13,7 @@ import { Pager } from '@/components/ui/pager';
 import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
+import { useIsAdmin } from '@/store/auth';
 
 // Drafts stay private to the buyer
 const STAFF_STATUSES = Object.values(RequestStatus).filter((status) => status !== RequestStatus.DRAFT);
@@ -29,6 +30,7 @@ export default function AdminRequestsPage() {
 }
 
 function Requests() {
+  const isAdmin = useIsAdmin();
   const wanted = useSearchParams().get('status');
   const { rows: requests, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('requests', adminApi.getAllRequests, {
     status: STAFF_STATUSES.find((status) => status === wanted) ?? 'all',
@@ -119,7 +121,7 @@ function Requests() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Urgency</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Budget</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                {isAdmin && <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>}
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -136,22 +138,24 @@ function Requests() {
                   <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={request.status} />
                   </td>
-                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
-                      <select aria-label="Change status"
-                        value={request.status}
-                        disabled={nextSteps(request.status).length === 0}
-                        onChange={(e) => handleUpdateStatus(request.id, e.target.value)}
-                        className="border border-gray-300 rounded-md px-2 py-1 text-sm"
-                      >
-                        {[request.status, ...nextSteps(request.status)].map((status) => (
-                          <option key={status} value={status}>
-                            {readableCode(status)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </td>
+                  {isAdmin && (
+                    <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex space-x-2">
+                        <select aria-label="Change status"
+                          value={request.status}
+                          disabled={nextSteps(request.status).length === 0}
+                          onChange={(e) => handleUpdateStatus(request.id, e.target.value)}
+                          className="border border-gray-300 rounded-md px-2 py-1 text-sm"
+                        >
+                          {[request.status, ...nextSteps(request.status)].map((status) => (
+                            <option key={status} value={status}>
+                              {readableCode(status)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
               {requests.length === 0 && (

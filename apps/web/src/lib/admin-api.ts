@@ -43,6 +43,7 @@ export interface AdminQuote {
   createdAt: string;
   isRecommended: boolean;
   rejectionReason: string | null;
+  changeRequest: string | null;
 }
 
 export interface AdminVendor {
@@ -110,7 +111,7 @@ export interface Paged<T> {
 // A filter left on "all" or empty is not sent
 export type ListQuery = Record<string, string | number | boolean>;
 
-function toQueryString(query: ListQuery) {
+export function toQueryString(query: ListQuery) {
   const used = Object.entries(query).filter(([, value]) => value !== 'all' && value !== '' && value !== false);
   return new URLSearchParams(used.map(([name, value]) => [name, String(value)])).toString();
 }

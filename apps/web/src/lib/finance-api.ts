@@ -21,6 +21,8 @@ export interface Payment {
   id: string;
   order: { number: number; payout: { id: string } | null };
   refunds: Refund[];
+  // Agreed in a dispute and not sent yet
+  refundDue: number;
   amount: number;
   currency: string;
   status: PaymentStatus;

@@ -13,6 +13,7 @@ import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
 import { errorMessage } from '@/lib/api';
 import { authApi } from '@/lib/queries';
+import { pageAfterLogin } from '@/lib/role-home';
 import { useAuthStore } from '@/store/auth';
 
 const signupSchema = z.object({
@@ -60,7 +61,7 @@ export default function SignupPage() {
       
       setAuth(result.user, result.accessToken, result.refreshToken);
       toast.success('Account created successfully!');
-      router.push('/dashboard');
+      router.push(pageAfterLogin(new URLSearchParams(window.location.search).get('callbackUrl'), result.user.role));
       router.refresh();
     } catch (error: unknown) {
       console.error('Signup failed:', error);

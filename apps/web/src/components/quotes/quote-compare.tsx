@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button, cn } from '@amana/ui';
 import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
-import { RejectQuote } from '@/components/quotes/reject-quote';
+import { AnswerQuote } from '@/components/quotes/answer-quote';
 import { QuoteItems, deliveryWindow } from '@/components/quotes/quote-summary';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { EscrowNote } from '@/components/ui/trust-note';
@@ -64,6 +64,11 @@ export function QuoteCompare({ request, quotes, onChange }: QuoteCompareProps) {
                 </p>
               )}
               {quote.isRecommended && <p className="mt-2 inline-block rounded-md bg-primary px-2.5 py-1 text-sm font-semibold text-white">Recommended by Amana</p>}
+              {quote.changeRequest && (
+                <p className="mt-2 break-words text-sm text-gray-600">
+                  You asked for: {quote.changeRequest}
+                </p>
+              )}
               {quote.rejectionReason && <p className="mt-2 break-words text-sm text-gray-600">Your reason: {quote.rejectionReason}</p>}
             </div>
             <dl className="divide-y-2 divide-surface border-y-2 border-surface text-sm">
@@ -86,10 +91,10 @@ export function QuoteCompare({ request, quotes, onChange }: QuoteCompareProps) {
             </details>
             {canApprove(quote) && (
               <div className="flex flex-wrap gap-3 p-4 sm:p-5">
-                <Button className="min-h-11 flex-1 text-base" onClick={() => handleApprove(quote)} disabled={approveQuote.isPending}>
+                <Button className="min-h-11 w-full text-base" onClick={() => handleApprove(quote)} disabled={approveQuote.isPending}>
                   Approve Quote
                 </Button>
-                <RejectQuote requestId={request.id} quoteId={quote.id} disabled={approveQuote.isPending} onDone={onChange} />
+                <AnswerQuote requestId={request.id} quoteId={quote.id} disabled={approveQuote.isPending} onDone={onChange} />
               </div>
             )}
           </li>

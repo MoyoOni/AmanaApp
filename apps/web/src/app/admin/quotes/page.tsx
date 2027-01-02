@@ -11,10 +11,12 @@ import { Pager } from '@/components/ui/pager';
 import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
 import { readableCode, requestRef, formatDate } from '@/lib/status';
+import { useIsAdmin } from '@/store/auth';
 
 const nextSteps = (status: string): readonly string[] => QUOTE_STAFF_STEPS[status as keyof typeof QUOTE_STAFF_STEPS] ?? [];
 
 export default function AdminQuotesPage() {
+  const isAdmin = useIsAdmin();
   const { rows: quotes, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('quotes', adminApi.getAllQuotes, {
     status: 'all',
     vendor: '',
@@ -92,7 +94,7 @@ export default function AdminQuotesPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Validity</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Recommended</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                {isAdmin && <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>}
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -110,26 +112,31 @@ export default function AdminQuotesPage() {
                     {quote.rejectionReason && (
                       <p className="mt-1 max-w-xs whitespace-normal break-words text-sm text-gray-600">{quote.rejectionReason}</p>
                     )}
+                    {quote.changeRequest && (
+                      <p className="mt-1 max-w-xs whitespace-normal break-words text-sm">The buyer asks: {quote.changeRequest}</p>
+                    )}
                   </td>
                   <td data-label="Recommended" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {quote.isRecommended ? 'Yes' : 'No'}
                   </td>
-                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
-                      <select aria-label="Change status"
-                        value={quote.status}
-                        disabled={nextSteps(quote.status).length === 0}
-                        onChange={(e) => handleUpdateStatus(quote.id, e.target.value)}
-                        className="border border-gray-300 rounded-md px-2 py-1 text-sm"
-                      >
-                        {[quote.status, ...nextSteps(quote.status)].map((status) => (
-                          <option key={status} value={status}>
-                            {readableCode(status)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </td>
+                  {isAdmin && (
+                    <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex space-x-2">
+                        <select aria-label="Change status"
+                          value={quote.status}
+                          disabled={nextSteps(quote.status).length === 0}
+                          onChange={(e) => handleUpdateStatus(quote.id, e.target.value)}
+                          className="border border-gray-300 rounded-md px-2 py-1 text-sm"
+                        >
+                          {[quote.status, ...nextSteps(quote.status)].map((status) => (
+                            <option key={status} value={status}>
+                              {readableCode(status)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
               {quotes.length === 0 && (

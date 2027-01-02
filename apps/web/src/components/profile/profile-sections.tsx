@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Button } from '@amana/ui';
 import { BankDetailsCard } from '@/components/profile/bank-details';
 import { TwoFactorSettings } from '@/components/profile/two-factor-settings';
+import { BusinessDocuments } from '@/components/vendors/business-documents';
 import { formatDate, readableCode } from '@/lib/status';
 import { useLogout } from '@/lib/use-logout';
 import type { UserProfile } from '@/types';
@@ -33,7 +34,12 @@ export function ProfileSections({ profile }: { profile: UserProfile }) {
         </dl>
       </section>
 
-      {profile.role === 'VENDOR' && <BankDetailsCard />}
+      {profile.role === 'VENDOR' && (
+        <>
+          <BankDetailsCard />
+          <BusinessDocuments />
+        </>
+      )}
 
       <TwoFactorSettings profile={profile} />
 
@@ -41,6 +47,11 @@ export function ProfileSections({ profile }: { profile: UserProfile }) {
         <Button variant="secondary" className="min-h-11" onClick={signOut}>
           Sign out
         </Button>
+        {profile.role === 'BUYER' && (
+          <Link href="/apply" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+            Become a vendor
+          </Link>
+        )}
         <Link href="/help" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
           Help
         </Link>

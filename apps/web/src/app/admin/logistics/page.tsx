@@ -11,12 +11,14 @@ import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import { readableCode, orderRef, formatDate } from '@/lib/status';
+import { useIsAdmin } from '@/store/auth';
 
 // Delivery starts only after payment
 const canShip = ({ quote, status }: AdminOrder) =>
   Boolean(quote.vendorId) && status !== OrderStatus.CANCELLED && !UNPAID_ORDER_STATUSES.some((unpaid) => unpaid === status);
 
 export default function AdminLogisticsPage() {
+  const isAdmin = useIsAdmin();
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -155,12 +157,14 @@ export default function AdminLogisticsPage() {
           ))}
         </select>
         
-        <Button 
-          variant="primary" 
-          onClick={() => (showCreateForm ? setShowCreateForm(false) : openCreateForm())}
-        >
-          {showCreateForm ? 'Cancel' : 'Create Shipment'}
-        </Button>
+        {isAdmin && (
+          <Button 
+            variant="primary" 
+            onClick={() => (showCreateForm ? setShowCreateForm(false) : openCreateForm())}
+          >
+            {showCreateForm ? 'Cancel' : 'Create Shipment'}
+          </Button>
+        )}
       </div>
 
       {showCreateForm && (
@@ -279,7 +283,7 @@ export default function AdminLogisticsPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tracking</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ETA</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                {isAdmin && <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>}
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -298,22 +302,24 @@ export default function AdminLogisticsPage() {
                   <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={shipment.status} />
                   </td>
-                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex flex-col space-y-2">
-                      <select aria-label="Change status"
-                        value={shipment.status}
-                        onChange={(e) => handleStatusChange(shipment.id, e.target.value as ShipmentStatus)}
-                        className="border border-gray-300 rounded-md px-2 py-1 text-sm"
-                      >
-                        {Object.values(ShipmentStatus).map(status => (
-                          <option key={status} value={status}>
-                            {readableCode(status)}
-                          </option>
-                        ))}
-                      </select>
-                      
-                    </div>
-                  </td>
+                  {isAdmin && (
+                    <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex flex-col space-y-2">
+                        <select aria-label="Change status"
+                          value={shipment.status}
+                          onChange={(e) => handleStatusChange(shipment.id, e.target.value as ShipmentStatus)}
+                          className="border border-gray-300 rounded-md px-2 py-1 text-sm"
+                        >
+                          {Object.values(ShipmentStatus).map(status => (
+                            <option key={status} value={status}>
+                              {readableCode(status)}
+                            </option>
+                          ))}
+                        </select>
+                        
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
               {filteredShipments.length === 0 && (

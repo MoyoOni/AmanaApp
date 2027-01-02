@@ -23,6 +23,7 @@ type BadgeVariant = 'default' | 'success' | 'warning' | 'error' | 'info' | 'mute
 export function requestStatusVariant(status: string): BadgeVariant {
   switch (status) {
     case 'SUBMITTED':
+    case 'APPLIED':
     case 'UNDER_REVIEW':
       return 'info';
     case 'SOURCING':
@@ -34,6 +35,7 @@ export function requestStatusVariant(status: string): BadgeVariant {
     case 'PAID':
     case 'IN_ESCROW':
     case 'SETTLED':
+    case 'RESOLVED':
       return 'success';
     case 'FULFILMENT':
     case 'IN_FULFILMENT':
@@ -46,8 +48,12 @@ export function requestStatusVariant(status: string): BadgeVariant {
     case 'PARTIALLY_PAID':
     case 'PENDING_PICKUP':
     case 'RESCHEDULED':
+    case 'UNDER_INVESTIGATION':
       return 'warning';
     case 'DISPUTED':
+    case 'OPEN':
+    case 'SUSPENDED':
+    case 'DEACTIVATED':
     case 'CANCELLED':
     case 'REJECTED':
     case 'FAILED':

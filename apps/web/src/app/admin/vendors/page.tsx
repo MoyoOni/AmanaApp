@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { categoryLabel, readableCode } from '@/lib/status';
@@ -8,8 +9,6 @@ import { ProcurementCategory, VendorStatus, VendorTier } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
 import { Pager } from '@/components/ui/pager';
 import { usePagedList } from '@/lib/use-paged-list';
-import { errorMessage } from '@/lib/api';
-import { toast } from 'sonner';
 
 export default function AdminVendorsPage() {
   const { rows: vendors, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('vendors', adminApi.getAllVendors, {
@@ -17,17 +16,6 @@ export default function AdminVendorsPage() {
     tier: 'all',
     category: 'all',
   });
-
-  const handleUpdateVettingStatus = async (id: string, newStatus: string) => {
-    if (!window.confirm(`Change this vendor to ${readableCode(newStatus)}?`)) return;
-
-    try {
-      await adminApi.updateVettingStatus(id, newStatus);
-      await refresh();
-    } catch (error) {
-      toast.error(errorMessage(error, 'The vendor could not be changed. Please try again.'));
-    }
-  };
 
   if (isLoading) {
     return (
@@ -106,14 +94,13 @@ export default function AdminVendorsPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tier</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">On Time</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {vendors.map((vendor) => (
                 <tr key={vendor.id} className="hover:bg-gray-50">
                   <td data-label="Name" className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">{vendor.legalName}</div>
+                    <Link href={`/admin/vendors/${vendor.id}`} className="text-sm font-medium text-primary hover:underline">{vendor.legalName}</Link>
                     <div className="text-sm text-gray-500">{vendor.contactName}</div>
                   </td>
                   <td data-label="Categories" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -136,26 +123,11 @@ export default function AdminVendorsPage() {
                   <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={vendor.status} />
                   </td>
-                  <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
-                      <select aria-label="Change status"
-                        value={vendor.status}
-                        onChange={(e) => handleUpdateVettingStatus(vendor.id, e.target.value)}
-                        className="border border-gray-300 rounded-md px-2 py-1 text-sm"
-                      >
-                        {Object.values(VendorStatus).map((status) => (
-                          <option key={status} value={status}>
-                            {readableCode(status)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </td>
                 </tr>
               ))}
               {vendors.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-4 text-center text-sm text-gray-500">
+                  <td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-500">
                     No vendors found matching your filters
                   </td>
                 </tr>

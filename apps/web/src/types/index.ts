@@ -50,6 +50,8 @@ export interface Quote {
   isRecommended: boolean;
   buyerNotes?: string;
   rejectionReason?: string | null;
+  // What the buyer asked the vendor to change
+  changeRequest?: string | null;
   vendor?: { id: string; legalName: string } | null;
   lineItems: QuoteLineItem[];
   createdAt: string;

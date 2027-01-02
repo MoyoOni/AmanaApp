@@ -3,6 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@amana/ui';
+import { DISPUTABLE_ORDER_STATUSES } from '@amana/core';
+import { OrderDisputes } from '@/components/disputes/order-disputes';
+import { ReportProblem } from '@/components/disputes/report-problem';
 import { RecordFiles } from '@/components/files/record-files';
 import { DeliveryHistory } from '@/components/logistics/delivery-history';
 import { QuoteSummary } from '@/components/quotes/quote-summary';
@@ -41,8 +44,8 @@ const NEXT_STEP: Record<Order['status'], Record<Viewer, string>> = {
   },
   CLOSED: { buyer: 'This order is complete.', vendor: 'This order is complete.' },
   DISPUTED: {
-    buyer: 'Amana is reviewing a dispute on this order.',
-    vendor: 'Amana is reviewing a dispute on this order.',
+    buyer: 'This order is on hold while we look into a problem.',
+    vendor: 'This order is on hold while we look into a problem.',
   },
   CANCELLED: { buyer: 'This order was cancelled.', vendor: 'This order was cancelled. Please do not deliver it.' },
   REFUNDED: { buyer: 'This order was refunded.', vendor: 'This order was refunded.' },
@@ -122,6 +125,8 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
           </div>
         )}
       </Card>
+
+      <OrderDisputes orderId={order.id} viewer={viewer} />
 
       <Card className="p-4 sm:p-6">
         <h2 className="mb-3 text-2xl font-bold">Payment</h2>
@@ -207,6 +212,8 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
         </h2>
         <QuoteSummary quote={order.quote} />
       </Card>
+
+      {DISPUTABLE_ORDER_STATUSES.some((status) => status === order.status) && <ReportProblem orderId={order.id} viewer={viewer} />}
     </div>
   );
 }

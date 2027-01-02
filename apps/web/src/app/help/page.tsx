@@ -20,7 +20,7 @@ const SECTIONS = [
       },
       {
         question: 'Who chooses the vendors?',
-        answer: 'Our team invites approved vendors, checks their quotes and shows you up to three. You choose the one you want, or reject a quote and tell us why.',
+        answer: 'Our team invites approved vendors, checks their quotes and shows you up to three. You choose the one you want, ask for changes, or reject a quote and tell us why.',
       },
       {
         question: 'What does Amana cost me?',
@@ -37,6 +37,10 @@ const SECTIONS = [
       {
         question: 'I have paid, but my order still says it is waiting. What now?',
         answer: 'Please do not pay again. Your order changes to Paid when Paystack confirms the payment to us. If it takes long, write to us from your order page.',
+      },
+      {
+        question: 'Something is missing, damaged or late. What can I do?',
+        answer: 'Open the order and choose “Report a problem”. Add photos if you have them. The vendor is not paid while we look into it. We then decide what happens, such as a replacement or a refund, and you can read the decision on the order.',
       },
       {
         question: 'How will I know when something changes?',
@@ -56,6 +60,10 @@ const SECTIONS = [
     title: 'For vendors',
     questions: [
       {
+        question: 'How do I become a vendor?',
+        answer: 'Choose “Apply as a vendor” on the front page. You need your CAC number and certificate, your tax number, an ID of the contact person, and two businesses we can call. Use a separate account if you also buy through Amana.',
+      },
+      {
         question: 'How do I get work?',
         answer: 'When a request fits you, we invite you to quote. It appears on your Home page with the date you should reply by.',
       },
@@ -66,6 +74,10 @@ const SECTIONS = [
       {
         question: 'When and how am I paid?',
         answer: 'After our team approves the delivery, we send the order total minus our 5% fee to your bank account. If the buyer was refunded for part of the order, the fee and your payment are worked out from what is left.',
+      },
+      {
+        question: 'What happens when there is a problem with an order?',
+        answer: 'The order and your payment wait while we look into it. Open the order to read what was reported, tell us your side and add photos. You can also report a problem yourself there.',
       },
       {
         question: 'How do I add or change my bank account?',

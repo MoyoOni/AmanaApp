@@ -16,10 +16,10 @@ export interface SavedFile {
 // What a vendor gets of a file that staff shared
 export type SharedFile = Pick<SavedFile, 'id' | 'fileName' | 'sizeBytes' | 'createdAt'>;
 
-export type FileOwner = 'requests' | 'orders';
+export type FileOwner = 'requests' | 'orders' | 'disputes';
 
 // 10 MB takes minutes on a slow phone connection
-const UPLOAD_TIMEOUT_MS = 5 * 60_000;
+export const UPLOAD_TIMEOUT_MS = 5 * 60_000;
 
 export const filesApi = {
   add: (owner: FileOwner, ownerId: string, file: File) => {

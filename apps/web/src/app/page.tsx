@@ -71,6 +71,12 @@ export default function HomePage() {
             read how it works
           </Link>
         </p>
+        <p>
+          Do you supply goods or services?{' '}
+          <Link href="/apply" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+            Apply as a vendor
+          </Link>
+        </p>
       </main>
     </div>
   );

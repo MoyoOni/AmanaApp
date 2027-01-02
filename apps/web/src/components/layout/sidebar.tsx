@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CircleHelp } from 'lucide-react';
+import { CircleHelp, Users } from 'lucide-react';
 import { cn } from '@amana/ui';
 import { UpdatesLink } from '@/components/updates/updates-link';
 import { useAuthStore } from '@/store/auth';
@@ -158,6 +158,8 @@ const adminNavItems: NavItem[] = [
   },
 ];
 
+const staffAccountsItem: NavItem = { href: '/admin/staff', label: 'Staff', icon: <Users className="w-5 h-5" /> };
+
 interface SidebarProps {
   navItems?: NavItem[];
   // Only matter below laptop size, where the sidebar is a menu that opens over the page
@@ -171,7 +173,7 @@ export function Sidebar({ navItems = defaultNavItems, isOpen = false, onClose }:
 
   // Determine nav items based on user role
   const effectiveNavItems = user?.role === UserRole.ADMIN || user?.role === UserRole.FINANCE 
-    ? adminNavItems 
+    ? [...adminNavItems, ...(user.role === UserRole.ADMIN ? [staffAccountsItem] : [])]
     : navItems;
 
   const handleLogout = useLogout();

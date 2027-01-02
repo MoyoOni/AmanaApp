@@ -10,6 +10,7 @@ import { QuoteSummary } from '@/components/quotes/quote-summary';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { errorMessage } from '@/lib/api';
+import { adminApi } from '@/lib/admin-api';
 import { sourcingApi, type SourcingRequest } from '@/lib/sourcing-api';
 import { formatDate, readableCode } from '@/lib/status';
 
@@ -37,6 +38,16 @@ export function ShareQuotes({ request, isOpen, onDone }: ShareQuotesProps) {
       onDone();
     },
   });
+
+  const sendBack = useMutation({
+    mutationFn: (quoteId: string) => adminApi.updateQuoteStatus(quoteId, QuoteStatus.DRAFT),
+    onSuccess: () => toast.success('The vendor can now change the quote and send it again.'),
+    onError: (error) => toast.error(errorMessage(error, 'The quote could not be sent back. Please try again.')),
+    onSettled: onDone,
+  });
+  const confirmSendBack = (quoteId: string) => {
+    if (window.confirm('Send this quote back? The vendor sees what the buyer asks for, and the buyer no longer sees the quote.')) sendBack.mutate(quoteId);
+  };
 
   const toggle = (id: string, isChosen: boolean) => {
     setQuoteIds(isChosen ? [...quoteIds, id] : quoteIds.filter((other) => other !== id));
@@ -74,6 +85,16 @@ export function ShareQuotes({ request, isOpen, onDone }: ShareQuotesProps) {
               </div>
               <QuoteSummary quote={quote} />
               {quote.rejectionReason && <p className="text-sm">The buyer said no: {quote.rejectionReason}</p>}
+              {quote.changeRequest && (
+                <p className="rounded-md bg-accent p-3 text-sm text-text">
+                  <span className="font-medium">The buyer asks for changes:</span> {quote.changeRequest}{' '}
+                  {isOpen && quote.status === QuoteStatus.SENT && (
+                    <button type="button" className="min-h-11 font-semibold underline underline-offset-4" disabled={sendBack.isPending} onClick={() => confirmSendBack(quote.id)}>
+                      Send back to the vendor
+                    </button>
+                  )}
+                </p>
+              )}
               <StaffNote id={`notes-${quote.id}`} text={quote.adminNotes} onSave={(text) => sourcingApi.saveQuoteNotes(quote.id, text)} />
               {canChoose && (
                 <div className="flex flex-wrap gap-x-6 border-t border-gray-200 pt-2 text-sm">

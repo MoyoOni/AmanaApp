@@ -13,8 +13,10 @@ import { LoadState } from '@/components/ui/load-state';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { sourcingApi } from '@/lib/sourcing-api';
 import { categoryLabel, formatBudget, formatDate, requestRef, urgencyLabel } from '@/lib/status';
+import { useIsAdmin } from '@/store/auth';
 
 export default function AdminRequestPage() {
+  const isAdmin = useIsAdmin();
   const { id } = useParams<{ id: string }>();
   const { data: request, isLoading, refetch } = useQuery({
     queryKey: ['admin', 'sourcing', id],
@@ -24,7 +26,7 @@ export default function AdminRequestPage() {
 
   if (!request) return <LoadState isLoading={isLoading} what="this request" onRetry={refetch} />;
 
-  const isOpen = QUOTE_APPROVAL_REQUEST_STATUSES.some((status) => status === request.status);
+  const isOpen = isAdmin && QUOTE_APPROVAL_REQUEST_STATUSES.some((status) => status === request.status);
   const facts = [
     ['Buyer', request.buyer.name],
     ['Category', categoryLabel(request.category)],

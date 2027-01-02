@@ -7,24 +7,8 @@ import { FileList } from '@/components/files/file-list';
 import { FilePicker } from '@/components/files/file-picker';
 import { errorMessage } from '@/lib/api';
 import { addFiles, filesApi, type FileOwner, type SharedFile } from '@/lib/files-api';
+import { openLink } from '@/lib/open-link';
 import { formatDate } from '@/lib/status';
-
-async function openFile(id: string) {
-  // Opened before the link is known, because browsers block a new tab that comes later
-  const tab = window.open('', '_blank');
-  try {
-    const url = await filesApi.link(id);
-    if (tab) {
-      tab.opener = null;
-      tab.location.href = url;
-    } else {
-      window.location.assign(url);
-    }
-  } catch (error) {
-    tab?.close();
-    toast.error(errorMessage(error, 'This file could not be opened. Please try again.'));
-  }
-}
 
 interface RecordFilesProps<T extends SharedFile> {
   owner: FileOwner;
@@ -67,7 +51,7 @@ export function RecordFiles<T extends SharedFile>({ owner, ownerId, files, canAd
             name: file.fileName,
             size: file.sizeBytes,
             note: [formatDate(file.createdAt), addedBy?.(file)].filter(Boolean).join(' · '),
-            onOpen: () => void openFile(file.id),
+            onOpen: () => void openLink(() => filesApi.link(file.id)),
             control: control?.(file),
             onRemove: canRemove ? () => window.confirm(`Remove ${file.fileName}?`) && remove.mutate(file.id) : undefined,
           }))}

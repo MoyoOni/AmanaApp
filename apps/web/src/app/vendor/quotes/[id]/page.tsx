@@ -42,6 +42,14 @@ export default function VendorQuotePage() {
             </div>
           </Card>
 
+          {quote.status === QuoteStatus.DRAFT && quote.changeRequest && (
+            <Card className="p-4 sm:p-6">
+              <h2 className="text-2xl font-bold">The buyer asks for changes</h2>
+              <p className="mt-2 max-w-[70ch] whitespace-pre-line break-words">{quote.changeRequest}</p>
+              <p className="mt-2 text-sm text-gray-600">Edit your quote, then send it again. Amana checks it before the buyer sees it.</p>
+            </Card>
+          )}
+
           <Card className="p-4 sm:p-6">
             <p className="text-sm text-gray-500 mb-4">Valid until {formatDate(quote.validUntil)}</p>
             <QuoteSummary quote={quote} />
