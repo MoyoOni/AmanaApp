@@ -90,6 +90,19 @@ export class DisputesController {
     return this.disputesService.findAllDisputes(params, user.role);
   }
 
+  // 'stats' and 'analytics' must stay above ':id', which would otherwise match them
+  @Get('stats')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  getDisputeStats() {
+    return this.disputesService.getDisputeStats();
+  }
+
+  @Get('analytics')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  getDisputeAnalytics() {
+    return this.disputesService.getDisputeAnalytics();
+  }
+
   @Get(':id')
   @Roles(UserRole.BUYER, UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
   async findOneDispute(
@@ -164,17 +177,5 @@ export class DisputesController {
       throw new BadRequestException('Resolution description is required');
     }
     return this.disputesService.closeDispute(id, user.id, resolution);
-  }
-
-  @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  getDisputeStats() {
-    return this.disputesService.getDisputeStats();
-  }
-
-  @Get('analytics')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  getDisputeAnalytics() {
-    return this.disputesService.getDisputeAnalytics();
   }
 }
