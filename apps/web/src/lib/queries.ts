@@ -26,7 +26,7 @@ export const authApi = {
   logout: (refreshToken: string) =>
     api.post('/auth/logout', { refreshToken }),
 
-  me: () => api.get<UserProfile>('/users/me').then((r) => r.data),
+  me: () => api.get<UserProfile>('/auth/me').then((r) => r.data),
 };
 
 // ─── Requests ────────────────────────────────────────────────────────────────

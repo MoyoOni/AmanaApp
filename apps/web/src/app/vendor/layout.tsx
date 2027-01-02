@@ -18,20 +18,20 @@ const vendorNavItems = [
 
 export function VendorLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { user, isHydrated } = useAuthStore();
+  const { user, isHydrated, isAuthenticated } = useAuthStore();
+  const isVendor = user?.role === UserRole.VENDOR;
+  // After a reload the user is still being fetched, so their role is not known yet
+  const isRoleKnown = isHydrated && (!isAuthenticated || user !== null);
 
   // Redirect non-vendor users away from vendor pages
   useEffect(() => {
-    if (isHydrated) {
-      const isVendor = user?.role === UserRole.VENDOR;
-      if (!isVendor) {
-        router.push('/dashboard'); // Redirect to buyer dashboard if not vendor
-      }
+    if (isRoleKnown && !isVendor) {
+      router.push('/dashboard'); // Redirect to buyer dashboard if not vendor
     }
-  }, [user, isHydrated, router]);
+  }, [isVendor, isRoleKnown, router]);
 
   // Show loading state while checking auth status
-  if (!isHydrated || (user && user.role !== UserRole.VENDOR)) {
+  if (!isRoleKnown || !isVendor) {
     return (
       <div className="flex items-center justify-center h-screen">
         <p>Loading...</p>

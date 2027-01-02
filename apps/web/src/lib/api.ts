@@ -35,7 +35,7 @@ api.interceptors.response.use(
       error.response?.status !== 401 ||
       !original ||
       original._retry ||
-      original.url?.includes('/auth/')
+      (original.url?.includes('/auth/') && original.url !== '/auth/me')
     ) {
       return Promise.reject(error);
     }
