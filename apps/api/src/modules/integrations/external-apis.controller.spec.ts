@@ -22,7 +22,7 @@ describe('Paystack payments', () => {
   const secret = 'sk_test_example';
   const prisma = {
     order: { findFirst: jest.fn(), updateMany: jest.fn() },
-    payment: { create: jest.fn(), update: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
+    payment: { create: jest.fn(), update: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
     orderEvent: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -262,6 +262,70 @@ describe('Paystack payments', () => {
       prisma.payment.updateMany.mockRejectedValue(new Error('database down'));
       const body = text(charge);
       await send(body, sign(body)).expect(500);
+    });
+  });
+
+  describe('looking for payments whose message never arrived', () => {
+    const answer = (reference: string, status = 'success', amount = 90_000) =>
+      of({ data: { status: true, data: { id: 1, status, reference, amount, currency: 'NGN', channel: 'card', paid_at: null } } });
+    const look = () => app.get(IntegrationsService).findLostPayments();
+
+    beforeEach(() => {
+      prisma.payment.findMany.mockResolvedValue([{ externalReference: 'amana-1' }]);
+      prisma.payment.findUnique.mockResolvedValue({ id: 'pay-1', orderId, amount: 900, currency: 'NGN' });
+      prisma.payment.updateMany.mockResolvedValue({ count: 1 });
+      prisma.order.updateMany.mockResolvedValue({ count: 1 });
+    });
+
+    it('should record one that Paystack says was paid', async () => {
+      http.request.mockReturnValue(answer('amana-1'));
+      await look();
+
+      expect(http.request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: 'https://api.paystack.co/transaction/verify/amana-1',
+          method: 'GET',
+          headers: { Authorization: `Bearer ${secret}` },
+        }),
+      );
+      expect(prisma.payment.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'PAID' }) }));
+      expect(prisma.order.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { status: 'PAID' } }));
+    });
+
+    it('should only ask about waiting payments from the last week, but not the last minutes', async () => {
+      prisma.payment.findMany.mockResolvedValue([]);
+      await look();
+
+      const { where } = prisma.payment.findMany.mock.calls[0][0];
+      expect(where).toMatchObject({ status: 'PENDING', gateway: 'PAYSTACK' });
+      const minutesAgo = (date: Date) => Math.round((Date.now() - date.getTime()) / 60_000);
+      expect(minutesAgo(where.createdAt.lte)).toBe(5);
+      expect(minutesAgo(where.createdAt.gte)).toBe(7 * 24 * 60);
+    });
+
+    it.each(['abandoned', 'failed', 'ongoing', 'pending', 'reversed'])('should leave one that is %s', async (status) => {
+      http.request.mockReturnValue(answer('amana-1', status));
+      await look();
+      expect(prisma.payment.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('should not accept another amount', async () => {
+      http.request.mockReturnValue(answer('amana-1', 'success', 100));
+      await look();
+      expect(prisma.payment.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('should go on to the next one when a check fails', async () => {
+      prisma.payment.findMany.mockResolvedValue([{ externalReference: 'amana-0' }, { externalReference: 'amana-1' }]);
+      http.request.mockReturnValueOnce(throwError(() => new Error('no answer'))).mockReturnValueOnce(answer('amana-1'));
+      await look();
+      expect(prisma.payment.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('should do nothing without a Paystack key', async () => {
+      delete process.env.PAYSTACK_SECRET_KEY;
+      await look();
+      expect(prisma.payment.findMany).not.toHaveBeenCalled();
     });
   });
 });

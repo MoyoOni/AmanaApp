@@ -7,7 +7,8 @@ import {
   OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { OrderStatus, PaymentStatus } from '@prisma/client';
+import { Cron } from '@nestjs/schedule';
+import { OrderStatus, PaymentStatus, type Prisma } from '@prisma/client';
 import { UNPAID_ORDER_STATUSES } from '@amana/core';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../db/prisma.service';
@@ -20,6 +21,10 @@ import { PaymentMethod, type StartPaymentDto } from './dto/start-payment.dto';
 const KOBO_PER_NAIRA = 100;
 // A buyer who comes back within this time continues the same checkout, which can only be paid once
 const CHECKOUT_REUSE_MS = 60 * 60 * 1000;
+// Paystack's own message normally arrives first
+const CONFIRMATION_WAIT_MS = 5 * 60 * 1000;
+// A checkout this old was almost certainly never paid
+const CONFIRMATION_GIVE_UP_MS = 7 * 24 * 60 * 60 * 1000;
 const RECEIVED_STATUSES = [PaymentStatus.PAID, PaymentStatus.PARTIALLY_PAID, PaymentStatus.IN_ESCROW, PaymentStatus.SETTLED];
 
 const PAYSTACK_CHANNELS: Record<PaymentMethod, string[]> = {
@@ -31,6 +36,7 @@ const PAYSTACK_CHANNELS: Record<PaymentMethod, string[]> = {
 
 const openCheckoutSchema = z.object({ authorizationUrl: z.string().url() });
 const startReplySchema = z.object({ data: z.object({ authorization_url: z.string().url() }) });
+const checkSchema = z.object({ data: z.object({ status: z.string() }) });
 const eventSchema = z.object({ event: z.string() });
 const chargeSchema = z.object({
   data: z.object({
@@ -175,7 +181,44 @@ export class IntegrationsService implements OnModuleInit {
   async confirmPaystackPayment(message: unknown) {
     const { event } = eventSchema.parse(message);
     if (event !== 'charge.success') return { status: 'ignored' };
+    return this.recordCharge(message);
+  }
 
+  @Cron('*/15 * * * *')
+  async findLostPayments() {
+    const now = Date.now();
+    await this.checkPendingPayments({
+      createdAt: { gte: new Date(now - CONFIRMATION_GIVE_UP_MS), lte: new Date(now - CONFIRMATION_WAIT_MS) },
+    });
+  }
+
+  // Asks Paystack itself, in case its message was lost or is still on its way
+  async checkPendingPayments(where: Prisma.PaymentWhereInput) {
+    if (!process.env.PAYSTACK_SECRET_KEY) return;
+    const payments = await this.prisma.payment.findMany({
+      where: { ...where, status: PaymentStatus.PENDING, gateway: 'PAYSTACK', externalReference: { not: null } },
+      select: { externalReference: true },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    for (const { externalReference } of payments) {
+      try {
+        const reply: unknown = await this.makeExternalApiCall(
+          `https://api.paystack.co/transaction/verify/${externalReference}`,
+          { method: 'GET' },
+          process.env.PAYSTACK_SECRET_KEY,
+        );
+        if (checkSchema.parse(reply).data.status !== 'success') continue;
+        const { status } = await this.recordCharge(reply);
+        if (status === 'success') this.logger.warn(`Payment ${externalReference} was paid, but Paystack's message had not arrived`);
+      } catch (error) {
+        // The others must still be checked
+        this.logger.error(`Payment ${externalReference} could not be checked`, error);
+      }
+    }
+  }
+
+  private async recordCharge(message: unknown) {
     const { data } = chargeSchema.parse(message);
     const payment = await this.prisma.payment.findUnique({ where: { externalReference: data.reference } });
     if (!payment) {
