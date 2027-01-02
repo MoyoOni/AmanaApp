@@ -92,7 +92,11 @@ export class AdminService {
 
     const updated = await this.prisma.quote.updateMany({
       where: { id: quoteId, status: { in: [...OPEN_QUOTE_STATUSES] } },
-      data: { status: status as QuoteStatus },
+      data: {
+        status: status as QuoteStatus,
+        // Back with the vendor, so Amana must look at it again before the buyer does
+        ...(status === QuoteStatus.DRAFT && { sharedAt: null, isRecommended: false }),
+      },
     });
     const quote = await this.prisma.quote.findUnique({ where: { id: quoteId } });
     if (!quote) throw new NotFoundException('Quote not found');

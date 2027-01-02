@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
@@ -101,7 +102,9 @@ export default function AdminQuotesPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {quotes.map((quote) => (
                 <tr key={quote.id} className="hover:bg-gray-50">
-                  <td title={quote.requestId} data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{requestRef(quote.request)}</td>
+                  <td title={quote.requestId} data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <Link href={`/admin/requests/${quote.requestId}`} className="text-primary hover:underline">{requestRef(quote.request)}</Link>
+                  </td>
                   <td data-label="Vendor" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.vendor?.legalName ?? 'N/A'}</td>
                   <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.request.buyer.name}</td>
                   <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{quote.totalAmount.toLocaleString()}</td>

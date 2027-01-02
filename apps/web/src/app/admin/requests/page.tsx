@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { categoryLabel, readableCode, requestRef } from '@/lib/status';
@@ -109,7 +110,9 @@ export default function AdminRequestsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {requests.map((request) => (
                 <tr key={request.id} className="hover:bg-gray-50">
-                  <td title={request.id} data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{requestRef(request)}</td>
+                  <td title={request.id} data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    <Link href={`/admin/requests/${request.id}`} className="text-primary hover:underline">{requestRef(request)}</Link>
+                  </td>
                   <td data-label="Description" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{request.description}</td>
                   <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.buyer.name}</td>
                   <td data-label="Category" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{categoryLabel(request.category)}</td>

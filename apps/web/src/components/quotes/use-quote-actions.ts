@@ -8,8 +8,8 @@ import { formatNgn } from '@/lib/status';
 const ACTIONS = {
   send: {
     run: quotesApi.send,
-    question: (amount: string) => `Send this quote for ${amount} to the buyer?`,
-    done: 'Quote sent to the buyer.',
+    question: (amount: string) => `Send this quote for ${amount} to Amana?`,
+    done: 'Quote sent to Amana.',
   },
   cancel: {
     run: quotesApi.cancel,

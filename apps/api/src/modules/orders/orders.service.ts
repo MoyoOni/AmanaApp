@@ -38,6 +38,7 @@ export class OrdersService {
         where: {
           id: quote.id,
           status: QuoteStatus.SENT,
+          sharedAt: { not: null },
           validUntil: { gte: earliestValidDate() },
           totalAmount: quote.totalAmount,
           vendor: { status: { notIn: BLOCKED_VENDOR_STATUSES } },

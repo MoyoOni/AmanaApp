@@ -173,6 +173,7 @@ export default function RequestDetailPage() {
                     <div className="flex justify-between items-start gap-4 mb-4">
                       <div className="min-w-0">
                         <h4 className="font-medium break-words">{quote.vendor?.legalName ?? 'Vendor quote'}</h4>
+                        {quote.isRecommended && <p className="text-sm font-medium text-green-800">Recommended by Amana</p>}
                         <p className="text-sm text-gray-500">Valid until {formatDate(quote.validUntil)}</p>
                       </div>
                       <RequestStatusBadge status={quote.status} />

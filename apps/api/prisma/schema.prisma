@@ -167,6 +167,8 @@ model Quote {
   adminNotes          String?
   buyerNotes          String?
   rejectionReason     String?
+  // When Amana chose to show this quote to the buyer
+  sharedAt            DateTime?
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
   order               Order?

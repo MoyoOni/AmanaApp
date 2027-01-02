@@ -51,6 +51,7 @@ describe('OrdersService', () => {
         where: expect.objectContaining({
           id: 'quote-id',
           status: QuoteStatus.SENT,
+          sharedAt: { not: null },
           totalAmount: 1000,
           vendor: { status: { notIn: ['SUSPENDED', 'DEACTIVATED'] } },
         }),

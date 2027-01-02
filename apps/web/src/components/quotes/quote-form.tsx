@@ -14,7 +14,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
 import { quotesApi, type QuoteDetail } from '@/lib/quotes-api';
-import { formatNgn } from '@/lib/status';
+import type { VendorInvitation } from '@/lib/sourcing-api';
+import { categoryLabel, formatNgn, requestRef } from '@/lib/status';
 
 const DAY = 86_400_000;
 const dateFromNow = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
@@ -23,7 +24,6 @@ const toApiDate = (date: string) => new Date(date).toISOString();
 
 const quoteSchema = z
   .object({
-    requestId: z.string().trim().min(1, 'Request ID is required'),
     validUntil: z.string().min(1, 'Choose a date'),
     deliveryWindowStart: z.string(),
     deliveryWindowEnd: z.string(),
@@ -59,7 +59,6 @@ const emptyItem = { description: '', quantity: 1, unit: '', unitPrice: 0, notes:
 
 function initialValues(quote?: QuoteDetail): FormData {
   return {
-    requestId: quote?.requestId ?? '',
     validUntil: quote ? toInputDate(quote.validUntil) : dateFromNow(7),
     deliveryWindowStart: quote ? toInputDate(quote.deliveryWindowStart) : dateFromNow(14),
     deliveryWindowEnd: quote ? toInputDate(quote.deliveryWindowEnd) : dateFromNow(21),
@@ -71,8 +70,10 @@ function initialValues(quote?: QuoteDetail): FormData {
   };
 }
 
-// Creates a quote, or edits the draft it is given
-export function QuoteForm({ quote }: { quote?: QuoteDetail }) {
+type QuotedRequest = Pick<VendorInvitation['request'], 'id' | 'number' | 'category' | 'description' | 'deliveryCity' | 'deliveryLga'>;
+
+// Creates a quote for the request, or edits the draft it is given
+export function QuoteForm({ request, quote }: { request: QuotedRequest; quote?: QuoteDetail }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
@@ -83,12 +84,12 @@ export function QuoteForm({ quote }: { quote?: QuoteDetail }) {
   const { fields, append, remove } = useFieldArray({ control, name: 'lineItems' });
   const total = totalOf(useWatch({ control, name: 'lineItems' }));
 
-  const save = async ({ requestId, validUntil, deliveryWindowStart, deliveryWindowEnd, ...rest }: FormData, send: boolean) => {
+  const save = async ({ validUntil, deliveryWindowStart, deliveryWindowEnd, ...rest }: FormData, send: boolean) => {
     if (totalOf(rest.lineItems) <= 0) {
       toast.error('The quote total must be more than ₦0.');
       return;
     }
-    if (send && !window.confirm(`Send this quote for ${formatNgn(totalOf(rest.lineItems))} to the buyer?`)) return;
+    if (send && !window.confirm(`Send this quote for ${formatNgn(totalOf(rest.lineItems))} to Amana?`)) return;
 
     setIsSaving(true);
     try {
@@ -103,9 +104,9 @@ export function QuoteForm({ quote }: { quote?: QuoteDetail }) {
         await quotesApi.update(id, terms);
         if (send) await quotesApi.send(id);
       } else {
-        id = (await quotesApi.create({ ...terms, requestId, isDraft: !send })).id;
+        id = (await quotesApi.create({ ...terms, requestId: request.id, isDraft: !send })).id;
       }
-      toast.success(send ? 'Quote sent to the buyer.' : 'Draft saved.');
+      toast.success(send ? 'Quote sent to Amana.' : 'Draft saved.');
       await queryClient.invalidateQueries({ queryKey: ['vendor-quotes'] });
       router.push(`/vendor/quotes/${id}`);
     } catch (error: unknown) {
@@ -118,15 +119,12 @@ export function QuoteForm({ quote }: { quote?: QuoteDetail }) {
   return (
     <Card className="p-4 sm:p-6 mt-6">
       <form onSubmit={handleSubmit((data) => save(data, true))} className="space-y-6">
-        <div>
-          <Label htmlFor="requestId">Request ID *</Label>
-          <Input
-            id="requestId"
-            {...register('requestId')}
-            readOnly={Boolean(quote)}
-            error={errors.requestId?.message}
-            placeholder="Enter request ID"
-          />
+        <div className="rounded-lg bg-gray-50 p-4 text-sm">
+          <p className="font-medium">
+            {requestRef(request)} · {categoryLabel(request.category)}
+          </p>
+          <p className="mt-1 whitespace-pre-line break-words">{request.description}</p>
+          <p className="mt-1 text-gray-600">{[request.deliveryLga, request.deliveryCity].filter(Boolean).join(', ')}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -50,6 +50,11 @@ export class QuotesController {
     return this.quotesService.findByVendor(user.id, status);
   }
 
+  @Get('invitations')
+  findInvitations(@CurrentUser() user: AuthUser) {
+    return this.quotesService.findInvitations(user.id);
+  }
+
   @Get(':id')
   async findOne(
     @CurrentUser() user: AuthUser,

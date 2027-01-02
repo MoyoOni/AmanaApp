@@ -93,7 +93,7 @@ describe('RequestsService', () => {
     await service.rejectQuote('req-1', 'quote-1', 'buyer-1', 'Too expensive');
 
     expect(prisma.quote.updateMany).toHaveBeenCalledWith({
-      where: { id: 'quote-1', requestId: 'req-1', request: { buyerId: 'buyer-1' }, status: 'SENT' },
+      where: { id: 'quote-1', requestId: 'req-1', request: { buyerId: 'buyer-1' }, status: 'SENT', sharedAt: { not: null } },
       data: { status: 'REJECTED', rejectionReason: 'Too expensive' },
     });
     await expect(service.rejectQuote('req-1', 'quote-1', 'buyer-1', 'Late')).rejects.toThrow('no longer be rejected');
@@ -109,7 +109,7 @@ describe('RequestsService', () => {
     expect(include.quotes.where.OR).toEqual([
       { status: 'APPROVED' },
       { status: 'REJECTED', rejectionReason: { not: null } },
-      { status: { in: ['SENT', 'EXPIRED'] }, NOT: { vendor: { status: { in: ['SUSPENDED', 'DEACTIVATED'] } } } },
+      { status: { in: ['SENT', 'EXPIRED'] }, sharedAt: { not: null }, NOT: { vendor: { status: { in: ['SUSPENDED', 'DEACTIVATED'] } } } },
     ]);
   });
 });

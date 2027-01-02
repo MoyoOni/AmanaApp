@@ -58,7 +58,7 @@ export default function VendorQuotesPage() {
     <div className="p-6">
       <Header 
         title="My Quotes" 
-        action={{ label: 'New Quote', href: '/vendor/quotes/new' }} 
+        action={{ label: 'Requests to Quote', href: '/vendor/requests' }} 
       />
 
       <div className="mt-6 mb-6">
@@ -129,8 +129,8 @@ export default function VendorQuotesPage() {
               ? "You haven't created any quotes yet." 
               : `No ${statusFilter.toLowerCase()} quotes.`}
           </p>
-          <Link href="/vendor/quotes/new" className="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
-            Create New Quote
+          <Link href="/vendor/requests" className="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
+            See your requests
           </Link>
         </Card>
       ) : (

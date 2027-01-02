@@ -54,7 +54,7 @@ export default function VendorDashboardPage() {
     <div className="p-6">
       <Header 
         title="Vendor Dashboard" 
-        action={{ label: 'New Quote', href: '/vendor/quotes/new' }} 
+        action={{ label: 'Requests to Quote', href: '/vendor/requests' }} 
       />
 
       <div className="mt-6 grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -91,8 +91,8 @@ export default function VendorDashboardPage() {
         ) : quotes.length === 0 ? (
           <Card className="p-6 text-center">
             <p className="text-gray-500">You haven't created any quotes yet.</p>
-            <Link href="/vendor/quotes/new" className="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
-              Create Your First Quote
+            <Link href="/vendor/requests" className="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
+              See your requests
             </Link>
           </Card>
         ) : (

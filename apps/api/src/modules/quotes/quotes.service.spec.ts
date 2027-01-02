@@ -9,16 +9,17 @@ describe('QuotesService', () => {
   const tx = {
     quote: { updateMany: jest.fn(), findUnique: jest.fn() },
     quoteLineItem: { deleteMany: jest.fn(), createMany: jest.fn() },
-    request: { updateMany: jest.fn() },
+    rFQ: { updateMany: jest.fn() },
   };
   const prisma = {
     $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
     vendor: { findUnique: jest.fn() },
-    request: { findUnique: jest.fn(), updateMany: jest.fn() },
+    rFQ: { findFirst: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
     quote: { create: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
   };
   const item = { description: 'Cement', quantity: 2, unit: 'bag', unitPrice: 500 };
   const data = { requestId: 'req-1', validUntil: new Date(), lineItems: [item] };
+  const invited = { id: 'rfq-1', vendor: { status: 'APPROVED' }, request: { status: 'SOURCING' } };
   let service: QuotesService;
 
   beforeEach(async () => {
@@ -31,7 +32,7 @@ describe('QuotesService', () => {
 
   it("should create quotes under the user's vendor profile", async () => {
     prisma.vendor.findUnique.mockResolvedValue({ id: 'vendor-1' });
-    prisma.request.findUnique.mockResolvedValue({ id: 'req-1' });
+    prisma.rFQ.findFirst.mockResolvedValue(invited);
 
     await service.createForVendor('user-1', data);
 
@@ -45,6 +46,38 @@ describe('QuotesService', () => {
 
     await expect(service.createForVendor('user-1', data)).rejects.toThrow(ForbiddenException);
     expect(prisma.quote.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['was not invited', null, 'not invited'],
+    ['is not approved', { ...invited, vendor: { status: 'UNDER_REVIEW' } }, 'must be approved'],
+    ['replies to a decided request', { ...invited, request: { status: 'APPROVED' } }, 'no longer takes quotes'],
+  ])('should refuse a vendor who %s, for new quotes and drafts', async (_label, rfq, message) => {
+    prisma.vendor.findUnique.mockResolvedValue({ id: 'vendor-1' });
+    prisma.quote.findFirst.mockResolvedValue({ id: 'q-1', requestId: 'req-1' });
+    prisma.rFQ.findFirst.mockResolvedValue(rfq);
+
+    await expect(service.createForVendor('user-1', data)).rejects.toThrow(message);
+    await expect(service.send('q-1', 'user-1')).rejects.toThrow(message);
+    expect(prisma.rFQ.findFirst.mock.calls[0][0].where).toEqual({ requestId: 'req-1', vendor: { userId: 'user-1' } });
+    expect(prisma.quote.create).not.toHaveBeenCalled();
+    expect(tx.quote.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('should show vendors only their own invitations, without buyer details', async () => {
+    const quotes = [{ id: 'q-1', status: 'SENT' }];
+    prisma.rFQ.findMany.mockResolvedValue([{ id: 'rfq-1', request: { id: 'req-1', status: 'CANCELLED', quotes } }]);
+
+    await expect(service.findInvitations('user-1')).resolves.toEqual([
+      { id: 'rfq-1', request: { id: 'req-1' }, quotes, isOpen: false },
+    ]);
+
+    const { where, select } = prisma.rFQ.findMany.mock.calls[0][0];
+    expect(where).toEqual({ vendor: { userId: 'user-1' } });
+    expect(select.request.select.quotes.where).toEqual({ vendor: { userId: 'user-1' } });
+    for (const field of ['buyer', 'budgetMin', 'budgetMax', 'deliveryAddress']) {
+      expect(select.request.select).not.toHaveProperty(field);
+    }
   });
 
   it('should list quotes through the linked user', async () => {
@@ -71,7 +104,7 @@ describe('QuotesService', () => {
   describe('amounts', () => {
     beforeEach(() => {
       prisma.vendor.findUnique.mockResolvedValue({ id: 'vendor-1' });
-      prisma.request.findUnique.mockResolvedValue({ id: 'req-1' });
+      prisma.rFQ.findFirst.mockResolvedValue(invited);
     });
 
     it('should work out the total from the items and ignore one from the client', async () => {
@@ -103,38 +136,41 @@ describe('QuotesService', () => {
   });
 
   describe('drafts', () => {
-    const markQuoted = { where: { id: 'req-1', status: 'SOURCING' }, data: { status: 'QUOTED' } };
+    const markResponded = { where: { id: 'rfq-1', respondedAt: null }, data: { respondedAt: expect.any(Date) } };
 
     beforeEach(() => {
       prisma.vendor.findUnique.mockResolvedValue({ id: 'vendor-1' });
-      prisma.request.findUnique.mockResolvedValue({ id: 'req-1' });
+      prisma.rFQ.findFirst.mockResolvedValue(invited);
     });
 
-    it('should send a new quote and mark the request as quoted', async () => {
+    it('should send a new quote and record the reply to the invitation', async () => {
       await service.createForVendor('user-1', data);
 
       expect(prisma.quote.create.mock.calls[0][0].data.status).toBe('SENT');
-      expect(prisma.request.updateMany).toHaveBeenCalledWith(markQuoted);
+      expect(prisma.rFQ.updateMany).toHaveBeenCalledWith(markResponded);
     });
 
-    it('should leave the request alone until a draft is sent', async () => {
+    it('should not count a draft as a reply until it is sent', async () => {
       await service.createForVendor('user-1', { ...data, isDraft: true });
 
       expect(prisma.quote.create.mock.calls[0][0].data.status).toBe('DRAFT');
-      expect(prisma.request.updateMany).not.toHaveBeenCalled();
+      expect(prisma.rFQ.updateMany).not.toHaveBeenCalled();
 
       prisma.quote.findFirst.mockResolvedValue({ id: 'q-1', requestId: 'req-1' });
       tx.quote.updateMany.mockResolvedValue({ count: 1 });
       await service.send('q-1', 'user-1');
 
-      expect(tx.request.updateMany).toHaveBeenCalledWith(markQuoted);
+      expect(tx.rFQ.updateMany).toHaveBeenCalledWith(markResponded);
     });
   });
 
   describe('changes', () => {
     const open = { id: 'q-1', status: { in: ['DRAFT', 'SENT'] } };
 
-    beforeEach(() => prisma.quote.findFirst.mockResolvedValue({ id: 'q-1' }));
+    beforeEach(() => {
+      prisma.quote.findFirst.mockResolvedValue({ id: 'q-1', requestId: 'req-1' });
+      prisma.rFQ.findFirst.mockResolvedValue(invited);
+    });
 
     it('should only change open quotes', async () => {
       tx.quote.updateMany.mockResolvedValue({ count: 1 });
@@ -144,7 +180,8 @@ describe('QuotesService', () => {
       await service.cancel('q-1', 'user-1');
 
       expect(tx.quote.updateMany.mock.calls.map(([args]) => args)).toEqual([
-        { where: open, data: { totalAmount: 1000 } },
+        // Terms cannot change once the buyer can see the quote
+        { where: { ...open, sharedAt: null }, data: { totalAmount: 1000 } },
         { where: open, data: { status: 'SENT' } },
         { where: open, data: { status: 'CANCELLED' } },
       ]);

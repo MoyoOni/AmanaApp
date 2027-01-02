@@ -25,7 +25,7 @@ export default function EditQuotePage() {
       {!quote ? (
         <LoadState isLoading={isLoading} what="this quote" onRetry={refetch} />
       ) : quote.status === QuoteStatus.DRAFT ? (
-        <QuoteForm quote={quote} />
+        <QuoteForm request={quote.request} quote={quote} />
       ) : (
         <Card className="p-6 mt-6 text-center text-gray-600">Only drafts can be edited.</Card>
       )}

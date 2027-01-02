@@ -68,7 +68,7 @@ export class RequestsService {
   async rejectQuote(id: string, quoteId: string, buyerId: string, reason: string) {
     // Conditional, so that a quote approved at the same moment cannot be rejected
     const { count } = await this.prisma.quote.updateMany({
-      where: { id: quoteId, requestId: id, request: { buyerId }, status: QuoteStatus.SENT },
+      where: { id: quoteId, requestId: id, request: { buyerId }, status: QuoteStatus.SENT, sharedAt: { not: null } },
       data: { status: QuoteStatus.REJECTED, rejectionReason: reason },
     });
     if (count === 0) await this.refuseUpdate(id, buyerId, 'This quote can no longer be rejected');
@@ -79,7 +79,7 @@ export class RequestsService {
     return this.prisma.request.findMany({
       where: { buyerId },
       orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { quotes: true } } },
+      include: { _count: { select: { quotes: { where: { sharedAt: { not: null } } } } } },
     });
   }
 
@@ -93,7 +93,8 @@ export class RequestsService {
               { status: 'APPROVED' },
               // Only the ones the buyer rejected, not those staff took back
               { status: 'REJECTED', rejectionReason: { not: null } },
-              { status: { in: ['SENT', 'EXPIRED'] }, NOT: { vendor: { status: { in: BLOCKED_VENDOR_STATUSES } } } },
+              // Amana chooses which of the vendors' quotes the buyer sees
+              { status: { in: ['SENT', 'EXPIRED'] }, sharedAt: { not: null }, NOT: { vendor: { status: { in: BLOCKED_VENDOR_STATUSES } } } },
             ],
           },
           omit: { rejectionReason: false },

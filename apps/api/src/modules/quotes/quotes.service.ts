@@ -1,13 +1,14 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { OPEN_QUOTE_STATUSES } from '@amana/core';
+import { OPEN_QUOTE_STATUSES, QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { PrismaService } from '../../db/prisma.service';
-import { Prisma, QuoteStatus, RequestStatus } from '@prisma/client';
+import { Prisma, QuoteStatus, RequestStatus, VendorStatus } from '@prisma/client';
 import { earliestValidDate } from './quote-validity';
-import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 
 // The largest amount the database column can hold
 const MAX_AMOUNT_NGN = 2_147_483_647;
+
+const isOpenForQuotes = (status: RequestStatus) => QUOTE_APPROVAL_REQUEST_STATUSES.some((open) => open === status);
 
 interface LineItemInput {
   description: string;
@@ -72,15 +73,7 @@ export class QuotesService {
 
     const vendor = await this.prisma.vendor.findUnique({ where: { userId }, select: { id: true } });
     if (!vendor) throw new ForbiddenException('No vendor profile is linked to your account');
-
-    // Verify that the request exists and is in the right status
-    const request = await this.prisma.request.findUnique({
-      where: { id: data.requestId, ...SUBMITTED_REQUESTS },
-    });
-    
-    if (!request) {
-      throw new NotFoundException(`Request with id ${data.requestId} not found`);
-    }
+    const rfq = await this.findOpenInvitation(data.requestId, userId);
 
     // Create the quote with line items
     const quote = await this.prisma.quote.create({
@@ -103,9 +96,30 @@ export class QuotesService {
       },
     });
 
-    if (!data.isDraft) await this.markRequestQuoted(this.prisma, request.id);
+    if (!data.isDraft) await this.markResponded(this.prisma, rfq.id);
 
     return quote;
+  }
+
+  async findInvitations(userId: string) {
+    const rfqs = await this.prisma.rFQ.findMany({
+      where: { vendor: { userId } },
+      select: {
+        id: true, sentAt: true, deadline: true, notes: true, respondedAt: true,
+        // No budget, buyer name or street address: the vendor only needs what it takes to price the work
+        request: {
+          select: {
+            id: true, number: true, category: true, subCategory: true, description: true,
+            deliveryCity: true, deliveryLga: true, urgency: true, status: true,
+            quotes: { where: { vendor: { userId } }, select: { id: true, status: true }, orderBy: { createdAt: 'desc' } },
+          },
+        },
+      },
+      orderBy: { deadline: 'desc' },
+    });
+    return rfqs.map(({ request: { status, quotes, ...request }, ...rfq }) => ({
+      ...rfq, request, quotes, isOpen: isOpenForQuotes(status),
+    }));
   }
 
   async findByVendor(userId: string, status?: QuoteStatus) {
@@ -190,8 +204,8 @@ export class QuotesService {
 
     // Update the quote
     const updatedQuote = await this.prisma.$transaction(async (tx) => {
-      // First update the quote
-      await this.updateOpenQuote(tx, id, updateData);
+      // First update the quote. Once the buyer can see it, its terms must not change under them.
+      await this.updateOpenQuote(tx, id, updateData, { sharedAt: null });
 
       // Then handle line items if provided
       if (priced) {
@@ -225,10 +239,11 @@ export class QuotesService {
     if (!quote) {
       throw new ForbiddenException('Cannot send quote that does not belong to you');
     }
+    const rfq = await this.findOpenInvitation(quote.requestId, userId);
 
     return this.prisma.$transaction(async (tx) => {
       await this.updateOpenQuote(tx, id, { status: QuoteStatus.SENT });
-      await this.markRequestQuoted(tx, quote.requestId);
+      await this.markResponded(tx, rfq.id);
       return tx.quote.findUnique({ where: { id } });
     });
   }
@@ -249,11 +264,23 @@ export class QuotesService {
     });
   }
 
-  private async markRequestQuoted(client: { request: Pick<Prisma.TransactionClient['request'], 'updateMany'> }, requestId: string) {
-    await client.request.updateMany({
-      where: { id: requestId, status: RequestStatus.SOURCING },
-      data: { status: RequestStatus.QUOTED },
+  // Vendors only quote on requests Amana sent them, and only while they are approved
+  private async findOpenInvitation(requestId: string, userId: string) {
+    const rfq = await this.prisma.rFQ.findFirst({
+      where: { requestId, vendor: { userId } },
+      select: { id: true, vendor: { select: { status: true } }, request: { select: { status: true } } },
     });
+    if (!rfq) throw new ForbiddenException('Amana has not invited you to quote on this request');
+    if (rfq.vendor.status !== VendorStatus.APPROVED) {
+      throw new ForbiddenException('Your vendor account must be approved before you can quote');
+    }
+    if (!isOpenForQuotes(rfq.request.status)) throw new BadRequestException('This request no longer takes quotes');
+    return rfq;
+  }
+
+  private async markResponded(client: { rFQ: Pick<Prisma.TransactionClient['rFQ'], 'updateMany'> }, rfqId: string) {
+    // The first reply decides whether the vendor met the deadline
+    await client.rFQ.updateMany({ where: { id: rfqId, respondedAt: null }, data: { respondedAt: new Date() } });
   }
 
   // Conditional update, so that a quote approved at the same moment cannot be overwritten
@@ -261,9 +288,10 @@ export class QuotesService {
     tx: Pick<Prisma.TransactionClient, 'quote'>,
     id: string,
     data: Prisma.QuoteUpdateManyMutationInput,
+    condition: Prisma.QuoteWhereInput = {},
   ) {
     const updated = await tx.quote.updateMany({
-      where: { id, status: { in: [...OPEN_QUOTE_STATUSES] } },
+      where: { id, status: { in: [...OPEN_QUOTE_STATUSES] }, ...condition },
       data,
     });
     if (updated.count === 0) throw new BadRequestException('This quote is final and can no longer be changed');
