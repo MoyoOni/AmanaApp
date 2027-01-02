@@ -23,7 +23,7 @@ export class LogisticsController {
   constructor(private readonly logisticsService: LogisticsService) {}
 
   @Post('shipments')
-  @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.VENDOR, UserRole.ADMIN)
   async createShipment(
     @Body() createShipmentDto: CreateShipmentDto,
     @CurrentUser() user: AuthUser,
@@ -96,7 +96,7 @@ export class LogisticsController {
   }
 
   @Patch('shipments/:id')
-  @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.VENDOR, UserRole.ADMIN)
   async updateShipment(
     @Param('id') id: string,
     @Body() updateShipmentDto: UpdateShipmentDto,
@@ -117,7 +117,7 @@ export class LogisticsController {
   }
 
   @Patch('shipments/:id/status')
-  @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.VENDOR, UserRole.ADMIN)
   async updateShipmentStatus(
     @Param('id') id: string,
     @Body('status', new ParseEnumPipe(ShipmentStatus)) status: ShipmentStatus,
@@ -135,7 +135,7 @@ export class LogisticsController {
   }
 
   @Delete('shipments/:id')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN)
   async removeShipment(@Param('id') id: string) {
     return this.logisticsService.deleteShipment(id);
   }

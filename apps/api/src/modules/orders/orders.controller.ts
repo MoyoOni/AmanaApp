@@ -100,7 +100,7 @@ export class OrdersController {
   }
 
   @Patch(':id/status')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.VENDOR)
+  @Roles(UserRole.ADMIN, UserRole.VENDOR)
   async updateOrderStatus(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,

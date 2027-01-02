@@ -8,6 +8,7 @@ import { AdminService } from './admin.service';
 import { ApproveDeliveryDto } from './dto/approve-delivery.dto';
 import { ListOrdersDto, ListQuotesDto, ListRequestsDto, ListVendorsDto } from './dto/list-query.dto';
 
+// Finance can look at all of this, and changes nothing here
 @Controller('admin')
 @Roles(UserRole.ADMIN, UserRole.FINANCE)
 export class AdminController {
@@ -30,6 +31,7 @@ export class AdminController {
   }
 
   @Patch('requests/:id/status')
+  @Roles(UserRole.ADMIN)
   updateRequestStatus(
     @Param('id') id: string,
     @Body('status', new ParseEnumPipe(RequestStatus)) status: RequestStatus,
@@ -44,6 +46,7 @@ export class AdminController {
   }
 
   @Patch('quotes/:id/status')
+  @Roles(UserRole.ADMIN)
   updateQuoteStatus(
     @Param('id') id: string,
     @Body('status', new ParseEnumPipe(QuoteStatus)) status: QuoteStatus,
@@ -58,6 +61,7 @@ export class AdminController {
   }
 
   @Patch('vendors/:id/status')
+  @Roles(UserRole.ADMIN)
   updateVendorStatus(
     @Param('id') id: string,
     @Body('status', new ParseEnumPipe(VendorStatus)) status: VendorStatus,
@@ -66,7 +70,7 @@ export class AdminController {
     return this.adminService.updateVendorStatus(id, status, user.id);
   }
 
-  // Admin only: the linked user can change the bank details used for payouts
+  // The linked user can change the bank details used for payouts
   @Patch('vendors/:id/user')
   @Roles(UserRole.ADMIN)
   linkVendorUser(
@@ -83,6 +87,7 @@ export class AdminController {
   }
 
   @Patch('orders/:id/status')
+  @Roles(UserRole.ADMIN)
   updateOrderStatus(
     @Param('id') id: string,
     @Body('status', new ParseEnumPipe(OrderStatus)) status: OrderStatus,
@@ -92,6 +97,7 @@ export class AdminController {
   }
 
   @Post('orders/:id/delivery-approval')
+  @Roles(UserRole.ADMIN)
   approveDelivery(@Param('id') id: string, @Body() { fileIds }: ApproveDeliveryDto, @CurrentUser() user: AuthUser) {
     return this.adminService.approveDelivery(id, fileIds, user.id);
   }

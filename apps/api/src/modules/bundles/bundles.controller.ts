@@ -18,7 +18,7 @@ export class BundlesController {
   constructor(private readonly bundlesService: BundlesService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN)
   create(@Body() createBundleDto: CreateBundleDto) {
     return this.bundlesService.create(createBundleDto);
   }
@@ -44,13 +44,13 @@ export class BundlesController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN)
   update(@Param('id') id: string, @Body() updateBundleDto: UpdateBundleDto) {
     return this.bundlesService.update(id, updateBundleDto);
   }
 
   @Delete(':id')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN)
   remove(@Param('id') id: string) {
     return this.bundlesService.remove(id);
   }

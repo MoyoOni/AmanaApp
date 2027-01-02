@@ -18,6 +18,7 @@ export class MessagesController {
   }
 
   @Post()
+  @Roles(UserRole.BUYER, UserRole.ADMIN)
   send(@CurrentUser() user: AuthUser, @Param('orderId') orderId: string, @Body() dto: SendMessageDto) {
     return this.messagesService.send(orderId, user, dto.body);
   }

@@ -15,11 +15,14 @@ export class MessagesService {
 
   async list(orderId: string, user: AuthUser) {
     const buyerId = await this.getBuyerId(orderId, user);
-    await this.prisma.message.updateMany({
-      // Opening the conversation marks what the other side wrote as read
-      where: { orderId, readAt: null, senderId: user.id === buyerId ? { not: buyerId } : buyerId },
-      data: { readAt: new Date() },
-    });
+    // Finance only looks on, so a message they open still waits for an answer
+    if (user.role !== UserRole.FINANCE) {
+      await this.prisma.message.updateMany({
+        // Opening the conversation marks what the other side wrote as read
+        where: { orderId, readAt: null, senderId: user.id === buyerId ? { not: buyerId } : buyerId },
+        data: { readAt: new Date() },
+      });
+    }
     const messages = await this.prisma.message.findMany({ where: { orderId }, orderBy: { createdAt: 'asc' } });
 
     // The buyer sees replies as coming from Amana, not from a named member of staff
