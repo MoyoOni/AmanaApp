@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 15 P0 · 17 P1 · 11 P2 · 1 P3
+**Open tasks:** 15 P0 · 17 P1 · 10 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 39
+**Built, waiting for someone else to check:** 40
 
 ---
 
@@ -182,7 +182,7 @@ Operations, legal and customer-readiness items stay in `amana-launch-readiness.m
 | ENG-05 | 🟠 P1 | S | **Make rollback real** | The rollback job prints "completed successfully" without doing anything. | A rehearsed rollback works in under 15 minutes. | Launch E12 | ⬜ |
 | ENG-06 | 🟠 P1 | S | **Choose one admin app** | `apps/admin` is a placeholder; the working admin pages are in `apps/web`. | One app remains (D-10). | Architecture | ⬜ |
 | ENG-07 | 🟠 P1 | M | **Complete the activity log** | Request, quote and delivery changes are not logged. Role changes save "TODO" as the IP address. | Every critical action records who, what and when. | BRD 5.3 | 🔄 Built, needs a check |
-| ENG-08 | 🟡 P2 | S | **Load long lists in pages** | Most lists load every record at once. | Lists are paged. | Architecture 9 | ⬜ |
+| ENG-08 | 🟡 P2 | S | **Load long lists in pages** | Most lists load every record at once. | Lists are paged. | Architecture 9 | 🔄 Built, needs a check |
 | ENG-09 | 🟡 P2 | S | **Remove unused code** | Vendor scoring, recommendations and investor payouts are never called. | Code is used or removed. | — | ⬜ |
 | ENG-10 | 🟠 P1 | S | **Correct the launch checklist** | Items marked done are not: E17, E19, E36, C1 and F4. | Checklist matches reality. Needs each owner. | Launch | ⬜ |
 | ENG-11 | 🟡 P2 | S | **Update the architecture document** | It disagrees with the code on versions, sign-in tokens, infrastructure tools and how two-factor works. | Document and code agree. | Architecture | ⬜ |
