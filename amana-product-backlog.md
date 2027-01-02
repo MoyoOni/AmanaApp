@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 15 P0 · 19 P1 · 12 P2 · 1 P3
+**Open tasks:** 15 P0 · 18 P1 · 12 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 36
+**Built, waiting for someone else to check:** 37
 
 ---
 
@@ -114,7 +114,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-030 | 🔴 P0 | L | **Invite vendors to quote (RFQ)** | The database has a table for this, but no code uses it. | Staff pick vetted vendors by category and region, set a deadline and see responses. | PRD 3.4, Runbook 3.2 | ⬜ |
 | AM-031 | 🔴 P0 | L | **Request review workspace** | Staff can only change a status; View does nothing. Requests have no structured list of items. | Staff turn a request into items and quantities, use a checklist, add notes and see files. | PRD 3.4, DRD 2.3 | ⬜ |
 | AM-032 | 🟠 P1 | M | **Quote curation** | Vendor quotes go straight to the buyer. Staff cannot compare, annotate or recommend. | Staff choose which 1–3 quotes the buyer sees and mark one as recommended. Needs D-01. | BRD 4.1, PRD 3.4 | ⬜ |
-| AM-033 | 🟠 P1 | S | **Keep request status in step with its order** | A request stays Approved after its order is delivered or closed. | Request status follows the order. | PRD 3.2 | ⬜ |
+| AM-033 | 🟠 P1 | S | **Keep request status in step with its order** | A request stays Approved after its order is delivered or closed. | Request status follows the order. | PRD 3.2 | 🔄 Built, needs a check |
 | AM-034 | 🟠 P1 | M | **Delivery verification** | A delivery marked Delivered does not update the order, and there is no approval screen. | Staff review proof and approve; only then can funds be released. | PRD 3.9, BRD 4.1 | ⬜ |
 | AM-035 | 🟠 P1 | M | **Raise a dispute in the app** | Buyers and vendors have no dispute screen. A new dispute does not mark the order Disputed. | Buyer or vendor raises one with evidence, and the order and payout are held. | PRD 3.4, Runbook 3.5 | ⬜ |
 | AM-036 | 🟠 P1 | S | **Let vendors open disputes on their orders** | A dispute raised by the buyer appears in the vendor list but cannot be opened. | Vendor can read and respond to disputes on their own orders. | Runbook 3.5 | ⬜ |
