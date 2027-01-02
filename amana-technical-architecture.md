@@ -1,7 +1,7 @@
 # Amana Nigeria – Technical Architecture Document
 
-**Version:** 1.7  
-**Date:** February 2026  
+**Version:** 1.8  
+**Date:** January 2027  
 **Author:** Technical Lead  
 **Approver:** CTO  
 **Stakeholders:** Engineering Team, Product Lead, Operations
@@ -20,14 +20,17 @@
 | 1.5 | Feb 2026 | Technical Lead | Added finance & escrow feature |
 | 1.6 | Feb 2026 | Technical Lead | Added dispute resolution feature |
 | 1.7 | Feb 2026 | Technical Lead | Added reporting & analytics feature |
+| 1.8 | Jan 2027 | Technical Lead | Corrected against the code; parts that are not built are marked **Planned** |
 
 ---
 
 ## 2. Overview
 
+> **How to read this document:** it describes the code as it is in January 2027. Anything marked **Planned** is a goal and does not exist yet. Open work is tracked in `amana-product-backlog.md`; task numbers such as AM-040 refer to it.
+
 This document describes the technical architecture of the Amana Nigeria procurement platform. The platform enables buyers to submit procurement requests, match with vetted vendors, manage quotes and orders, with Amana acting as a merchant of record with escrow protection.
 
-The system is designed for:
+The design goals are below. None of the figures has been measured yet.
 - **Scalability:** Handle growth from 100 to 10,000+ daily transactions
 - **Security:** Protect sensitive business and financial data
 - **Reliability:** Maintain 99.5%+ uptime during business hours
@@ -39,49 +42,48 @@ The system is designed for:
 ## 3. Architectural Approach
 
 ### 3.1 Architecture Style
-The system follows a **microservices architecture** with a **monolithic deployment model** initially, transitioning to containerized microservices as scale increases.
+The system is a **modular monolith**: one NestJS API, divided into modules by business domain, with one PostgreSQL database. Splitting it into services is a later option, not current work.
 
-- **API Layer:** NestJS-based REST API with role-based access control
-- **Database:** PostgreSQL with Prisma ORM for data persistence
-- **Frontend:** Next.js 14 with App Router for SSR and static generation
-- **Authentication:** JWT-based with refresh token rotation
-- **Caching:** Redis for session storage and frequently accessed data
-- **File Storage:** AWS S3 for documents and media
-- **Notifications:** Multi-channel (SMS, Email, Push) via centralized service
+- **API Layer:** NestJS REST API under `/api/v1`, with role-based access control
+- **Database:** PostgreSQL with Prisma ORM
+- **Frontend:** Next.js with App Router. One app serves buyers, vendors and staff
+- **Authentication:** JWT access tokens with refresh token rotation
+- **Redis:** short-lived sign-in data only (two-factor sessions and password reset tokens)
+- **File Storage:** **Planned.** The S3 packages and a local MinIO container are in place, but no code uploads files
+- **Notifications:** **Planned** (AM-040). The module is empty
 
 ### 3.2 Technology Stack
 
 #### Backend
-- **Runtime:** Node.js v20.x LTS
-- **Framework:** NestJS 10.x (with built-in dependency injection and modular architecture)
-- **Database:** PostgreSQL 15.x with JSONB support for flexible schemas
-- **ORM:** Prisma 5.x for type-safe database access
-- **Caching:** Redis 7.x for sessions and temporary data
-- **Message Queue:** BullMQ for background jobs and processing
+- **Runtime:** Node.js 20 or later
+- **Framework:** NestJS 10.x
+- **Database:** PostgreSQL 15.x
+- **ORM:** Prisma 6.x
+- **Redis:** 7.x, through ioredis
+- **Scheduled jobs:** `@nestjs/schedule`, inside the API process. One job runs each hour and expires overdue quotes. There is no message queue
 
 #### Frontend
-- **Framework:** Next.js 14.x with App Router
-- **Runtime:** Node.js v20.x LTS
+- **Framework:** Next.js 15.x with App Router, React 19
 - **Language:** TypeScript 5.x with strict mode
-- **Styling:** Tailwind CSS with custom component library
-- **State Management:** Zustand for client-side state
-- **API Client:** Custom wrapper around fetch with retry logic
-- **UI Components:** Radix UI primitives with custom Amana components
+- **Styling:** Tailwind CSS 4 with shared components in `packages/ui`
+- **State Management:** TanStack Query for server data, Zustand for the signed-in user
+- **API Client:** Axios. It renews an expired access token once and repeats the request
+- **Installable app:** `next-pwa`. Sending requests made offline is **Planned** (AM-054)
+
+#### Repository
+- **Workspace:** pnpm monorepo with `apps/web`, `apps/api`, `apps/admin`, and `packages/core`, `packages/ui` and `packages/config`
+- **Staff pages:** in `apps/web` under `/admin`. `apps/admin` is a placeholder; which one to keep is decision D-10
 
 #### Infrastructure
-- **Hosting:** Docker containers on AWS ECS/Fargate
-- **CDN:** AWS CloudFront for asset delivery
-- **Storage:** AWS S3 for documents and images
-- **Monitoring:** AWS CloudWatch with custom dashboards
-- **CI/CD:** GitHub Actions with automated testing
-- **Load Balancing:** AWS Application Load Balancer
+- **Local:** `docker-compose.yml` runs PostgreSQL, Redis and MinIO
+- **CI/CD:** GitHub Actions (section 8.2)
+- **Hosting:** **Planned** (ENG-01): AWS ECS/Fargate behind an Application Load Balancer, with CloudFront, S3 and CloudWatch. The repository has no infrastructure code and no Docker files for the apps
 
 #### Security
-- **Authentication:** JWT with RSA-256 signing
+- **Authentication:** JWT signed with HMAC SHA-256 (HS256), with separate secrets for access and refresh tokens
 - **Authorization:** Role-based access control (RBAC)
-- **Encryption:** AES-256 for sensitive data at rest
-- **API Security:** Rate limiting, input validation, SQL injection prevention
-- **Network:** VPC with private/subnets, WAF protection
+- **API Security:** Rate limiting, input validation, and parameterised queries through Prisma
+- **Planned:** encryption at rest, private network and WAF, with hosting (ENG-01)
 
 ---
 
@@ -90,196 +92,76 @@ The system follows a **microservices architecture** with a **monolithic deployme
 ### 4.1 High-Level Architecture
 
 ```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────────┐
-│   Buyer PWA     │    │  Vendor Portal   │    │  Admin Command      │
-│                 │    │                  │    │  Center             │
-│ • Request       │    │ • Quote Mgmt     │    │                     │
-│ • Quotes        │    │ • Line Items     │    │ • Request Mgmt      │
-│ • Orders        │    │ • Performance    │    │ • Vendor Mgmt       │
-│ • Profile       │    │ • Logistics      │    │ • Quote Mgmt        │
-│ • Bundles       │    │ • Docs           │    │ • Order Tracking    │
-│ • Logistics     │    │ • Dashboard      │    │ • Logistics Mgmt    │
-│ • Finance       │    │ • Finance        │    │ • Bundle Mgmt       │
-│ • Disputes      │    │ • Disputes       │    │ • Finance Mgmt      │
-│ • Reports       │    │ • Reports        │    │ • Disputes Mgmt     │
-└─────────────────┘    └──────────────────┘    │ • Reports Mgmt      │
-       │                         │              │ • Analytics         │
-       │                         │                        │
-       └─────────────────────────┼────────────────────────┘
-                                 │
-                    ┌─────────────────────────┐
-                    │      API Gateway        │
-                    │                         │
-                    │ • Rate Limiting         │
-                    │ • Authentication        │
-                    │ • Request Routing       │
-                    │ • Monitoring            │
-                    └─────────────────────────┘
-                                 │
-                    ┌─────────────────────────┐
-                    │      Amana API          │
-                    │                         │
-                    │ • Auth Module           │
-                    │ • User Management       │
-                    │ • Request Module        │
-                    │ • Quote Module          │
-                    │ • Order Module          │
-                    │ • Vendor Module         │
-                    │ • Admin Module          │
-                    │ • Bundles Module        │
-                    │ • Logistics Module      │
-                    │ • Finance Module        │
-                    │ • Disputes Module       │
-                    │ • Reporting Module      │
-                    │ • Payment Module        │
-                    │ • Notification Module   │
-                    └─────────────────────────┘
-                                 │
-                    ┌─────────────────────────┐
-                    │      Data Layer         │
-                    │                         │
-                    │ • PostgreSQL (Master)   │
-                    │ • Redis (Sessions)      │
-                    │ • S3 (Documents)        │
-                    │ • Queue (BullMQ)        │
-                    └─────────────────────────┘
+┌────────────────────────────────────────────────────────────┐
+│                  apps/web (Next.js PWA)                    │
+│                                                            │
+│   Buyer pages         Vendor pages        Staff pages      │
+│   /dashboard          /vendor             /admin           │
+│   /requests /bundles                                       │
+└────────────────────────────────────────────────────────────┘
+                             │  HTTPS, /api/v1
+┌────────────────────────────────────────────────────────────┐
+│                    apps/api (NestJS)                       │
+│                                                            │
+│   Every request: rate limit → sign-in → role → validation  │
+│   Every signed-in change: activity log                     │
+│                                                            │
+│   auth · users · requests · quotes · orders · vendors      │
+│   admin · bundles · logistics · finance · disputes         │
+│   reporting · integrations · agents · unityfund · health   │
+│   (payments and notifications are empty modules)           │
+└────────────────────────────────────────────────────────────┘
+              │                              │
+┌──────────────────────────┐   ┌──────────────────────────────┐
+│   PostgreSQL (Prisma)    │   │   Redis                      │
+│   All business data and  │   │   Two-factor sessions and    │
+│   refresh tokens         │   │   password reset tokens      │
+└──────────────────────────┘   └──────────────────────────────┘
 ```
 
-### 4.2 Service Decomposition
+There is no separate API gateway.
 
-The application is logically divided into services, each responsible for a distinct business domain:
+### 4.2 Modules
 
-#### Auth Service
-- User registration, login, logout
-- JWT generation and validation
-- Password reset and MFA management
-- Role-based access control
+Each module is in `apps/api/src/modules/`.
 
-#### User Service
-- Profile management
-- Contact information updates
-- Preferences and settings
-- Activity logging
+| Module | What it does now | Planned or missing |
+|---|---|---|
+| `auth` | Sign-up, sign-in, token renewal, sign-out, two-factor setup and sign-in, password reset tokens | Sending the reset email, and a reset screen (AM-041) |
+| `users` | User list and details, role changes, deactivation | Preferences |
+| `requests` | Drafts, submission, editing until review starts, rejecting a quote | Attachments |
+| `quotes` | Vendor invitations, drafts, line items, sending, cancelling, hourly expiry | Asking a vendor for changes (AM-026) |
+| `orders` | Order from an approved quote, status steps, fulfilment progress, tracking, messages between buyer and Amana | Buyer payment (AM-020) |
+| `vendors` | Registration and profile data | Application screens, documents and vetting checklist (AM-046) |
+| `admin` | Dashboard figures, staff lists, request review, vendor invitations, sharing quotes with buyers, status changes | — |
+| `bundles` | Bundle list, details and management | — |
+| `logistics` | Shipments, status history, delivery verification | Carrier integrations, proof-of-delivery files |
+| `finance` | View-only payments and totals, fee calculation, payout preparation, reconciliation export | Escrow release, settlement and refunds from the Finance page |
+| `disputes` | Raising, investigating, resolving and closing disputes, with figures | Evidence files |
+| `reporting` | Reports in section 5.1 | Scheduled reports, export |
+| `integrations` | Starting a payment, Paystack webhook signature check, refund calls | Saving a successful payment to the order (AM-020) |
+| `payments` | Empty | AM-020 |
+| `notifications` | Empty | Email, SMS and in-app messages (AM-040) |
+| `agents` | Registration, profile, cash limit | Cash collection is switched off (AM-005) |
+| `unityfund` | Creating and listing funding pools | Investing is switched off (AM-006) |
+| `health` | Health check | — |
 
-#### Request Service
-- Creation and management of procurement requests
-- Attachment handling and document management
-- Status transitions and notifications
-- Search and filtering capabilities
+### 4.3 From Request to Delivery
 
-#### Quote Service
-- Vendor quote creation and management
-- Line item specification and pricing
-- Quote comparison and approval workflows
-- Validity periods and expiration
+1. A buyer submits a request. Until staff start the review, the buyer can still edit it.
+2. Staff turn the description into an item list, complete a checklist and mark the request ready for sourcing.
+3. Staff invite vendors, with a deadline. Vendors see only the requests they are invited to.
+4. Vendors send quotes to Amana. Staff choose which ones the buyer sees.
+5. The buyer approves a quote, which creates the order.
+6. Work starts only after payment: until then the API refuses new shipments and progress updates.
 
-#### Order Service
-- Order lifecycle management
-- Payment processing and escrow
-- Fulfillment tracking
-- Delivery acceptance and invoicing
-
-#### Vendor Service
-- Vendor onboarding and verification
-- Category and region management
-- Performance tracking and ratings
-- Contract and banking details
-
-#### Admin Service
-- Dashboard statistics and analytics
-- Request management and oversight
-- Vendor approval and management
-- Quote curation and approval
-- Order tracking and fulfillment oversight
-- Dispute management
-- Financial reconciliation
-- Reporting and analytics
-
-#### Bundles Service
-- Creation and management of procurement bundles
-- Category-specific bundle templates
-- Bundle customization and configuration
-- Price range and specification management
-- Bundle assignment to vendors for fulfillment
-- Browse and selection interface for buyers
-
-#### Logistics Service
-- Shipment creation and management
-- Carrier information and tracking reference management
-- Shipment status updates and tracking history
-- Delivery scheduling and routing
-- Digital proof of delivery functionality
-- Exception handling for delivery issues
-- Integration with third-party logistics providers
-- Shipment tracking timeline and visualization
-
-#### Finance Service
-- Escrow payment creation and management
-- Payment splitting functionality for multiple recipients
-- Escrow release and settlement mechanisms
-- Refund processing and management
-- Financial reconciliation and reporting
-- Balance tracking and financial position monitoring
-- Milestone-based payment release workflows
-- Automated payment processing and status updates
-
-#### Disputes Service
-- Dispute creation and management
-- Dispute status tracking and updates
-- Evidence submission and attachment handling
-- Investigation workflow management
-- Resolution and closure procedures
-- Dispute analytics and reporting
-- Severity classification and escalation procedures
-- Legal and compliance integration points
-
-#### Reporting Service
-- Dashboard statistics and key metrics aggregation
-- Request, order, and revenue reporting
-- Vendor performance tracking and analytics
-- Dispute trend analysis and insights
-- Category-based insights and recommendations
-- Date range filtering for reports
-- Scheduled report generation
-- Export functionality for reports
-
-#### Payment Service
-- Integration with payment gateways (Paystack)
-- Transaction processing and verification
-- Escrow account management
-- Refunds and reversals
-
-#### Notification Service
-- Multi-channel messaging (SMS, Email, Push)
-- Event-driven notifications
-- Template management
-- Delivery status tracking
-
-#### Agent Service
-- Agent registration and profile management
-- Authorization and role-based access controls
-- Request assistance capabilities
-- Agent performance and commission tracking
-- Audit logging for agent activities
-
-#### Integration Service
-- Third-party API integrations (Paystack, Flutterwave, WhatsApp, SMS)
-- Webhook processing and validation
-- External API call capabilities
-- Payment gateway callback handling
-- Multi-provider support framework
-
-#### UnityFund Capital Service
-- Funding pool creation and management
-- Investment tracking and management
-- Capital layer funding for orders
-- Investor payout processing
-- Capital layer balance monitoring
-- Investment return calculations
+Allowed status steps are defined once, in `packages/core/src/enums.ts`. Changes to requests and quotes are kept in `status_changes`, and changes to orders in `order_events`.
 
 ---
 
 ## 5. Detailed API Design
+
+All paths below start with `/api/v1`. Outside production, the API lists every endpoint at `/api/docs`.
 
 ### 5.1 Reporting Module Endpoints
 
@@ -355,100 +237,106 @@ Response: Array<{ category: string, count: number }>
 ### 5.2 Security Implementation
 
 #### Authentication Flow
-1. User registers with email/phone and receives OTP
-2. Upon successful verification, JWT access and refresh tokens are issued
-3. Access tokens are short-lived (15 minutes) and automatically refreshed
-4. Refresh tokens are long-lived (30 days) with rotation on each use
-5. All authenticated requests include Authorization: Bearer {token} header
+1. A buyer signs up with name, email, phone and password, and is signed in. Phone numbers are not confirmed (decision D-05)
+2. Signing in returns an access token and a refresh token
+3. Access tokens last 15 minutes and refresh tokens 7 days by default
+4. Each renewal replaces the refresh token. Refresh tokens are stored in PostgreSQL, at most 5 per user
+5. All authenticated requests include the `Authorization: Bearer {token}` header
+6. The web app keeps both tokens in the browser's local storage
 
 #### Authorization Implementation
-- Route-level guards for role-based access control
-- Permission checks at service level for data access
-- Field-level authorization for sensitive information
-- Audit logging for admin and finance operations
+- Every route needs a signed-in user unless it is marked public
+- Route-level guards check the role
+- The account is checked on every request, so deactivating a user takes effect at once
+- Services limit buyers and vendors to their own records
+- Password hashes, two-factor secrets, vendor bank details and staff notes are left out of query results unless the code asks for them
+- Buyers see only a vendor's business name
 
 ---
 
 ## 6. Data Architecture
 
-### 6.1 Database Schema (Core Tables)
+### 6.1 Database Schema
+
+`apps/api/prisma/schema.prisma` is the source for the database. Column names are in camelCase, as in the schema. Amounts are whole naira.
 
 ```
--- Users and Authentication
-users (id, email, phone, name, role, mfa_enabled, created_at, updated_at)
-
--- Procurement Requests
-requests (id, buyer_id, category, sub_category, description, 
-          delivery_city, delivery_lga, delivery_address, urgency, 
-          budget_min, budget_max, status, created_at, updated_at)
+-- Users and sign-in
+users (id, email, phone, name, passwordHash, role, mfaEnabled, mfaSecret,
+    isActive, createdAt, updatedAt)
+refresh_tokens (id, userId, token, expiresAt, createdAt)
+audit_logs (id, actorId, action, resource, resourceId, metadata, ipAddress,
+    createdAt)
 
 -- Vendors
-vendors (id, legal_name, cac_number, tin, contact_person, phone, email, 
-         categories, regions, vetting_status, tier, performance_score, 
-         bank_details, created_at, updated_at)
+vendors (id, userId, legalName, cacNumber, tin, contactName, contactEmail,
+    contactPhone, categories, regions, bankName, bankAccountNo,
+    bankAccountName, status, tier, onTimeRate, defectRate, disputeRate,
+    totalOrders, createdAt, updatedAt)
+vendor_documents (id, vendorId, fileUrl, fileType, label, uploadedAt)
 
--- Quotes
-quotes (id, request_id, vendor_id, buyer_id, total_amount, currency, 
-        valid_until, delivery_window_start, delivery_window_end, 
-        payment_terms, status, is_recommended, created_at, updated_at)
+-- Requests and bundles
+requests (id, number, buyerId, category, subCategory, description,
+    deliveryAddress, deliveryCity, deliveryLga, deliveryLat, deliveryLng,
+    budgetMin, budgetMax, urgency, status, internalNotes, checks, bundleId,
+    createdAt, updatedAt)
+request_items (id, requestId, position, description, quantity, unit,
+    specification)
+attachments (id, requestId, orderId, shipmentId, disputeId, fileUrl, fileType,
+    fileName, sizeBytes, description, uploadedBy, createdAt)
+bundles (id, name, category, tier, description, components, priceMinNgn,
+    priceMaxNgn, addOns, capacity, deliveryTime, notIncluded, isActive,
+    createdAt, updatedAt)
 
--- Orders
-orders (id, request_id, quote_id, buyer_id, vendor_id, total_amount, 
-        status, escrow_status, created_at, updated_at)
+-- Sourcing and quotes
+rfqs (id, requestId, vendorId, sentAt, deadline, respondedAt, notes)
+quotes (id, requestId, vendorId, totalAmount, currency, validUntil,
+    deliveryWindowStart, deliveryWindowEnd, paymentTerms, status,
+    isRecommended, adminNotes, buyerNotes, rejectionReason, sharedAt,
+    createdAt, updatedAt)
+quote_line_items (id, quoteId, description, quantity, unit, unitPrice,
+    totalPrice, notes)
+status_changes (id, requestId, quoteId, actorId, fromStatus, toStatus,
+    createdAt)
 
--- Quote Line Items
-quote_line_items (id, quote_id, description, quantity, unit, unit_price, 
-                  total_price, notes, created_at, updated_at)
+-- Orders and delivery
+orders (id, number, requestId, quoteId, buyerId, status, totalAmount,
+    currency, createdAt, updatedAt)
+order_events (id, orderId, actorId, event, metadata, createdAt)
+messages (id, orderId, senderId, body, readAt, createdAt)
+shipments (id, orderId, vendorId, pickupAddress, deliveryAddress, carrierName,
+    carrierPhone, trackingRef, eta, status, verifiedAt, verifiedBy, createdAt,
+    updatedAt)
+shipment_events (id, shipmentId, status, actorId, createdAt)
 
--- Bundles
-bundles (id, name, category, tier, description, components, 
-         price_min_ngn, price_max_ngn, is_active, created_at, updated_at)
+-- Money and disputes
+payments (id, orderId, externalReference, amount, currency, status, gateway,
+    gatewayMetadata, type, idempotencyKey, createdAt, updatedAt)
+disputes (id, orderId, raisedById, type, severity, status, description,
+    resolution, resolvedAt, resolvedById, createdAt, updatedAt)
 
--- Shipments
-shipments (id, order_id, vendor_id, pickup_address, delivery_address, 
-           carrier_name, carrier_phone, tracking_ref, eta, status, 
-           verified_at, verified_by, created_at, updated_at)
-
--- Payments
-payments (id, order_id, amount, currency, status, gateway, gateway_metadata, 
-          type, idempotency_key, created_at, updated_at)
-
--- Disputes
-disputes (id, order_id, raised_by_id, type, severity, status, description, 
-          resolution, resolved_at, resolved_by_id, created_at, updated_at)
-
--- Agents
-agents (id, user_id, daily_cash_limit_ngn, reconciliation_score, created_at)
-
--- Funding Pools
-funding_pools (id, name, description, total_amount, funded_amount, 
-               min_investment, max_investment, expected_return_rate, 
-               duration_months, status, created_at, updated_at)
-
--- Investments
-investments (id, user_id, pool_id, amount, status, payout_amount, 
-             payout_date, created_at, updated_at)
-
--- Vendor Documents
-vendor_documents (id, vendor_id, file_url, file_type, label, uploaded_at)
+-- No screens yet
+notifications (id, userId, channel, event, payload, status, sentAt, createdAt)
+agents (id, userId, dailyCashLimitNgn, reconciliationScore, createdAt)
+"FundingPool" (id, name, description, totalAmount, fundedAmount,
+    minInvestment, maxInvestment, expectedReturnRate, durationMonths, status,
+    createdAt, updatedAt)
+"Investment" (id, userId, poolId, amount, status, payoutAmount, payoutDate,
+    createdAt, updatedAt)
 ```
 
 ### 6.2 Data Relationships
 
-- Users can submit multiple Requests
-- Each Request can have multiple Quotes from different Vendors
-- One Quote gets selected to create an Order
-- Each Quote consists of multiple Line Items
-- Vendors have one-to-many relationships with Quotes and Orders
-- Bundles contain multiple Components and can be used to generate Requests
-- Orders have one-to-one relationship with Shipments for fulfillment tracking
-- Orders have one-to-many relationships with Payments for escrow and settlement
-- Orders have one-to-one relationship with Disputes for issue resolution
-- Users can have one Agent profile for field operations
-- Funding Pools have many Investments from different Users
-- Investments belong to one Funding Pool and one User
-- Vendors have many Documents for verification and compliance
-- Agents can assist with multiple Requests
+- A User can have many Requests and Orders, and one Vendor or Agent profile
+- A Request has many Request Items, Invitations (`rfqs`) and Quotes
+- A Vendor is invited to a Request at most once
+- A Quote belongs to one Request, has many Line Items and becomes at most one Order. The Order's vendor is the Quote's vendor
+- A Bundle can be the starting point of many Requests
+- An Order has many Shipments, Payments, Disputes, Messages and Events
+- A Shipment has many Shipment Events, one for each status change
+- An Attachment can belong to a Request, Order, Shipment or Dispute
+- A Vendor has many Documents for verification
+- A Funding Pool has many Investments, each from one User
 
 ---
 
@@ -456,21 +344,23 @@ vendor_documents (id, vendor_id, file_url, file_type, label, uploaded_at)
 
 ### 7.1 Authentication & Authorization
 
-- **JWT Tokens:** RSA-256 signed tokens with 15-minute expiry
-- **Password Security:** Bcrypt with salt rounds 12
-- **Session Management:** Redis-backed session store with automatic cleanup
-- **MFA:** SMS-based OTP with backup codes
-- **Role-Based Access:** Fine-grained permissions per user role
+- **JWT Tokens:** HS256, 15-minute access tokens
+- **Password Security:** Bcrypt with 10 salt rounds
+- **Sessions:** Refresh tokens in PostgreSQL. Resetting a password removes all of a user's refresh tokens
+- **MFA:** Authenticator app codes (TOTP). Required for Admin and Finance, optional for everyone else. There are no backup codes and no SMS codes
+- **Role-Based Access:** Buyer, Vendor, Agent, Admin, Finance and Investor
 
 ### 7.2 Data Protection
 
-- **Encryption at Rest:** AES-256 for sensitive data in database
-- **Encryption in Transit:** TLS 1.3 for all communications
-- **PII Protection:** Masking of personal information in logs
-- **Audit Logging:** All admin operations are logged with timestamps
-- **API Security:** Rate limiting, input validation, SQL injection prevention
+- **Input validation:** Unknown fields are refused on routes with a defined input. Payment and dispute routes do not have one yet (AM-010)
+- **Rate limiting:** 100 requests a minute per IP address, and 3 to 5 on sign-in, two-factor and password reset routes
+- **Activity log:** Changes by signed-in users are saved in `audit_logs` with the person, time and IP address, but without the submitted data. Sign-in events are logged separately
+- **Browser headers:** The web app sends HSTS, frame, content type, referrer and permissions headers
+- **Planned:** encryption at rest, TLS at the load balancer, and masking of personal information in logs
 
 ### 7.3 Infrastructure Security
+
+**Planned** with hosting (ENG-01):
 
 - **Network:** VPC with private subnets for databases
 - **WAF:** AWS Web Application Firewall for common attacks
@@ -484,25 +374,31 @@ vendor_documents (id, vendor_id, file_url, file_type, label, uploaded_at)
 
 ### 8.1 Infrastructure as Code
 
-Infrastructure is managed using AWS CDK with the following components:
+**Planned** (ENG-01). The repository has no infrastructure code yet, and the tool is not chosen: this document named AWS CDK, while `CLAUDE.md` names Terraform or CloudFormation. The target is:
 
 - **VPC:** Private subnets with NAT Gateway for outbound traffic
 - **ECS Cluster:** Fargate tasks for API and Web applications
 - **RDS:** Multi-AZ PostgreSQL instance with read replicas
-- **ElastiCache:** Redis cluster for session storage
+- **ElastiCache:** Redis for short-lived sign-in data
 - **S3:** Encrypted buckets for document storage
 - **CloudFront:** CDN for static asset delivery
 
 ### 8.2 CI/CD Pipeline
 
-```
-GitHub Push → Unit Tests → Integration Tests → Staging Deploy → Production Deploy
-```
+On every pull request to `main` or `staging`, GitHub Actions runs:
 
-- **Branch Strategy:** GitFlow with feature branches and pull requests
-- **Testing:** 80%+ code coverage requirement for merge
-- **Deployment:** Blue-green deployments with automated rollback
-- **Monitoring:** Health checks and performance metrics
+- Lint, type checks and unit tests
+- A check that the migrations apply to an empty database and match the schema
+- A scan for critical vulnerabilities in packages, and CodeQL
+
+After a merge to `main`, the workflow goes on to staging and then production. These steps cannot work yet, because they need the missing infrastructure files (ENG-01).
+
+**Planned:**
+
+- A named person approves each production deploy (AM-011)
+- An end-to-end test of the buying flow (ENG-02)
+- At least 80% test coverage on critical services, enforced in CI (ENG-03)
+- Blue-green deployments and a working rollback. The current rollback job does nothing (ENG-05)
 
 ---
 
@@ -510,12 +406,16 @@ GitHub Push → Unit Tests → Integration Tests → Staging Deploy → Producti
 
 ### 9.1 Performance Targets
 
+These are targets. They have not been measured.
+
 - **API Response Time:** < 200ms for 95% of requests
 - **Page Load Time:** < 3 seconds for 95% of pages
 - **Database Queries:** < 50ms for 95% of queries
 - **Image Loading:** < 2 seconds with CDN optimization
 
 ### 9.2 Scaling Strategy
+
+**Planned.** Today, staff lists load in pages of 20, and nothing is cached in Redis.
 
 - **Vertical Scaling:** Increase instance size during peak periods
 - **Horizontal Scaling:** Auto-scaling groups based on CPU/memory metrics
@@ -529,12 +429,19 @@ GitHub Push → Unit Tests → Integration Tests → Staging Deploy → Producti
 
 ### 10.1 Application Monitoring
 
+- **Logging:** Structured JSON logs through Pino, with a request ID
+- **Health check:** `GET /api/v1/health`
+
+**Planned:**
+
+- **Error tracking:** Sentry is installed but never started (ENG-04)
 - **Metrics:** Custom business and technical metrics
-- **Logging:** Structured JSON logs with correlation IDs
 - **Tracing:** Distributed tracing for request flows
 - **Alerting:** PagerDuty integration for critical issues
 
 ### 10.2 Business Intelligence
+
+Staff have dashboard figures and the reports in section 5.1. The rest is **Planned**:
 
 - **Dashboards:** Real-time metrics for operations team
 - **Reporting:** Daily/weekly/monthly business reports
@@ -554,8 +461,8 @@ GitHub Push → Unit Tests → Integration Tests → Staging Deploy → Producti
 
 ### 11.2 Development Standards
 
-- **Code Quality:** ESLint and Prettier with custom rules
-- **Testing:** Jest for unit/integration tests
+- **Code Quality:** ESLint and Prettier
+- **Testing:** Jest for the API. The web app has no tests yet
 - **Documentation:** Comprehensive API and architecture docs
 - **Security:** OWASP Top 10 compliance
 
@@ -587,7 +494,6 @@ GitHub Push → Unit Tests → Integration Tests → Staging Deploy → Producti
 
 ### 13.1 Immediate Enhancements (Next 3 Months)
 
-- Implement quote approval workflow for admin team
 - Enhance vendor performance tracking and scoring
 - Add advanced filtering and search for admin operations
 - Introduce automated vendor vetting based on criteria
@@ -622,7 +528,7 @@ GitHub Push → Unit Tests → Integration Tests → Staging Deploy → Producti
 
 ### B. Decision Log
 
-- **Monolith to Microservices:** Start with monolithic architecture, migrate to microservices as complexity grows
+- **Monolith to Microservices:** Start with a modular monolith; consider microservices if complexity requires it
 - **Database Choice:** PostgreSQL selected for ACID compliance and JSONB support
 - **Authentication:** JWT with refresh token rotation for scalability
 - **Frontend Framework:** Next.js for SSR capabilities and SEO friendliness
