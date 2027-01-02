@@ -30,9 +30,6 @@ export class FinanceService {
         commissionPercentage = 0.05;
         flatFeeNgn = 25000;
         break;
-      case 'OFFICE_FITOUT':
-        commissionPercentage = 0.06;
-        break;
     }
 
     return { commissionPercentage, flatFeeNgn };

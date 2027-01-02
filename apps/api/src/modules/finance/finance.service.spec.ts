@@ -47,6 +47,12 @@ describe('FinanceService', () => {
       expect(result.amanaFee).toBe(75000); // 5% of 1M (50k) + 25k flat fee
       expect(result.netVendorPayout).toBe(925000);
     });
+
+    it('should charge 5% on fit-outs, taken from the vendor payout', () => {
+      const result = service.calculateOrderFees(100000, ProcurementCategory.RETAIL_FITOUT);
+      expect(result.amanaFee).toBe(5000);
+      expect(result.netVendorPayout).toBe(95000);
+    });
   });
 
   it('should total escrow payments by status and currency', async () => {
