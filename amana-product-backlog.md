@@ -14,12 +14,12 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 | Status | Features | Meaning |
 |---|---|---|
 | ✅ Works | 3 | Usable on screen today |
-| 🔄 Partly | 54 | Some of it exists, but it cannot be relied on yet |
-| ⬜ Not built | 34 | Nothing a user can use |
+| 🔄 Partly | 56 | Some of it exists, but it cannot be relied on yet |
+| ⬜ Not built | 32 | Nothing a user can use |
 
 **What works:** sign-up, creating a request, including drafts and edits, a vendor creating a quote, a buyer approving it, the order and its pages, staff moving orders through their steps, delivery status with its history, and bundles.
 
-**What stops the first real order:** the buyer cannot pay, nobody can release money to the vendor, files cannot be uploaded, and nobody is notified.
+**What stops the first real order:** nobody can release money to the vendor, nobody is notified, and payment has not been tried with a real Paystack account.
 
 **What is unsafe today:** the tasks in Milestone 1 that are not built yet. Finish these before any real user or money.
 
@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 8 P0 · 13 P1 · 7 P2 · 1 P3
+**Open tasks:** 7 P0 · 13 P1 · 7 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 63
+**Built, waiting for someone else to check:** 65
 
 ---
 
@@ -59,6 +59,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 | D-11 | **What are the dispute time limits?** | 72 hours, 7 days and 14 days all appear. | First reply in 4 hours, resolved in 7 days. | Ops | AM-035 |
 | D-12 | **Which categories open first?** | The PRD limits the MVP to construction, AV, solar and fit-outs. The app offers all seven. | Hide the others until vendors are ready. | Founders, Ops | AM-030 |
 | D-13 | **What should Amana look like?** | The DRD sets the tone (serious but warm), navy with an amber accent, and nothing more. There is no mock-up, logo or brand guide. | **Decided 2 Jan 2027:** "Printed sack": deep green, yellow for the main action, brick red for what needs the person, and large condensed marks. Rules are in `apps/web/DESIGN.md`. The app icon follows it; a full logo is still to come. | Founders, Design | UX-18, UX-23 to UX-26 |
+| D-14 | **Do invited vendors see the buyer's files?** | The PRD gives files to buyers and staff. A BOQ helps a vendor price the work, but it can carry the buyer's name and phone number. | Staff choose which files to share with the invited vendors. | Product, Ops | AM-027 |
 
 ---
 
@@ -93,7 +94,7 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-011 | 🔴 P0 | S | **Require approval before production deploys** | Merging to `main` goes to staging, then production, with no approval step in the workflow. | A named person must approve each production deploy. Needs DevOps. | Launch E11 | ⬜ |
 | AM-012 | 🟠 P1 | S | **Remove the "call any web address" admin route** | Staff accounts can make the server call any address, including internal ones. | Route removed. | Architecture 7.2 | 🔄 Built, needs a check |
 | AM-013 | 🟠 P1 | M | **Step rules for request and quote statuses** | Staff can set any request or quote to any status, including Approved without creating an order. | Only valid next steps are offered and accepted, with history. | PRD 3.4 | 🔄 Built, needs a check |
-| AM-014 | 🟠 P1 | M | **Keep buyers and vendors from swapping contact details** | Free-text fields can carry phone numbers and emails, which bypasses Amana. | Contact details in notes and descriptions are flagged or hidden. | BRD 6.3 | ⬜ |
+| AM-014 | 🟠 P1 | M | **Keep buyers and vendors from swapping contact details** | Free-text fields can carry phone numbers and emails, which bypasses Amana. | Contact details in notes and descriptions are flagged or hidden. | BRD 6.3 | 🔄 Built, needs a check: hidden for the other side, visible to staff |
 | AM-015 | 🟠 P1 | S | **Set exact permissions for Finance** | Finance can approve vendors and change orders, the same as Admin. The documents do not say if that is intended. | Permissions match the decision in D-09. | PRD 3.1 | ⬜ |
 | AM-016 | 🟠 P1 | M | **Update packages with known security problems** | The production audit showed 69 high advisories. Two are left: `zod` needs a move to version 4, and until then request size limits keep the risk low; `deepmerge-ts` is used only by the Prisma command-line tool on our own config. | No high advisories left without a written reason. | Launch E28 | 🔄 Built, needs a check |
 | AM-017 | 🟠 P1 | S | **Keep sign-in redirects inside Amana** | A link to the sign-in page can carry any web address, and the user is sent there after signing in. | Only pages inside Amana are accepted. | Architecture 7.2 | 🔄 Built, needs a check |
@@ -109,11 +110,11 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-024 | 🔴 P0 | M | **Vendor Orders page** | Vendors cannot see their orders, so the menu link is hidden. | Vendor sees orders and updates fulfilment without buyer contact details. | PRD 3.4, 6 | 🔄 Built, needs a check |
 | AM-025 | 🔴 P0 | S | **Show the full quote before approval** | Buyers see only the total and expiry date. | Vendor business name, items, delivery window, terms and notes are shown. | PRD 3.6 | 🔄 Built, needs a check |
 | AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | 🔄 Rejecting is built; asking for changes and telling staff (AM-040) are not |
-| AM-027 | 🔴 P0 | L | **File uploads** | There is no upload anywhere. Dispute evidence sent to the API is silently dropped. | PDF, image and spreadsheet upload on requests, disputes, deliveries and vendor documents, with size and type limits. | PRD 3.2, 3.9 | ⬜ |
+| AM-027 | 🔴 P0 | L | **File uploads** | There is no upload anywhere. Dispute evidence sent to the API is silently dropped. | PDF, image and spreadsheet upload on requests, disputes, deliveries and vendor documents, with size and type limits. | PRD 3.2, 3.9 | 🔄 Built for requests and orders; not for disputes (AM-035), deliveries (AM-034) and vendor documents (AM-046) |
 | AM-028 | 🔴 P0 | M | **Vendor request list** | To quote, a vendor must type in a request ID that the app never shows them. | Vendor opens an assigned request and quotes from it. Needs AM-030. | DRD 2.4 | 🔄 Built, needs a check |
 | AM-029 | 🔴 P0 | M | **Vendor quote pages** | View and Edit lead to "page not found", and Send does nothing. | Vendors can view, edit, send and cancel a quote, and save a draft. | DRD 2.4 | 🔄 Built, needs a check |
 | AM-030 | 🔴 P0 | L | **Invite vendors to quote (RFQ)** | The database has a table for this, but no code uses it. | Staff pick vetted vendors by category and region, set a deadline and see responses. | PRD 3.4, Runbook 3.2 | 🔄 Built, needs a check |
-| AM-031 | 🔴 P0 | L | **Request review workspace** | Staff can only change a status; View does nothing. Requests have no structured list of items. | Staff turn a request into items and quantities, use a checklist, add notes and see files. Files need AM-027. The checklist is the same for every category until Ops writes the per-category ones. | PRD 3.4, DRD 2.3 | 🔄 Built, needs a check |
+| AM-031 | 🔴 P0 | L | **Request review workspace** | Staff can only change a status; View does nothing. Requests have no structured list of items. | Staff turn a request into items and quantities, use a checklist, add notes and see files. The checklist is the same for every category until Ops writes the per-category ones. | PRD 3.4, DRD 2.3 | 🔄 Built, needs a check |
 | AM-032 | 🟠 P1 | M | **Quote curation** | Vendor quotes go straight to the buyer. Staff cannot compare, annotate or recommend. | Staff choose which 1–3 quotes the buyer sees and mark one as recommended. | BRD 4.1, PRD 3.4 | 🔄 Built, needs a check |
 | AM-033 | 🟠 P1 | S | **Keep request status in step with its order** | A request stays Approved after its order is delivered or closed. | Request status follows the order. | PRD 3.2 | 🔄 Built, needs a check |
 | AM-034 | 🟠 P1 | M | **Delivery verification** | A delivery marked Delivered does not update the order, and there is no approval screen. | Staff review proof and approve; only then can funds be released. | PRD 3.9, BRD 4.1 | ⬜ |
@@ -157,12 +158,12 @@ Then try a payment with a real Paystack test account (AM-020).
 | UX-05 | 🟠 P1 | S | **Replace made-up figures** | The vendor dashboard shows two invented quotes. | Real numbers, or an honest empty state. | DRD 2.4 | 🔄 Built, needs a check |
 | UX-06 | 🟠 P1 | M | **Home page that explains and reassures** | No Sign In link, no explanation of how Amana works, and no contact. | Visitors understand the service, can sign in and can reach support. | DRD 2.1 | 🔄 Built, except a support contact |
 | UX-07 | 🟠 P1 | S | **Trust messages where decisions are made** | Escrow and vetting are not mentioned at quote approval or on bundles. | DRD 5.1 wording appears on approval, payment and bundle pages. | PRD 4, DRD 5.1 | 🔄 Built, needs a check |
-| UX-08 | 🟠 P1 | M | **Step-by-step request form** | One long form, with no progress, review or confirmation page. | Four steps, a review, then a confirmation with ID and expected reply time. | DRD 2.1 | 🔄 Built, except file uploads (AM-027) and a support contact |
+| UX-08 | 🟠 P1 | M | **Step-by-step request form** | One long form, with no progress, review or confirmation page. | Four steps, a review, then a confirmation with ID and expected reply time. | DRD 2.1 | 🔄 Built, except a support contact |
 | UX-09 | 🟠 P1 | M | **Lists that fit a phone** | Tables are cut off, hiding price and status. | Key details show as cards on phones. | DRD 1 | 🔄 Built, needs a check |
 | UX-10 | 🟠 P1 | S | **Tell people when something fails** | Most admin pages show an empty list when loading fails, and failed changes show nothing. | Every failure shows a clear message and a retry. | DRD 5.2 | 🔄 Built, needs a check |
 | UX-11 | 🟠 P1 | S | **Confirm status changes** | Requests, quotes and disputes change at one click. Orders and vendors ask first. | All status changes ask first. | DRD 1 | 🔄 Built, needs a check |
 | UX-12 | 🟠 P1 | S | **Support and FAQ page** | No support contact anywhere in the app. | Page linked from every menu. | DRD 3.1, Launch C2–C3 | ⬜ |
-| UX-13 | 🟡 P2 | S | **Plain words instead of codes** | Statuses now read as words. IDs still show as 9c900714. | Readable statuses and short references, such as AM-1042. | DRD 1 | 🔄 Built, except on the Finance page |
+| UX-13 | 🟡 P2 | S | **Plain words instead of codes** | Statuses now read as words. IDs still show as 9c900714. | Readable statuses and short references, such as AM-1042. | DRD 1 | 🔄 Built, needs a check |
 | UX-14 | 🟡 P2 | S | **Keep the menu on every page** | It disappears on the new request, request detail and profile pages. | Same menu throughout. | DRD 3.1 | 🔄 Built, needs a check |
 | UX-15 | 🟡 P2 | S | **Accessibility basics** | Many filters have no label, tap targets are as small as 17px, and some pages have two main headings. | Labels on all fields and tap targets of at least 44px. | DRD 6 | 🔄 Built, needs a check |
 | UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | 🔄 Built, needs a check |
@@ -196,6 +197,7 @@ Operations, legal and customer-readiness items stay in `amana-launch-readiness.m
 | ENG-09 | 🟡 P2 | S | **Remove unused code** | Vendor scoring, recommendations and investor payouts are never called. | Code is used or removed. | — | ⬜ |
 | ENG-10 | 🟠 P1 | S | **Correct the launch checklist** | Items marked done are not: E17, E19, E36, C1 and F4. | Checklist matches reality. Needs each owner. | Launch | ⬜ |
 | ENG-11 | 🟡 P2 | S | **Update the architecture document** | It disagrees with the code on versions, sign-in tokens, infrastructure tools and how two-factor works. | Document and code agree. | Architecture | 🔄 Built, needs a check |
+| ENG-12 | 🟠 P1 | S | **Replace the local file storage program** | Docker can no longer download the MinIO images, so uploads do not work on a new computer. SeaweedFS passed our upload test. | `docker compose up` starts working file storage. | — | ⬜ |
 
 ---
 
@@ -241,8 +243,8 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
 | 🔴 **P0** | User registration and authentication (email/phone + OTP/MFA) | 🔄 | Email and password only; AM-001, AM-044, D-05 |
-| 🔴 **P0** | Request creation workflow (category, description, location, budget, timeline) | 🔄 | Built, needs a check; file uploads are missing (AM-027) |
-| 🔴 **P0** | Document upload (BOQs, sketches, PDFs, images, WhatsApp exports) | ⬜ | AM-027 |
+| 🔴 **P0** | Request creation workflow (category, description, location, budget, timeline) | 🔄 | Built, needs a check |
+| 🔴 **P0** | Document upload (BOQs, sketches, PDFs, images, WhatsApp exports) | 🔄 | Built, needs a check; AM-027 |
 | 🔴 **P0** | Draft-save and submit capability | 🔄 | Built, needs a check; AM-043 |
 | 🔴 **P0** | Request status tracking (submitted → under review → sourcing → ...) | 🔄 | Shown, but stops at Approved; AM-033 |
 
@@ -281,7 +283,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | 🔴 **P0** | Quote viewing and approval workflow | 🔄 | Approving and rejecting are built and need a check; asking for changes is not (AM-026) |
 | 🔴 **P0** | Order tracking (payment, fulfillment, delivery) | ⬜ | AM-023 |
 | 🔴 **P0** | Notification center and alerts | ⬜ | AM-040 |
-| 🔴 **P0** | Document center (BOQs, invoices, warranties) | ⬜ | AM-027, AM-038 |
+| 🔴 **P0** | Document center (BOQs, invoices, warranties) | 🔄 | AM-027, AM-038 |
 | 🔴 **P0** | Support and feedback channels | ⬜ | UX-12, AM-042 |
 
 **🎯 Acceptance Criteria & Metrics**

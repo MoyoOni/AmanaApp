@@ -49,7 +49,7 @@ The system is a **modular monolith**: one NestJS API, divided into modules by bu
 - **Frontend:** Next.js with App Router. One app serves buyers, vendors and staff
 - **Authentication:** JWT access tokens with refresh token rotation
 - **Redis:** short-lived sign-in data only (two-factor sessions and password reset tokens)
-- **File Storage:** **Planned.** The S3 packages and a local MinIO container are in place, but no code uploads files
+- **File Storage:** Request files and order documents, in a private S3 bucket. Buyers and staff open them through links that expire after 5 minutes. Delivery proof, dispute evidence and vendor documents are **Planned**
 - **Notifications:** **Planned** (AM-040). The module is empty
 
 ### 3.2 Technology Stack
@@ -129,7 +129,8 @@ Each module is in `apps/api/src/modules/`.
 |---|---|---|
 | `auth` | Sign-up, sign-in, token renewal, sign-out, two-factor setup and sign-in, password reset tokens | Sending the reset email, and a reset screen (AM-041) |
 | `users` | User list and details, role changes, deactivation | Preferences |
-| `requests` | Drafts, submission, editing until review starts, rejecting a quote | Attachments |
+| `requests` | Drafts, submission, editing until review starts, rejecting a quote | — |
+| `files` | Adding, opening and removing request files and order documents | Files on deliveries, disputes and vendor profiles (AM-027) |
 | `quotes` | Vendor invitations, drafts, line items, sending, cancelling, hourly expiry | Asking a vendor for changes (AM-026) |
 | `orders` | Order from an approved quote, status steps, fulfilment progress, tracking, messages between buyer and Amana | Buyer payment (AM-020) |
 | `vendors` | Registration and profile data | Application screens, documents and vetting checklist (AM-046) |
@@ -353,6 +354,8 @@ agents (id, userId, dailyCashLimitNgn, reconciliationScore, createdAt)
 ### 7.2 Data Protection
 
 - **Input validation:** Unknown fields are refused on routes with a defined input. Refund and dispute routes do not have one yet (AM-010)
+- **Files:** At most 10 MB each and 20 per request or order. The content must match the type. There is no virus scan
+- **Contact details:** Phone numbers and emails that a buyer or vendor types into a text field are hidden from the other side. Staff see the original
 - **Rate limiting:** 100 requests a minute per IP address, and 3 to 5 on sign-in, two-factor and password reset routes
 - **Activity log:** Changes by signed-in users are saved in `audit_logs` with the person, time and IP address, but without the submitted data. Sign-in events are logged separately
 - **Browser headers:** The web app sends HSTS, frame, content type, referrer and permissions headers

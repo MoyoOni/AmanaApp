@@ -117,6 +117,8 @@ docker compose up -d
 docker compose ps
 ```
 
+> Docker can no longer download the MinIO images (ENG-12). Until they are replaced, file uploads answer "Files are not available right now". Start the rest with `docker compose up -d postgres redis`.
+
 ### Default ports
 | Service | Port | Local URL |
 |---------|------|-----------|
