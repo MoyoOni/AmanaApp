@@ -1,75 +1,88 @@
+import type { OrderStatus, PaymentStatus } from '@amana/core';
+
 import { apiClient } from './api-client';
 
-interface AdminStats {
+export interface AdminStats {
   totalRequests: number;
   pendingQuotes: number;
   activeVendors: number;
-  recentOrders: number;
+  totalOrders: number;
 }
 
-interface AdminRequest {
+export interface AdminRequest {
   id: string;
-  title: string;
+  number: number;
+  description: string;
   category: string;
   buyer: {
     name: string;
   };
   status: string;
-  date: string;
+  createdAt: string;
   urgency: string;
-  budget: string;
+  budgetMin?: number;
+  budgetMax?: number;
 }
 
-interface AdminQuote {
+export interface AdminQuote {
   id: string;
   requestId: string;
+  request: {
+    number: number;
+    description: string;
+    buyer: {
+      name: string;
+    };
+  };
   vendor: {
-    name: string;
-  };
-  buyer: {
-    name: string;
-  };
+    legalName: string;
+  } | null;
   totalAmount: number;
   status: string;
-  validityDate: string;
-  deliveryWindow: string;
-  dateCreated: string;
+  validUntil: string;
+  createdAt: string;
   isRecommended: boolean;
+  rejectionReason: string | null;
+  changeRequest: string | null;
 }
 
-interface AdminVendor {
+export interface AdminVendor {
   id: string;
-  name: string;
   legalName: string;
-  cacNumber: string;
-  tin: string;
-  contactPerson: string;
-  phone: string;
-  email: string;
+  contactName: string;
   categories: string[];
   regions: string[];
-  vettingStatus: string;
+  status: string;
   tier: string;
-  performanceScore: number;
-  dateRegistered: string;
-  bankDetails: string;
+  onTimeRate: number;
+  createdAt: string;
 }
 
-interface AdminOrder {
+export interface AdminOrder {
   id: string;
+  number: number;
   requestId: string;
-  quoteId: string;
+  request: {
+    number: number;
+    deliveryAddress: string;
+  };
   buyer: {
     name: string;
   };
-  vendor: {
-    name: string;
+  quote: {
+    vendorId: string | null;
+    deliveryWindowEnd: string | null;
+    vendor: {
+      legalName: string;
+    } | null;
   };
+  // Latest payment only
+  payments: Array<{ status: PaymentStatus }>;
   totalAmount: number;
-  status: string;
-  dateCreated: string;
-  estimatedDelivery: string;
-  escrowStatus: string;
+  status: keyof typeof OrderStatus;
+  createdAt: string;
+  // From the buyer, not opened by staff yet
+  unreadMessages: number;
 }
 
 interface ReportOverview {
@@ -90,61 +103,69 @@ interface ReportOverview {
   }>;
 }
 
+export interface Paged<T> {
+  data: T[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+// A filter left on "all" or empty is not sent
+export type ListQuery = Record<string, string | number | boolean>;
+
+export function toQueryString(query: ListQuery) {
+  const used = Object.entries(query).filter(([, value]) => value !== 'all' && value !== '' && value !== false);
+  return new URLSearchParams(used.map(([name, value]) => [name, String(value)])).toString();
+}
+
 export const adminApi = {
   getDashboardStats(): Promise<AdminStats> {
     return apiClient.get('/admin/dashboard/stats');
   },
 
-  getRecentRequests(limit?: number): Promise<any[]> {
+  getRecentRequests(limit?: number): Promise<AdminRequest[]> {
     return apiClient.get(`/admin/dashboard/recent-requests${limit ? `?limit=${limit}` : ''}`);
   },
 
-  getAllRequests(params?: { status?: string; category?: string }): Promise<AdminRequest[]> {
-    const queryParams = new URLSearchParams();
-    if (params?.status) queryParams.append('status', params.status);
-    if (params?.category) queryParams.append('category', params.category);
-    
-    return apiClient.get(`/admin/requests?${queryParams.toString()}`);
+  getAllRequests(query: ListQuery): Promise<Paged<AdminRequest>> {
+    return apiClient.get(`/admin/requests?${toQueryString(query)}`);
   },
 
-  updateRequestStatus(requestId: string, status: string): Promise<any> {
+  updateRequestStatus(requestId: string, status: string): Promise<unknown> {
     return apiClient.patch(`/admin/requests/${requestId}/status`, { status });
   },
 
-  getAllQuotes(params?: { status?: string; vendor?: string }): Promise<AdminQuote[]> {
-    const queryParams = new URLSearchParams();
-    if (params?.status) queryParams.append('status', params.status);
-    if (params?.vendor) queryParams.append('vendor', params.vendor);
-    
-    return apiClient.get(`/admin/quotes?${queryParams.toString()}`);
+  getAllQuotes(query: ListQuery): Promise<Paged<AdminQuote>> {
+    return apiClient.get(`/admin/quotes?${toQueryString(query)}`);
   },
 
-  updateQuoteStatus(quoteId: string, status: string): Promise<any> {
+  updateQuoteStatus(quoteId: string, status: string): Promise<unknown> {
     return apiClient.patch(`/admin/quotes/${quoteId}/status`, { status });
   },
 
-  getAllVendors(params?: { vettingStatus?: string; tier?: string; category?: string }): Promise<AdminVendor[]> {
-    const queryParams = new URLSearchParams();
-    if (params?.vettingStatus) queryParams.append('vettingStatus', params.vettingStatus);
-    if (params?.tier) queryParams.append('tier', params.tier);
-    if (params?.category) queryParams.append('category', params.category);
-    
-    return apiClient.get(`/admin/vendors?${queryParams.toString()}`);
+  getAllVendors(query: ListQuery): Promise<Paged<AdminVendor>> {
+    return apiClient.get(`/admin/vendors?${toQueryString(query)}`);
   },
 
-  updateVettingStatus(vendorId: string, status: string): Promise<any> {
+  updateVettingStatus(vendorId: string, status: string): Promise<unknown> {
     return apiClient.patch(`/admin/vendors/${vendorId}/status`, { status });
   },
 
-  getAllOrders(params?: { status?: string; escrowStatus?: string }): Promise<AdminOrder[]> {
-    const queryParams = new URLSearchParams();
-    if (params?.status) queryParams.append('status', params.status);
-    if (params?.escrowStatus) queryParams.append('escrowStatus', params.escrowStatus);
-    
-    return apiClient.get(`/admin/orders?${queryParams.toString()}`);
+  getAllOrders(query: ListQuery): Promise<Paged<AdminOrder>> {
+    return apiClient.get(`/admin/orders?${toQueryString(query)}`);
   },
 
-  updateOrderStatus(orderId: string, status: string): Promise<any> {
+  // For choosing one order from all of them, where a single page would leave some out
+  async getEveryOrder(): Promise<AdminOrder[]> {
+    const limit = 100;
+    const first = await adminApi.getAllOrders({ page: 1, limit });
+    const rest = await Promise.all(
+      Array.from({ length: Math.max(0, first.pagination.totalPages - 1) }, (_, index) =>
+        adminApi.getAllOrders({ page: index + 2, limit }),
+      ),
+    );
+    return [first, ...rest].flatMap(({ data }) => data);
+  },
+
+  updateOrderStatus(orderId: string, status: string): Promise<unknown> {
     return apiClient.patch(`/admin/orders/${orderId}/status`, { status });
   },
 

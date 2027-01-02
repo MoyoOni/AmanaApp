@@ -66,7 +66,6 @@ Copy the example env files before starting:
 ```bash
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
-cp apps/admin/.env.example apps/admin/.env.local
 ```
 
 ### Backend (`apps/api/.env`)
@@ -85,12 +84,12 @@ cp apps/admin/.env.example apps/admin/.env.local
 | `S3_ACCESS_KEY` | ✅ | Storage access key |
 | `S3_SECRET_KEY` | ✅ | Storage secret key |
 | `S3_BUCKET` | ✅ | Default bucket name |
-| `PAYSTACK_SECRET_KEY` | ⬜ Local optional | Paystack secret — use test key in dev |
-| `PAYSTACK_WEBHOOK_SECRET` | ⬜ Local optional | Webhook signature verification |
-| `SENDGRID_API_KEY` | ⬜ Local optional | Email — can stub in dev |
-| `TWILIO_SID` | ⬜ Local optional | SMS — can stub in dev |
-| `TWILIO_AUTH_TOKEN` | ⬜ Local optional | SMS auth |
-| `TWILIO_FROM_NUMBER` | ⬜ Local optional | Sender number |
+| `PAYSTACK_SECRET_KEY` | ⬜ Local optional | Paystack secret — use test key in dev. Also checks the signature on Paystack's messages |
+| `RESEND_API_KEY` | ⬜ Local optional | Email. Without it, messages only show in the app, and password reset links are written to the API log |
+| `EMAIL_FROM` | ⬜ Local optional | The sender, on a web address confirmed with Resend |
+| `TERMII_API_KEY` | ⬜ Local optional | SMS |
+| `TERMII_BASE_URL` | ⬜ Local optional | Your account's own address, from the Termii dashboard |
+| `TERMII_SENDER_ID` | ⬜ Local optional | The approved sender name |
 | `SENTRY_DSN` | ⬜ Staging/Prod | Error tracking |
 | `LOG_LEVEL` | ⬜ | `debug` / `info` / `warn` / `error` |
 
@@ -108,10 +107,10 @@ cp apps/admin/.env.example apps/admin/.env.local
 
 ## 4. Local Development with Docker
 
-All backing services (PostgreSQL, Redis, MinIO for S3) can be started with Docker Compose:
+All backing services (PostgreSQL, Redis, SeaweedFS for files) can be started with Docker Compose:
 
 ```bash
-# Start all services (DB, Redis, MinIO)
+# Start all services (DB, Redis, file storage)
 docker compose up -d
 
 # Verify services are running
@@ -123,8 +122,7 @@ docker compose ps
 |---------|------|-----------|
 | PostgreSQL | 5432 | `postgresql://postgres:postgres@localhost:5432/amana_dev` |
 | Redis | 6379 | `redis://localhost:6379` |
-| MinIO (S3) | 9000 | `http://localhost:9000` |
-| MinIO Console | 9001 | `http://localhost:9001` (admin/admin) |
+| File storage (S3-compatible) | 9000 | `http://localhost:9000` |
 
 ---
 
@@ -148,12 +146,11 @@ pnpm --filter api db:reset
 ## 6. Running the Apps
 
 ```bash
-# Run everything (PWA + Admin + API) concurrently
+# Run everything (web and API) concurrently
 pnpm dev
 
 # Run individual apps
 pnpm --filter web dev       # http://localhost:3000
-pnpm --filter admin dev     # http://localhost:3002
 pnpm --filter api dev       # http://localhost:3001
 ```
 
@@ -161,7 +158,7 @@ pnpm --filter api dev       # http://localhost:3001
 | App | URL | Notes |
 |-----|-----|-------|
 | Buyer PWA | http://localhost:3000 | Buyer/Agent flows |
-| Admin UI | http://localhost:3002 | Requires Admin/Finance role |
+| Admin pages | http://localhost:3000/admin/dashboard | Requires Admin/Finance role |
 | API | http://localhost:3001 | REST API |
 | API Health | http://localhost:3001/api/v1/health | Health check |
 | API Docs | http://localhost:3001/api/docs | Swagger/OpenAPI (dev only) |
@@ -194,10 +191,8 @@ pnpm --filter api test
 # Run a specific test file
 pnpm --filter api test -- src/modules/auth/auth.service.spec.ts
 
-# Integration tests (requires Docker services running)
-pnpm --filter api test:integration
-
-# E2E tests (requires all apps running)
+# The whole buying flow, from sign-up to payout (requires Docker services running).
+# It creates its own database, amana_e2e, and replaces Paystack and the file storage.
 pnpm test:e2e
 
 # Coverage report
@@ -234,7 +229,7 @@ GitHub Actions runs on every push and PR:
 1. **Lint** – ESLint + Prettier check
 2. **Typecheck** – `tsc --noEmit`
 3. **Unit Tests** – Jest/Vitest with coverage
-4. **Integration Tests** – against Dockerised services
+4. **Buying Flow Test** – `pnpm test:e2e`, against a temporary Postgres and Redis
 5. **Build** – build all apps
 6. **Deploy to Staging** – on merge to `main`
 7. **Manual Gate** – required before deploy to Production

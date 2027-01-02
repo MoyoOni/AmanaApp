@@ -8,6 +8,12 @@ export class VerifyMfaSetupDto {
   code: string;
 }
 
+export class InitiateMfaSetupLoginDto {
+  @ApiProperty({ description: 'Temporary setup token from login response' })
+  @IsString()
+  mfaToken: string;
+}
+
 export class VerifyMfaLoginDto {
   @ApiProperty({ description: '6-digit TOTP code' })
   @IsString()

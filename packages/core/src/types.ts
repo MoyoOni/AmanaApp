@@ -1,4 +1,5 @@
 import type {
+  BundleAddOn,
   UserRole,
   RequestStatus,
   QuoteStatus,
@@ -128,6 +129,10 @@ export interface Bundle {
   components: BundleComponent[];
   priceMinNgn?: number;
   priceMaxNgn?: number;
+  addOns: BundleAddOn[];
+  capacity?: string | null;
+  deliveryTime?: string | null;
+  notIncluded?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -141,6 +146,10 @@ export interface CreateBundleDto {
   components: BundleComponent[];
   priceMinNgn?: number;
   priceMaxNgn?: number;
+  addOns?: BundleAddOn[];
+  capacity?: string;
+  deliveryTime?: string;
+  notIncluded?: string;
 }
 
 export interface UpdateBundleDto {
@@ -151,5 +160,9 @@ export interface UpdateBundleDto {
   components?: BundleComponent[];
   priceMinNgn?: number;
   priceMaxNgn?: number;
+  addOns?: BundleAddOn[];
+  capacity?: string;
+  deliveryTime?: string;
+  notIncluded?: string;
   isActive?: boolean;
 }

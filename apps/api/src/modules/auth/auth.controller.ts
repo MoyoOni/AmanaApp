@@ -12,7 +12,7 @@ import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
-import { VerifyMfaSetupDto, VerifyMfaLoginDto } from './dto/mfa-setup.dto';
+import { InitiateMfaSetupLoginDto, VerifyMfaSetupDto, VerifyMfaLoginDto } from './dto/mfa-setup.dto';
 import type { AuthUser } from './strategies/jwt.strategy';
 
 @ApiTags('auth')
@@ -44,6 +44,24 @@ export class AuthController {
   @ApiOperation({ summary: 'Complete MFA login with TOTP code and pending token' })
   completeMfaLogin(@Body() dto: VerifyMfaLoginDto, @Req() req: Request) {
     return this.authService.completeMfaLogin(dto.mfaToken, dto.code, req.ip, req.headers['user-agent']);
+  }
+
+  @Public()
+  @Post('login/mfa/setup')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Start required MFA setup using the setup token from login' })
+  initiateMfaSetupLogin(@Body() dto: InitiateMfaSetupLoginDto) {
+    return this.authService.initiateMfaSetupLogin(dto.mfaToken);
+  }
+
+  @Public()
+  @Post('login/mfa/setup/verify')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Confirm required MFA setup and complete login' })
+  completeMfaSetupLogin(@Body() dto: VerifyMfaLoginDto, @Req() req: Request) {
+    return this.authService.completeMfaSetupLogin(dto.mfaToken, dto.code, req.ip, req.headers['user-agent']);
   }
 
   @Public()
@@ -89,6 +107,7 @@ export class AuthController {
   }
 
   @Post('mfa/setup/verify')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Confirm MFA setup with first OTP code' })
   confirmMfaSetup(@CurrentUser() user: AuthUser, @Body() dto: VerifyMfaSetupDto) {
@@ -96,6 +115,7 @@ export class AuthController {
   }
 
   @Post('mfa/disable')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Disable MFA (requires valid OTP code to confirm)' })
   disableMfa(@CurrentUser() user: AuthUser, @Body() dto: VerifyMfaSetupDto) {

@@ -1,150 +1,127 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Card } from '@/components/ui/card';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Button } from '@amana/ui';
-import { bundlesApi } from '@/lib/bundles-api';
-import { Bundle, ProcurementCategory } from '@amana/core';
+import { Suspense } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { BUNDLE_TIERS, type Bundle } from '@amana/core';
+import { ChevronRight } from 'lucide-react';
+import { BundleFacts, TierMark } from '@/components/bundles/bundle-facts';
+import { BuyerPage } from '@/components/layout/buyer-page';
+import { Card } from '@/components/ui/card';
+import { LinkButton } from '@/components/ui/link-button';
+import { LoadState } from '@/components/ui/load-state';
+import { VettedVendorsNote } from '@/components/ui/trust-note';
+import { bundlesApi } from '@/lib/bundles-api';
+import { categoryLabel } from '@/lib/status';
+
+const MAX_INCLUSIONS = 5;
+
+// Basic, Standard, Pro, then any tier typed in by hand
+const tierOrder = ({ tier }: Bundle) => {
+  const position = BUNDLE_TIERS.findIndex((known) => known === tier);
+  return position === -1 ? BUNDLE_TIERS.length : position;
+};
 
 export default function BundlesPage() {
-  const [bundles, setBundles] = useState<Bundle[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedTier, setSelectedTier] = useState<string>('all');
-  
-  useEffect(() => {
-    const fetchBundles = async () => {
-      try {
-        const data = await bundlesApi.getBundles({
-          category: selectedCategory === 'all' ? undefined : selectedCategory,
-          tier: selectedTier === 'all' ? undefined : selectedTier,
-          isActive: true,
-        });
-        setBundles(data);
-      } catch (error) {
-        console.error('Error fetching bundles:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  // next build requires a Suspense boundary around useSearchParams
+  return (
+    <Suspense>
+      <Bundles />
+    </Suspense>
+  );
+}
 
-    fetchBundles();
-  }, [selectedCategory, selectedTier]);
-
-  const categories = Object.values(ProcurementCategory);
-  const tiers = [...new Set(bundles.map(b => b.tier))].filter(tier => tier);
-
-  const filteredBundles = bundles.filter(bundle => {
-    return (
-      (selectedCategory === 'all' || bundle.category === selectedCategory) &&
-      (selectedTier === 'all' || bundle.tier === selectedTier)
-    );
+function Bundles() {
+  const category = useSearchParams().get('category');
+  const { data: bundles, isLoading, refetch } = useQuery({
+    queryKey: ['bundles'],
+    queryFn: () => bundlesApi.getBundles({ isActive: true }),
   });
 
-  if (loading) {
-    return (
-      <DashboardLayout title="Bundles & Catalogs">
-        <div className="flex items-center justify-center h-64">
-          <p>Loading bundles...</p>
-        </div>
-      </DashboardLayout>
-    );
-  }
+  const shown = (bundles ?? []).filter((bundle) => !category || bundle.category === category).sort((a, b) => tierOrder(a) - tierOrder(b));
 
   return (
-    <DashboardLayout title="Bundles & Catalogs">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">Pre-configured Bundles</h1>
-        <p className="text-gray-600">Browse and select from our pre-configured procurement bundles</p>
-      </div>
+    <BuyerPage
+      title={category ? categoryLabel(category) : 'Bundles'}
+      intro={
+        category
+          ? 'Choose the size that fits. You can change anything before you send your request.'
+          : 'Ready-made sets for common projects. Choose a category to see what we offer.'
+      }
+      back={category ? { label: 'All categories', href: '/bundles' } : undefined}
+    >
+      {!bundles ? (
+        <LoadState isLoading={isLoading} what="the bundles" onRetry={refetch} />
+      ) : shown.length === 0 ? (
+        <Card className="p-6">
+          <h2 className="text-2xl font-bold">No bundles here yet</h2>
+          <LinkButton href="/requests/new" className="mt-4">
+            Describe what you need instead
+          </LinkButton>
+        </Card>
+      ) : category ? (
+        <TierCards bundles={shown} />
+      ) : (
+        <CategoryList bundles={bundles} />
+      )}
+      <VettedVendorsNote />
+    </BuyerPage>
+  );
+}
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md"
-          >
-            <option value="all">All Categories</option>
-            {categories.map(category => (
-              <option key={category} value={category}>
-                {category.replace(/_/g, ' ')}
-              </option>
-            ))}
-          </select>
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Tier</label>
-          <select
-            value={selectedTier}
-            onChange={(e) => setSelectedTier(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md"
-          >
-            <option value="all">All Tiers</option>
-            {tiers.map(tier => (
-              <option key={tier} value={tier}>{tier}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredBundles.length > 0 ? (
-          filteredBundles.map((bundle) => (
-            <Card key={bundle.id} className="p-6">
-              <div className="flex justify-between items-start mb-3">
-                <h3 className="text-lg font-semibold text-gray-900">{bundle.name}</h3>
-                <span className={`px-2 py-1 text-xs rounded-full ${
-                  bundle.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                }`}>
-                  {bundle.isActive ? 'Active' : 'Inactive'}
+function CategoryList({ bundles }: { bundles: Bundle[] }) {
+  const categories = [...new Set(bundles.map(({ category }) => category))];
+  return (
+    <ul className="divide-y-2 divide-surface overflow-hidden rounded-lg bg-white">
+      {categories.map((category) => {
+        const count = bundles.filter((bundle) => bundle.category === category).length;
+        return (
+          <li key={category}>
+            <Link href={`/bundles?category=${category}`} className="group flex items-stretch -outline-offset-4">
+              <span className="flex w-28 shrink-0 flex-col items-center justify-center bg-primary py-4 font-display uppercase text-white" aria-hidden="true">
+                <span className="text-4xl font-extrabold leading-none">{count}</span>
+                <span className="text-lg font-bold leading-none">{count === 1 ? 'size' : 'sizes'}</span>
+              </span>
+              <span className="flex flex-1 items-center justify-between gap-4 px-4 lg:px-6">
+                <span className="font-display text-3xl font-bold leading-none group-hover:underline">
+                  {categoryLabel(category)}
+                  <span className="sr-only">
+                    , {count} {count === 1 ? 'size' : 'sizes'}
+                  </span>
                 </span>
-              </div>
-              
-              <p className="text-sm text-gray-600 mb-4">{bundle.description}</p>
-              
-              <div className="mb-4">
-                <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Category</div>
-                <div className="text-sm font-medium">{bundle.category.replace(/_/g, ' ')}</div>
-              </div>
-              
-              <div className="mb-4">
-                <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Tier</div>
-                <div className="text-sm font-medium">{bundle.tier}</div>
-              </div>
-              
-              <div className="mb-4">
-                <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Components</div>
-                <div className="text-sm">{bundle.components.length} items included</div>
-              </div>
-              
-              <div className="mb-4">
-                <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Price Range</div>
-                <div className="text-sm font-semibold">
-                  ₦{bundle.priceMinNgn?.toLocaleString() || '0'} - ₦{bundle.priceMaxNgn?.toLocaleString() || '∞'}
-                </div>
-              </div>
-              
-              <div className="mt-4">
-                <Link href={`/requests/new?bundleId=${bundle.id}`} passHref>
-                  <Button variant="primary" className="w-full">
-                    Use This Bundle
-                  </Button>
-                </Link>
-              </div>
-            </Card>
-          ))
-        ) : (
-          <div className="col-span-full text-center py-12">
-            <h3 className="text-lg font-medium text-gray-900 mb-1">No bundles found</h3>
-            <p className="text-gray-500">Try changing your filters or check back later</p>
+                <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function TierCards({ bundles }: { bundles: Bundle[] }) {
+  return (
+    <ul className="grid items-stretch gap-3 md:grid-cols-2 lg:grid-cols-3">
+      {bundles.map((bundle) => (
+        <li key={bundle.id} className="flex flex-col overflow-hidden rounded-lg bg-white">
+          <TierMark tier={bundle.tier} />
+          <div className="flex flex-1 flex-col p-5">
+            <h2 className="text-2xl font-bold leading-tight">{bundle.name}</h2>
+            <p className="mb-4 mt-1 text-gray-600">{bundle.description}</p>
+            <ul className="mb-4 list-disc space-y-1 pl-5">
+              {bundle.components.slice(0, MAX_INCLUSIONS).map((item, index) => (
+                <li key={index}>{item.name}</li>
+              ))}
+              {bundle.components.length > MAX_INCLUSIONS && <li>{bundle.components.length - MAX_INCLUSIONS} more</li>}
+            </ul>
+            <div className="mb-5 mt-auto">
+              <BundleFacts bundle={bundle} />
+            </div>
+            <LinkButton href={`/bundles/${bundle.id}`}>See {bundle.name}</LinkButton>
           </div>
-        )}
-      </div>
-    </DashboardLayout>
+        </li>
+      ))}
+    </ul>
   );
 }

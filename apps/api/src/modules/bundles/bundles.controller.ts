@@ -7,22 +7,19 @@ import {
   Param,
   Delete,
   Query,
-  UseGuards,
 } from '@nestjs/common';
 import { BundlesService } from './bundles.service';
-import { CreateBundleDto, UpdateBundleDto, Bundle } from '@amana/core';
+import { CreateBundleDto, UpdateBundleDto } from './dto/bundle.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '@amana/core';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { AuthUser } from '../auth/strategies/jwt.strategy';
 
 @Controller('bundles')
 export class BundlesController {
   constructor(private readonly bundlesService: BundlesService) {}
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  create(@Body() createBundleDto: CreateBundleDto, @CurrentUser() user: AuthUser) {
+  @Roles(UserRole.ADMIN)
+  create(@Body() createBundleDto: CreateBundleDto) {
     return this.bundlesService.create(createBundleDto);
   }
 
@@ -47,13 +44,13 @@ export class BundlesController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN)
   update(@Param('id') id: string, @Body() updateBundleDto: UpdateBundleDto) {
     return this.bundlesService.update(id, updateBundleDto);
   }
 
   @Delete(':id')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN)
   remove(@Param('id') id: string) {
     return this.bundlesService.remove(id);
   }

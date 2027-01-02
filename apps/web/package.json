@@ -15,12 +15,16 @@
     "@amana/ui": "workspace:^",
     "@hookform/resolvers": "^3.9.0",
     "@tanstack/react-query": "^5.62.14",
-    "next": "^15.5.15",
+    "axios": "^1.8.4",
+    "lucide-react": "^1.98.0",
+    "next": "^15.5.31",
+    "next-pwa": "^5.6.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.2",
     "sonner": "^2.0.7",
-    "zod": "^3.24.1"
+    "zod": "^3.24.1",
+    "zustand": "^5.0.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",

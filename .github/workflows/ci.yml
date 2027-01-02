@@ -10,6 +10,20 @@ jobs:
   validate-and-test:
     name: Lint, Typecheck & Test (E10)
     runs-on: ubuntu-latest
+    # Empty, and thrown away after each run. Only the buying flow test uses them.
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
@@ -22,6 +36,9 @@ jobs:
       
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter api db:generate
         
       - name: Lint
         run: pnpm lint
@@ -30,7 +47,14 @@ jobs:
         run: pnpm typecheck
         
       - name: Run Unit Tests
-        run: pnpm test
+        run: pnpm --recursive --filter '!@amana/api' test
+
+      # Fails when a service that handles orders, money or accounts falls below 80%
+      - name: Run API Unit Tests with Coverage (E17)
+        run: pnpm --filter api test:cov
+
+      - name: Run Buying Flow Test (E21)
+        run: pnpm test:e2e
 
   security-scans:
     name: Security & Dependency Scan (E27, E28)

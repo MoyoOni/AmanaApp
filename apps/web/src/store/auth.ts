@@ -38,3 +38,6 @@ export const useAuthStore = create<AuthState>()((set) => ({
     set({ user: null, isAuthenticated: false });
   },
 }));
+
+// Finance can look at the pages that Admin works on, and the other way round
+export const useIsAdmin = () => useAuthStore(({ user }) => user?.role === 'ADMIN');

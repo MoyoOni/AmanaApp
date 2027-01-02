@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useAuthStore } from '@/store/auth';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar, BottomNav } from '@/components/layout/sidebar';
 
 export default function DashboardLayout({
@@ -12,17 +12,18 @@ export default function DashboardLayout({
 }) {
   const { isHydrated, isAuthenticated } = useAuthStore();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (isHydrated && !isAuthenticated) {
-      router.push('/login');
+      router.push(`/login?callbackUrl=${encodeURIComponent(pathname + window.location.search)}`);
     }
-  }, [isHydrated, isAuthenticated, router]);
+  }, [isHydrated, isAuthenticated, pathname, router]);
 
   if (!isHydrated || !isAuthenticated) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -30,10 +31,10 @@ export default function DashboardLayout({
   return (
     <div className="flex">
       <Sidebar />
-      <div className="lg:pl-60 flex-1">
-        <div className="pb-16 lg:pb-0">
+      <div className="lg:pl-60 flex-1 min-w-0">
+        <main className="pb-16 lg:pb-0">
           {children}
-        </div>
+        </main>
         <BottomNav />
       </div>
     </div>

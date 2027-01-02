@@ -4,8 +4,8 @@
   "description": "Managed procurement marketplace for Nigerian businesses.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F8FA",
-  "theme_color": "#0F4C75",
+  "background_color": "#E4EBE6",
+  "theme_color": "#0D5140",
   "orientation": "portrait-primary",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },

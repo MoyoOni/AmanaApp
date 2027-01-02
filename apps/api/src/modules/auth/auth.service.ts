@@ -1,10 +1,12 @@
 import {
   Injectable,
   ConflictException,
+  ForbiddenException,
   UnauthorizedException,
   NotFoundException,
   BadRequestException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -14,15 +16,22 @@ import { generateSecret, generateURI, verify as otpVerify } from 'otplib';
 import { toDataURL } from 'qrcode';
 import { v4 as uuidv4 } from 'uuid';
 
+import { webAppUrl } from '../../common/web-app-url';
 import { PrismaService } from '../../db/prisma.service';
 import { RedisService } from '../../db/redis.service';
+import { ACCOUNT_ACCESS_SELECT, assertAccountAccess } from './account-access';
+import { MessageSender } from '../notifications/message-sender.service';
 import type { JwtPayload, AuthUser } from './strategies/jwt.strategy';
 import type { SignupDto } from './dto/signup.dto';
 import type { LoginDto } from './dto/login.dto';
 
 const BCRYPT_ROUNDS = 10;
 const RESET_TOKEN_TTL_SECONDS = 30 * 60; // 30 minutes
+const RESET_EMAIL_PAUSE_SECONDS = 60;
+const INVITATION_TTL_SECONDS = 3 * 24 * 60 * 60; // 3 days
 const MFA_PENDING_TTL_SECONDS = 5 * 60; // 5 minutes
+export const NO_EMAIL_SERVICE = 'The email service is not set up yet, so nobody can be invited';
+const isMfaMandatory = (role: UserRole) => role === UserRole.ADMIN || role === UserRole.FINANCE;
 
 @Injectable()
 export class AuthService {
@@ -33,6 +42,7 @@ export class AuthService {
     private readonly redis: RedisService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly sender: MessageSender,
   ) {}
 
   // ─── Signup ───────────────────────────────────────────────────────────────
@@ -60,18 +70,26 @@ export class AuthService {
   // ─── Login ────────────────────────────────────────────────────────────────
 
   async login(dto: LoginDto, ipAddress?: string, userAgent?: string) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      omit: { passwordHash: false, mfaSecret: false },
+      include: { vendorProfile: ACCOUNT_ACCESS_SELECT.vendorProfile },
+    });
     if (!user || !user.isActive) throw new UnauthorizedException('Invalid credentials');
 
     const passwordMatch = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordMatch) throw new UnauthorizedException('Invalid credentials');
+    assertAccountAccess(user);
 
     // E30: MFA enforcement for Admin and Finance roles
-    const requiresMfaForRole = user.role === UserRole.ADMIN || user.role === UserRole.FINANCE;
+    const requiresMfaForRole = isMfaMandatory(user.role);
     const hasMfaEnabled = user.mfaEnabled && user.mfaSecret;
     
     if (requiresMfaForRole && !hasMfaEnabled) {
-      throw new UnauthorizedException(`MFA is required for ${user.role} role. Please enable MFA.`);
+      // Setup needs a login and login needs MFA, so hand out a token that can only be used for setup
+      const mfaToken = uuidv4();
+      await this.redis.setex(`mfa:setup-login:${mfaToken}`, MFA_PENDING_TTL_SECONDS, user.id);
+      return { requiresMfaSetup: true, mfaToken };
     }
 
     // E31: Audit log for login attempt
@@ -100,7 +118,7 @@ export class AuthService {
       }
 
       if (!user.mfaSecret) throw new UnauthorizedException('MFA not configured');
-      const valid = otpVerify({ token: dto.mfaCode, secret: user.mfaSecret });
+      const valid = await this.isValidMfaCode(dto.mfaCode, user.mfaSecret);
       if (!valid) {
         // E31: Audit log for failed MFA attempt
         await this.prisma.auditLog.create({
@@ -145,10 +163,15 @@ export class AuthService {
     const userId = await this.redis.get(`mfa:pending:${mfaToken}`);
     if (!userId) throw new UnauthorizedException('MFA token expired or invalid');
 
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      omit: { mfaSecret: false },
+      include: { vendorProfile: ACCOUNT_ACCESS_SELECT.vendorProfile },
+    });
     if (!user || !user.mfaSecret) throw new UnauthorizedException();
+    assertAccountAccess(user);
 
-    const valid = otpVerify({ token: code, secret: user.mfaSecret });
+    const valid = await this.isValidMfaCode(code, user.mfaSecret);
     if (!valid) {
       // E31: Audit log for failed MFA verification during login completion
       await this.prisma.auditLog.create({
@@ -187,6 +210,45 @@ export class AuthService {
     return this.issueTokenPair(user);
   }
 
+  // ─── MFA: first-time setup during login ───────────────────────────────────
+
+  async initiateMfaSetupLogin(mfaToken: string) {
+    const user = await this.getMfaSetupLoginUser(mfaToken);
+    return this.initiateMfaSetup(user.id);
+  }
+
+  async completeMfaSetupLogin(mfaToken: string, code: string, ipAddress?: string, userAgent?: string) {
+    const user = await this.getMfaSetupLoginUser(mfaToken);
+    await this.confirmMfaSetup(user.id, code);
+    await this.redis.del(`mfa:setup-login:${mfaToken}`);
+
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'MFA_SETUP_LOGIN_COMPLETED',
+        resource: 'USER',
+        resourceId: user.id,
+        metadata: {
+          userAgent: userAgent || 'Unknown',
+          ipAddress: ipAddress || 'Unknown',
+          role: user.role,
+        },
+      },
+    });
+
+    return this.issueTokenPair({ ...user, mfaEnabled: true });
+  }
+
+  private async getMfaSetupLoginUser(mfaToken: string) {
+    const userId = await this.redis.get(`mfa:setup-login:${mfaToken}`);
+    if (!userId) throw new UnauthorizedException('MFA setup session expired — please sign in again');
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !user.isActive) throw new UnauthorizedException();
+    if (user.mfaEnabled) throw new ConflictException('MFA already enabled');
+    return user;
+  }
+
   // ─── MFA: setup ───────────────────────────────────────────────────────────
 
   async initiateMfaSetup(userId: string) {
@@ -207,7 +269,7 @@ export class AuthService {
     const secret = await this.redis.get(`mfa:setup:${userId}`);
     if (!secret) throw new BadRequestException('MFA setup session expired — please start again');
 
-    const valid = otpVerify({ token: code, secret });
+    const valid = await this.isValidMfaCode(code, secret);
     if (!valid) throw new UnauthorizedException('Invalid code — check your authenticator app');
 
     await this.prisma.user.update({
@@ -219,10 +281,11 @@ export class AuthService {
   }
 
   async disableMfa(userId: string, code: string) {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, omit: { mfaSecret: false } });
     if (!user.mfaEnabled || !user.mfaSecret) throw new BadRequestException('MFA is not enabled');
+    if (isMfaMandatory(user.role)) throw new ForbiddenException('Your role requires two-factor authentication');
 
-    const valid = otpVerify({ token: code, secret: user.mfaSecret });
+    const valid = await this.isValidMfaCode(code, user.mfaSecret);
     if (!valid) throw new UnauthorizedException('Invalid MFA code');
 
     await this.prisma.user.update({
@@ -254,9 +317,10 @@ export class AuthService {
     await this.prisma.refreshToken.delete({ where: { token } });
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, name: true, email: true, phone: true, role: true, mfaEnabled: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true, mfaEnabled: true, createdAt: true, ...ACCOUNT_ACCESS_SELECT },
     });
     if (!user) throw new UnauthorizedException('User not found');
+    assertAccountAccess(user);
     return this.issueTokenPair(user);
   }
 
@@ -294,25 +358,63 @@ export class AuthService {
   // ─── Password reset ───────────────────────────────────────────────────────
 
   async forgotPassword(email: string) {
+    // Not awaited, and the reply is always the same: neither its words nor its speed may reveal who has an account
+    void this.sendResetLink(email).catch((error: unknown) => {
+      this.logger.error(`A password reset email was not sent: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    });
+    return { message: 'If that email is registered, a reset link has been sent.' };
+  }
+
+  private async sendResetLink(email: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
-    // Always respond the same way — do not reveal whether email exists
-    if (!user) return { message: 'If that email is registered, a reset link has been sent.' };
+    if (!user || !user.isActive) return;
+    // Keeps a stranger from filling someone's inbox
+    if (await this.redis.get(`pwd:reset-sent:${user.id}`)) return;
+    await this.redis.setex(`pwd:reset-sent:${user.id}`, RESET_EMAIL_PAUSE_SECONDS, '1');
 
     const token = uuidv4();
     await this.redis.setex(`pwd:reset:${token}`, RESET_TOKEN_TTL_SECONDS, user.id);
+    const link = `${webAppUrl()}/reset-password?token=${token}`;
 
-    // TODO: send email via NotificationsService once email integration is live
-    // For now, log in non-production only
-    if (this.config.get('NODE_ENV') !== 'production') {
-      this.logger.warn(`[DEV ONLY] Password reset token for ${email}: ${token}`);
+    if (this.sender.canSendEmail()) {
+      await this.sender.sendEmail({
+        to: user.email,
+        subject: 'Reset your Amana password',
+        text: `Hello,\n\nOpen this link to choose a new password. It works once, for 30 minutes:\n\n${link}\n\nIf you did not ask for this, you can ignore this email. Your password stays the same.\n\nAmana`,
+        key: token,
+      });
+    } else if (this.config.get('NODE_ENV') === 'production') {
+      this.logger.error('A password reset was asked for, but no email service is set up');
+    } else {
+      this.logger.warn(`[DEV ONLY] Password reset link for ${email}: ${link}`);
     }
+  }
 
-    return { message: 'If that email is registered, a reset link has been sent.' };
+  // The first password of a staff account. Later ones go through forgotPassword.
+  async sendStaffInvitation(user: { id: string; email: string; name: string }) {
+    const token = uuidv4();
+    await this.redis.setex(`pwd:reset:${token}`, INVITATION_TTL_SECONDS, user.id);
+    const link = `${webAppUrl()}/reset-password?token=${token}`;
+    if (!this.canInviteStaff()) throw new ServiceUnavailableException(NO_EMAIL_SERVICE);
+    if (!this.sender.canSendEmail()) {
+      this.logger.warn(`[DEV ONLY] Staff invitation link for ${user.email}: ${link}`);
+      return;
+    }
+    await this.sender.sendEmail({
+      to: user.email,
+      subject: 'Your Amana staff account',
+      text: `Hello ${user.name},\n\nYou now have a staff account at Amana. Open this link within 3 days to choose your password:\n\n${link}\n\nWhen you sign in, you set up an authenticator app on your phone. You need it every time.\n\nAmana`,
+      key: token,
+    });
+  }
+
+  canInviteStaff() {
+    return this.sender.canSendEmail() || this.config.get('NODE_ENV') !== 'production';
   }
 
   async resetPassword(token: string, newPassword: string) {
     const userId = await this.redis.get(`pwd:reset:${token}`);
-    if (!userId) throw new BadRequestException('Reset token is invalid or has expired');
+    if (!userId) throw new BadRequestException('This link has expired or was already used.');
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
@@ -327,13 +429,20 @@ export class AuthService {
   // ─── Validate user (used by local strategy internally) ───────────────────
 
   async validateUser(email: string, password: string): Promise<AuthUser | null> {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.prisma.user.findUnique({ where: { email }, omit: { passwordHash: false } });
     if (!user || !user.isActive) return null;
     const match = await bcrypt.compare(password, user.passwordHash);
     return match ? { id: user.id, email: user.email, role: user.role } : null;
   }
 
   // ─── Internal ─────────────────────────────────────────────────────────────
+
+  private async isValidMfaCode(code: string, secret: string): Promise<boolean> {
+    // otplib throws on non-digits, and otherwise resolves to an object that is truthy even for a wrong code
+    if (!/^\d{6}$/.test(code)) return false;
+    const result = await otpVerify({ token: code, secret });
+    return result.valid;
+  }
 
   private async issueTokenPair(user: {
     id: string;
@@ -355,6 +464,8 @@ export class AuthService {
     const refreshToken = this.jwt.sign(payload, {
       secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
       expiresIn: refreshExpiresIn,
+      // Tokens issued in the same second would otherwise be identical and break the unique constraint
+      jwtid: uuidv4(),
     });
 
     const expiresAt = new Date();

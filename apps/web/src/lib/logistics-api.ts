@@ -1,7 +1,7 @@
 import { apiClient } from './api-client';
 import { ShipmentStatus } from '@amana/core';
 
-interface Shipment {
+export interface Shipment {
   id: string;
   orderId: string;
   vendorId: string;
@@ -18,7 +18,11 @@ interface Shipment {
   updatedAt: string;
   order: {
     id: string;
+    number: number;
     requestId: string;
+    buyerId: string;
+    // Only in lists
+    buyer?: { name: string };
     totalAmount: number;
     status: string;
   };
@@ -37,6 +41,11 @@ interface Shipment {
     uploadedBy: string;
     createdAt: string;
   }>;
+}
+
+export interface ShipmentTrackingEntry {
+  status: keyof typeof ShipmentStatus;
+  createdAt: string;
 }
 
 interface CreateShipmentDto {
@@ -101,12 +110,7 @@ export const logisticsApi = {
   // Get shipment tracking history
   getShipmentTracking(id: string): Promise<{
     shipment: Shipment;
-    history: Array<{
-      status: ShipmentStatus;
-      timestamp: string;
-      location: string;
-      details: string;
-    }>;
+    history: ShipmentTrackingEntry[];
   }> {
     return apiClient.get(`/logistics/shipments/${id}/tracking`);
   },

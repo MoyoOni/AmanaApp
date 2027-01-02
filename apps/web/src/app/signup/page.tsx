@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,9 +11,10 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
+import { errorMessage } from '@/lib/api';
 import { authApi } from '@/lib/queries';
+import { pageAfterLogin } from '@/lib/role-home';
 import { useAuthStore } from '@/store/auth';
-import type { UserProfile } from '@/types';
 
 const signupSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -59,15 +61,13 @@ export default function SignupPage() {
       
       setAuth(result.user, result.accessToken, result.refreshToken);
       toast.success('Account created successfully!');
-      router.push('/dashboard');
+      router.push(pageAfterLogin(new URLSearchParams(window.location.search).get('callbackUrl'), result.user.role));
       router.refresh();
     } catch (error: unknown) {
       console.error('Signup failed:', error);
       
-      const errResponse = (error as Record<string, unknown>)?.response as Record<string, unknown> | undefined;
-      const errData = errResponse?.data as Record<string, string> | undefined;
-      const message = errData?.message || (error instanceof Error ? error.message : 'Signup failed. Please try again.');
-      
+      const message = errorMessage(error, 'Signup failed. Please try again.');
+
       setError('root', { message });
       toast.error(message);
     } finally {
@@ -76,10 +76,13 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
-      <Card className="w-full max-w-md p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Create Account</h1>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-primary p-4">
+      <Link href="/" className="font-display text-4xl font-extrabold uppercase leading-none text-white">
+        Amana
+      </Link>
+      <Card className="w-full max-w-md p-6 sm:p-8">
+        <div className="mb-6">
+          <h1 className="text-4xl font-extrabold leading-none">Create Account</h1>
           <p className="text-gray-600 mt-2">Join Amana to start your procurement journey</p>
         </div>
 
@@ -94,7 +97,7 @@ export default function SignupPage() {
               autoComplete="name"
             />
             {errors.name && (
-              <p className="text-red-500 text-sm mt-1">{errors.name.message}</p>
+              <p className="text-signal text-sm mt-1">{errors.name.message}</p>
             )}
           </div>
 
@@ -108,7 +111,7 @@ export default function SignupPage() {
               autoComplete="email"
             />
             {errors.email && (
-              <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
+              <p className="text-signal text-sm mt-1">{errors.email.message}</p>
             )}
           </div>
 
@@ -118,11 +121,11 @@ export default function SignupPage() {
               id="phone"
               type="tel"
               {...register('phone')}
-              placeholder="+234 801 234 5678"
+              placeholder="0801 234 5678"
               autoComplete="tel"
             />
             {errors.phone && (
-              <p className="text-red-500 text-sm mt-1">{errors.phone.message}</p>
+              <p className="text-signal text-sm mt-1">{errors.phone.message}</p>
             )}
           </div>
 
@@ -136,7 +139,7 @@ export default function SignupPage() {
               autoComplete="new-password"
             />
             {errors.password && (
-              <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
+              <p className="text-signal text-sm mt-1">{errors.password.message}</p>
             )}
           </div>
 
@@ -150,15 +153,15 @@ export default function SignupPage() {
               autoComplete="new-password"
             />
             {errors.confirmPassword && (
-              <p className="text-red-500 text-sm mt-1">{errors.confirmPassword.message}</p>
+              <p className="text-signal text-sm mt-1">{errors.confirmPassword.message}</p>
             )}
           </div>
 
           {errors.root && (
-            <p className="text-red-500 text-sm">{errors.root.message}</p>
+            <p className="text-signal text-sm">{errors.root.message}</p>
           )}
 
-          <Button type="submit" disabled={loading} className="w-full">
+          <Button type="submit" disabled={loading} className="min-h-12 w-full text-base">
             {loading ? 'Creating Account...' : 'Sign Up'}
           </Button>
         </form>
@@ -166,9 +169,9 @@ export default function SignupPage() {
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-600">
             Already have an account?{' '}
-            <a href="/login" className="font-medium text-blue-600 hover:text-blue-500">
+            <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-primary hover:text-primary-dark">
               Sign in
-            </a>
+            </Link>
           </p>
         </div>
       </Card>

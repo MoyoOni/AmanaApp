@@ -31,7 +31,21 @@ const nextConfig: NextConfig = {
 
 export default withPWA({
   dest: 'public',
-  register: true,
+  // Done in providers.tsx
+  register: false,
   skipWaiting: true,
   disable: process.env.NODE_ENV === 'development',
+  // These open without a connection
+  additionalManifestEntries: ['/requests/new', '/dashboard/requests'].map((url) => ({ url, revision: String(Date.now()) })),
+  ignoreURLParametersMatching: [/^waiting$/, /^bundleId$/, /^addOns$/],
+  buildExcludes: [/app-build-manifest\.json$/, /\/app\/(admin|vendor)\//],
+  // Only pages, which hold no personal data. The default also keeps API answers, and would show them to
+  // the next person who signs in on the same phone.
+  runtimeCaching: [
+    {
+      urlPattern: ({ request, sameOrigin }: { request: Request; sameOrigin: boolean }) => sameOrigin && request.mode === 'navigate',
+      handler: 'NetworkFirst',
+      options: { cacheName: 'pages', expiration: { maxEntries: 32 } },
+    },
+  ],
 })(nextConfig);

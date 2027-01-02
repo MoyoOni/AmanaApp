@@ -1,15 +1,14 @@
 import { api } from './api';
-import type { RequestDetail, UserProfile } from '@/types';
+import type { Quote, RequestDetail } from '@/types';
 
 // ─── Quotes API ────────────────────────────────────────────────────────────────
 
-export interface CreateQuotePayload {
-  requestId: string;
-  totalAmount: number;
+// The server works out the total from the items
+interface QuoteTerms {
   validUntil: string; // ISO date string
-  deliveryWindowStart?: string; // ISO date string
-  deliveryWindowEnd?: string; // ISO date string
-  paymentTerms?: string;
+  deliveryWindowStart: string | null; // ISO date string
+  deliveryWindowEnd: string | null; // ISO date string
+  paymentTerms: string;
   lineItems: {
     description: string;
     quantity: number;
@@ -17,55 +16,16 @@ export interface CreateQuotePayload {
     unitPrice: number;
     notes?: string;
   }[];
-  buyerNotes?: string;
+  buyerNotes: string;
 }
 
-export interface UpdateQuotePayload {
-  totalAmount?: number;
-  validUntil?: string; // ISO date string
-  deliveryWindowStart?: string; // ISO date string
-  deliveryWindowEnd?: string; // ISO date string
-  paymentTerms?: string;
-  lineItems?: {
-    id?: string;
-    description: string;
-    quantity: number;
-    unit: string;
-    unitPrice: number;
-    notes?: string;
-  }[];
-  buyerNotes?: string;
-}
-
-export interface QuoteDetail {
-  id: string;
+export interface CreateQuotePayload extends QuoteTerms {
   requestId: string;
-  vendorId?: string;
-  totalAmount: number;
-  currency: string;
-  validUntil: string;
-  deliveryWindowStart?: string;
-  deliveryWindowEnd?: string;
-  paymentTerms?: string;
-  status: string;
-  isRecommended: boolean;
-  adminNotes?: string;
-  buyerNotes?: string;
-  createdAt: string;
-  updatedAt: string;
-  request: RequestDetail;
-  lineItems: QuoteLineItem[];
+  isDraft: boolean;
 }
 
-export interface QuoteLineItem {
-  id: string;
-  quoteId: string;
-  description: string;
-  quantity: number;
-  unit: string;
-  unitPrice: number;
-  totalPrice: number;
-  notes?: string;
+export interface QuoteDetail extends Quote {
+  request: RequestDetail;
 }
 
 export const quotesApi = {
@@ -79,7 +39,7 @@ export const quotesApi = {
 
   get: (id: string) => api.get<QuoteDetail>(`/quotes/${id}`).then((r) => r.data),
 
-  update: (id: string, data: UpdateQuotePayload) =>
+  update: (id: string, data: QuoteTerms) =>
     api.put<QuoteDetail>(`/quotes/${id}`, data).then((r) => r.data),
 
   send: (id: string) =>

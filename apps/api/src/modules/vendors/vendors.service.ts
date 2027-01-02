@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../db/prisma.service';
-import { Prisma, VendorStatus, ProcurementCategory, QuoteStatus, OrderStatus } from '@prisma/client';
+import { ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
+import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
+import { Prisma, VendorStatus, ProcurementCategory, OrderStatus } from '@prisma/client';
 
 @Injectable()
 export class VendorsService {
@@ -15,13 +15,16 @@ export class VendorsService {
     contactPhone: string;
     categories: ProcurementCategory[];
     regions: string[];
-    bankName?: string;
-    bankAccountNo?: string;
-    bankAccountName?: string;
     description?: string;
-  }) {
+  }, userId?: string) {
+    if (userId && (await this.prisma.vendor.findUnique({ where: { userId } }))) {
+      throw new ConflictException('You already have a vendor profile');
+    }
+
     const vendor = await this.prisma.vendor.create({
+      omit: WITH_BANK_DETAILS,
       data: {
+        userId,
         legalName: vendorData.legalName,
         cacNumber: vendorData.cacNumber,
         tin: vendorData.tin,
@@ -30,9 +33,6 @@ export class VendorsService {
         contactPhone: vendorData.contactPhone,
         categories: vendorData.categories,
         regions: vendorData.regions,
-        bankName: vendorData.bankName,
-        bankAccountNo: vendorData.bankAccountNo,
-        bankAccountName: vendorData.bankAccountName,
         // Note: description field doesn't exist in the schema, so we're excluding it
       },
     });
@@ -69,6 +69,7 @@ export class VendorsService {
     }
 
     return this.prisma.vendor.findMany({
+      omit: WITH_BANK_DETAILS,
       where: whereClause,
       include: {
         quotes: {
@@ -81,13 +82,14 @@ export class VendorsService {
     });
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, hideBudget: boolean) {
     const vendor = await this.prisma.vendor.findUnique({
+      omit: WITH_BANK_DETAILS,
       where: { id },
       include: {
         quotes: {
           include: {
-            request: true,
+            request: { omit: { budgetMin: hideBudget, budgetMax: hideBudget } },
           },
         },
         documents: true,
@@ -101,6 +103,13 @@ export class VendorsService {
     return vendor;
   }
 
+  async assertOwnedBy(id: string, userId: string) {
+    const vendor = await this.prisma.vendor.findUnique({ where: { id }, select: { userId: true } });
+    if (vendor?.userId !== userId) {
+      throw new ForbiddenException('You can only access your own vendor profile');
+    }
+  }
+
   async updateProfile(id: string, updateData: Partial<{
     legalName: string;
     cacNumber?: string;
@@ -110,9 +119,6 @@ export class VendorsService {
     contactPhone: string;
     categories: ProcurementCategory[];
     regions: string[];
-    bankName?: string;
-    bankAccountNo?: string;
-    bankAccountName?: string;
     description?: string;
   }>) {
     const vendor = await this.prisma.vendor.findUnique({
@@ -124,44 +130,12 @@ export class VendorsService {
     }
 
     const updatedVendor = await this.prisma.vendor.update({
+      omit: WITH_BANK_DETAILS,
       where: { id },
       data: {
         ...updateData,
         categories: updateData.categories,
         regions: updateData.regions,
-      },
-    });
-
-    return updatedVendor;
-  }
-
-  async updateVendorStatus(id: string, newStatus: VendorStatus, updatedBy: string) {
-    const vendor = await this.prisma.vendor.findUnique({
-      where: { id },
-    });
-
-    if (!vendor) {
-      throw new Error(`Vendor ${id} not found`);
-    }
-
-    const updatedVendor = await this.prisma.vendor.update({
-      where: { id },
-      data: {
-        status: newStatus,
-      },
-    });
-
-    // Create an audit log entry for the status change
-    await this.prisma.auditLog.create({
-      data: {
-        actorId: updatedBy,
-        action: 'UPDATE_VENDOR_STATUS',
-        resource: 'VENDOR',
-        resourceId: id,
-        metadata: {
-          previousStatus: vendor.status,
-          newStatus,
-        },
       },
     });
 
@@ -241,33 +215,6 @@ export class VendorsService {
       disputeRate: parseFloat(disputeRate.toFixed(2)),
       totalOrders: acceptedQuotes,
     };
-  }
-
-  async submitDocument(vendorId: string, documentData: {
-    documentType: string;
-    fileUrl: string;
-    fileName: string;
-    description?: string;
-  }) {
-    const vendor = await this.prisma.vendor.findUnique({
-      where: { id: vendorId },
-    });
-
-    if (!vendor) {
-      throw new Error(`Vendor ${vendorId} not found`);
-    }
-
-    const document = await this.prisma.vendorDocument.create({
-      data: {
-        vendorId,
-        label: documentData.documentType, // Using 'label' field instead of 'type' to match schema
-        fileUrl: documentData.fileUrl,
-        fileType: documentData.fileName.split('.').pop() || 'unknown', // Extract file extension as type
-        uploadedAt: new Date(),
-      },
-    });
-
-    return document;
   }
 
   // Advanced Vendor Management Features

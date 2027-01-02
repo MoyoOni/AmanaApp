@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,8 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
 import { authApi } from '@/lib/queries';
+import { pageAfterLogin } from '@/lib/role-home';
 import { useAuthStore } from '@/store/auth';
-import type { AuthTokens, MfaChallenge, UserProfile } from '@/types';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email'),
@@ -23,11 +24,21 @@ const loginSchema = z.object({
 type FormData = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
+  // next build requires a Suspense boundary around useSearchParams
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+  const callbackUrl = searchParams.get('callbackUrl');
   const [isMfaRequired, setIsMfaRequired] = useState(false);
   const [mfaToken, setMfaToken] = useState('');
+  const [mfaSetup, setMfaSetup] = useState<{ secret: string; qrCodeDataUrl: string } | null>(null);
   const [loading, setLoading] = useState(false);
   
   const { setAuth } = useAuthStore();
@@ -49,14 +60,14 @@ export default function LoginPage() {
       
       if (isMfaRequired) {
         // Complete MFA flow
-        const result = await authApi.completeMfa({
-          mfaToken,
-          code: data.mfaCode!,
-        });
+        const payload = { mfaToken, code: data.mfaCode ?? '' };
+        const result = mfaSetup
+          ? await authApi.completeMfaSetup(payload)
+          : await authApi.completeMfa(payload);
         
         setAuth(result.user, result.accessToken, result.refreshToken);
         toast.success('Login successful!');
-        router.push(callbackUrl);
+        router.push(pageAfterLogin(callbackUrl, result.user.role));
         router.refresh();
       } else {
         // Initial login
@@ -65,7 +76,12 @@ export default function LoginPage() {
           password: data.password,
         });
         
-        if ('requiresMfa' in result) {
+        if ('requiresMfaSetup' in result) {
+          const setup = await authApi.startMfaSetup(result.mfaToken);
+          setMfaToken(result.mfaToken);
+          setMfaSetup(setup);
+          setIsMfaRequired(true);
+        } else if ('requiresMfa' in result) {
           // MFA required
           setIsMfaRequired(true);
           setMfaToken(result.mfaToken);
@@ -74,7 +90,7 @@ export default function LoginPage() {
           // Direct login successful
           setAuth(result.user, result.accessToken, result.refreshToken);
           toast.success('Login successful!');
-          router.push(callbackUrl);
+          router.push(pageAfterLogin(callbackUrl, result.user.role));
           router.refresh();
         }
       }
@@ -93,12 +109,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
-      <Card className="w-full max-w-md p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Welcome Back</h1>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-primary p-4">
+      <Link href="/" className="font-display text-4xl font-extrabold uppercase leading-none text-white">
+        Amana
+      </Link>
+      <Card className="w-full max-w-md p-6 sm:p-8">
+        <div className="mb-6">
+          <h1 className="text-4xl font-extrabold leading-none">Welcome Back</h1>
           <p className="text-gray-600 mt-2">
-            {isMfaRequired 
+            {mfaSetup
+              ? 'Set up two-factor authentication to continue'
+              : isMfaRequired 
               ? 'Enter your MFA code' 
               : 'Sign in to your account'}
           </p>
@@ -117,7 +138,7 @@ export default function LoginPage() {
                   autoComplete="email"
                 />
                 {errors.email && (
-                  <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
+                  <p className="text-signal text-sm mt-1">{errors.email.message}</p>
                 )}
               </div>
 
@@ -131,10 +152,26 @@ export default function LoginPage() {
                   autoComplete="current-password"
                 />
                 {errors.password && (
-                  <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
+                  <p className="text-signal text-sm mt-1">{errors.password.message}</p>
                 )}
+                <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:text-primary-dark">
+                  Forgot password?
+                </Link>
               </div>
             </>
+          )}
+
+          {mfaSetup && (
+            <div className="text-center">
+              <p className="text-sm text-gray-600">
+                Your role requires two-factor authentication. Scan this code with an authenticator app.
+              </p>
+              <img src={mfaSetup.qrCodeDataUrl} alt="QR code for your authenticator app" className="mx-auto my-4" />
+              <p className="text-sm text-gray-500">
+                Can&apos;t scan it? Enter this key instead:
+                <span className="block font-mono break-all text-gray-900 mt-1">{mfaSetup.secret}</span>
+              </p>
+            </div>
           )}
 
           {isMfaRequired && (
@@ -149,7 +186,7 @@ export default function LoginPage() {
                 maxLength={6}
               />
               {errors.mfaCode && (
-                <p className="text-red-500 text-sm mt-1">{errors.mfaCode.message}</p>
+                <p className="text-signal text-sm mt-1">{errors.mfaCode.message}</p>
               )}
               <p className="text-sm text-gray-500 mt-2">
                 Enter the 6-digit code from your authenticator app
@@ -158,10 +195,10 @@ export default function LoginPage() {
           )}
 
           {errors.root && (
-            <p className="text-red-500 text-sm">{errors.root.message}</p>
+            <p className="text-signal text-sm">{errors.root.message}</p>
           )}
 
-          <Button type="submit" disabled={loading} className="w-full">
+          <Button type="submit" disabled={loading} className="min-h-12 w-full text-base">
             {loading ? 'Processing...' : isMfaRequired ? 'Verify Code' : 'Sign In'}
           </Button>
         </form>
@@ -169,9 +206,9 @@ export default function LoginPage() {
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-600">
             Don't have an account?{' '}
-            <a href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+            <Link href={callbackUrl ? `/signup?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/signup'} className="inline-flex min-h-11 items-center font-medium text-primary hover:text-primary-dark">
               Sign up
-            </a>
+            </Link>
           </p>
         </div>
       </Card>

@@ -1,73 +1,52 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Card } from '@/components/ui/card';
-import { AdminLayout } from '../layout';
-import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
+import { categoryLabel, readableCode, requestRef, urgencyLabel } from '@/lib/status';
 import { adminApi } from '@/lib/admin-api';
+import { ProcurementCategory, REQUEST_STAFF_STEPS, RequestStatus } from '@amana/core';
+import { LoadState } from '@/components/ui/load-state';
+import { Pager } from '@/components/ui/pager';
+import { usePagedList } from '@/lib/use-paged-list';
+import { errorMessage } from '@/lib/api';
+import { toast } from 'sonner';
+import { useIsAdmin } from '@/store/auth';
 
-interface AdminRequest {
-  id: string;
-  title: string;
-  category: string;
-  buyer: {
-    name: string;
-  };
-  status: string;
-  createdAt: string;
-  urgency: string;
-  budgetMin?: number;
-  budgetMax?: number;
-}
+// Drafts stay private to the buyer
+const STAFF_STATUSES = Object.values(RequestStatus).filter((status) => status !== RequestStatus.DRAFT);
+
+const nextSteps = (status: string): readonly string[] => REQUEST_STAFF_STEPS[status as keyof typeof REQUEST_STAFF_STEPS] ?? [];
 
 export default function AdminRequestsPage() {
-  const [requests, setRequests] = useState<AdminRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({
-    status: 'all',
+  // next build requires a Suspense boundary around useSearchParams
+  return (
+    <Suspense>
+      <Requests />
+    </Suspense>
+  );
+}
+
+function Requests() {
+  const isAdmin = useIsAdmin();
+  const wanted = useSearchParams().get('status');
+  const { rows: requests, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('requests', adminApi.getAllRequests, {
+    status: STAFF_STATUSES.find((status) => status === wanted) ?? 'all',
     category: 'all',
   });
 
-  useEffect(() => {
-    const fetchRequests = async () => {
-      try {
-        const data = await adminApi.getAllRequests({
-          status: filters.status === 'all' ? undefined : filters.status,
-          category: filters.category === 'all' ? undefined : filters.category,
-        });
-        setRequests(data);
-      } catch (error) {
-        console.error('Error fetching requests:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRequests();
-  }, [filters.status, filters.category]);
-
   const handleUpdateStatus = async (id: string, newStatus: string) => {
+    const warning = newStatus === RequestStatus.CANCELLED ? ' This cannot be undone.' : '';
+    if (!window.confirm(`Change this request to ${readableCode(newStatus)}?${warning}`)) return;
+
     try {
       await adminApi.updateRequestStatus(id, newStatus);
-      // Update the local state
-      setRequests(requests.map(req => 
-        req.id === id ? { ...req, status: newStatus } : req
-      ));
+      await refresh();
     } catch (error) {
-      console.error('Error updating request status:', error);
+      toast.error(errorMessage(error, 'The request could not be changed. Please try again.'));
     }
-  };
-
-  const filteredRequests = requests.filter(request => {
-    return (
-      (filters.status === 'all' || request.status.toLowerCase() === filters.status.toLowerCase()) &&
-      (filters.category === 'all' || request.category.toLowerCase().includes(filters.category.toLowerCase()))
-    );
-  });
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
   };
 
   const formatBudget = (min?: number, max?: number) => {
@@ -77,121 +56,109 @@ export default function AdminRequestsPage() {
     return `₦${min?.toLocaleString()} - ₦${max?.toLocaleString()}`;
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
-      <AdminLayout>
+      <>
         <div className="flex items-center justify-center h-64">
           <p>Loading requests...</p>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the requests" onRetry={refresh} />;
+  }
+
   return (
-    <AdminLayout>
+    <>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Manage Requests</h1>
-        <p className="text-gray-600">Review and manage buyer requests</p>
+        <h1 className="text-4xl font-extrabold leading-none">Manage Requests</h1>
+        <p className="mt-2 text-gray-600">Review and manage buyer requests</p>
       </div>
 
       <Card className="p-6 mb-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <h2 className="text-xl font-semibold">All Requests</h2>
+          <h2 className="text-2xl font-bold">All Requests</h2>
           
           <div className="flex flex-wrap gap-3">
-            <select 
+            <select aria-label="Filter by status" 
               value={filters.status}
               onChange={(e) => setFilters({...filters, status: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
               <option value="all">All Statuses</option>
-              <option value="draft">Draft</option>
-              <option value="submitted">Submitted</option>
-              <option value="under_review">Under Review</option>
-              <option value="sourcing">Sourcing</option>
-              <option value="quoted">Quoted</option>
-              <option value="approved">Approved</option>
-              <option value="fulfillment">Fulfillment</option>
-              <option value="delivered">Delivered</option>
-              <option value="closed">Closed</option>
-              <option value="disputed">Disputed</option>
-              <option value="cancelled">Cancelled</option>
+              {STAFF_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {readableCode(status)}
+                </option>
+              ))}
             </select>
             
-            <select 
+            <select aria-label="Filter by category" 
               value={filters.category}
               onChange={(e) => setFilters({...filters, category: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
               <option value="all">All Categories</option>
-              <option value="construction">Construction</option>
-              <option value="av">AV & Sound</option>
-              <option value="solar">Solar & Power</option>
-              <option value="retail">Retail/Office</option>
-              <option value="other">Other</option>
+              {Object.values(ProcurementCategory).map((category) => (
+                <option key={category} value={category}>
+                  {categoryLabel(category)}
+                </option>
+              ))}
             </select>
-            
-            <Button variant="primary">Export Data</Button>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Buyer</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Urgency</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Budget</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                {isAdmin && <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>}
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredRequests.map((request) => (
+              {requests.map((request) => (
                 <tr key={request.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{request.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{request.title}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.buyer.name}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.category}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.urgency}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatBudget(request.budgetMin, request.budgetMax)}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <RequestStatusBadge status={request.status.toLowerCase()} />
+                  <td title={request.id} data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    <Link href={`/admin/requests/${request.id}`} className="text-primary hover:underline">{requestRef(request)}</Link>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => console.log(`Viewing request ${request.id}`)}
-                      >
-                        View
-                      </Button>
-                      <select
-                        value={request.status.toLowerCase()}
-                        onChange={(e) => handleUpdateStatus(request.id, e.target.value)}
-                        className="border border-gray-300 rounded-md px-2 py-1 text-sm"
-                      >
-                        <option value="draft">Draft</option>
-                        <option value="submitted">Submitted</option>
-                        <option value="under_review">Under Review</option>
-                        <option value="sourcing">Sourcing</option>
-                        <option value="quoted">Quoted</option>
-                        <option value="approved">Approved</option>
-                        <option value="fulfillment">Fulfillment</option>
-                        <option value="delivered">Delivered</option>
-                        <option value="closed">Closed</option>
-                        <option value="disputed">Disputed</option>
-                        <option value="cancelled">Cancelled</option>
-                      </select>
-                    </div>
+                  <td data-label="Description" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{request.description}</td>
+                  <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.buyer.name}</td>
+                  <td data-label="Category" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{categoryLabel(request.category)}</td>
+                  <td data-label="Urgency" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{urgencyLabel(request.urgency)}</td>
+                  <td data-label="Budget" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatBudget(request.budgetMin, request.budgetMax)}</td>
+                  <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
+                    <RequestStatusBadge status={request.status} />
                   </td>
+                  {isAdmin && (
+                    <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex space-x-2">
+                        <select aria-label="Change status"
+                          value={request.status}
+                          disabled={nextSteps(request.status).length === 0}
+                          onChange={(e) => handleUpdateStatus(request.id, e.target.value)}
+                          className="border border-gray-300 rounded-md px-2 py-1 text-sm"
+                        >
+                          {[request.status, ...nextSteps(request.status)].map((status) => (
+                            <option key={status} value={status}>
+                              {readableCode(status)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
-              {filteredRequests.length === 0 && (
+              {requests.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-6 py-4 text-center text-sm text-gray-500">
                     No requests found matching your filters
@@ -201,7 +168,8 @@ export default function AdminRequestsPage() {
             </tbody>
           </table>
         </div>
+        <Pager {...pager} />
       </Card>
-    </AdminLayout>
+    </>
   );
 }

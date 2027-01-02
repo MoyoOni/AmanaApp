@@ -1,8 +1,14 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, { isAxiosError, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
 
 export const api = axios.create({ baseURL: BASE_URL, timeout: 15_000 });
+
+// The reason the API gave, or the fallback when it gave none
+export function errorMessage(error: unknown, fallback: string): string {
+  const message = isAxiosError<{ message?: string | string[] }>(error) ? error.response?.data?.message : undefined;
+  return (Array.isArray(message) ? message[0] : message) ?? fallback;
+}
 
 // Attach stored access token to every request
 api.interceptors.request.use((config) => {
@@ -35,7 +41,7 @@ api.interceptors.response.use(
       error.response?.status !== 401 ||
       !original ||
       original._retry ||
-      original.url?.includes('/auth/')
+      (original.url?.includes('/auth/') && original.url !== '/auth/me')
     ) {
       return Promise.reject(error);
     }

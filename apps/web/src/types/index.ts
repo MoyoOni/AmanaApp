@@ -1,4 +1,5 @@
 import type { RequestStatus, QuoteStatus, ProcurementCategory, RequestUrgency } from '@amana/core';
+import type { SavedFile } from '@/lib/files-api';
 
 export interface UserProfile {
   id: string;
@@ -14,6 +15,11 @@ export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
   tokenType: string;
+}
+
+export interface MfaSetupChallenge {
+  requiresMfaSetup: true;
+  mfaToken: string;
 }
 
 export interface MfaChallenge {
@@ -43,12 +49,17 @@ export interface Quote {
   status: QuoteStatus;
   isRecommended: boolean;
   buyerNotes?: string;
+  rejectionReason?: string | null;
+  // What the buyer asked the vendor to change
+  changeRequest?: string | null;
+  vendor?: { id: string; legalName: string } | null;
   lineItems: QuoteLineItem[];
   createdAt: string;
 }
 
 export interface RequestDetail {
   id: string;
+  number: number;
   buyerId: string;
   category: ProcurementCategory;
   subCategory?: string;
@@ -58,10 +69,12 @@ export interface RequestDetail {
   deliveryAddress: string;
   urgency: RequestUrgency;
   status: RequestStatus;
-  budgetMin?: number;
-  budgetMax?: number;
+  budgetMin?: number | null;
+  budgetMax?: number | null;
   createdAt: string;
   updatedAt: string;
+  bundle?: { id: string; name: string } | null;
+  attachments?: SavedFile[];
   quotes?: Quote[];
   _count?: { quotes: number };
 }

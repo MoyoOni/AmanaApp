@@ -1,144 +1,91 @@
-import { apiClient } from './api-client';
-import { DisputeStatus, DisputeType, DisputeSeverity } from '@amana/core';
+import type { DisputeOutcome, DisputeSeverity, DisputeStatus, DisputeType } from '@amana/core';
 
-interface Dispute {
+import type { Paged } from './admin-api';
+import { toQueryString, type ListQuery } from './admin-api';
+import { apiClient } from './api-client';
+import type { SavedFile, SharedFile } from './files-api';
+
+interface DisputeBase {
   id: string;
-  orderId: string;
-  raisedById: string;
-  type: DisputeType;
-  severity: DisputeSeverity;
-  status: DisputeStatus;
+  type: keyof typeof DisputeType;
+  status: keyof typeof DisputeStatus;
   description: string;
-  resolution?: string;
-  resolvedAt?: string;
-  resolvedById?: string;
+  outcome: keyof typeof DisputeOutcome | null;
+  refundAmount: number | null;
+  resolution: string | null;
   createdAt: string;
-  updatedAt: string;
+  resolvedAt: string | null;
+}
+
+// What the buyer or the vendor of the order sees
+export interface OrderDispute extends DisputeBase {
+  isYours: boolean;
+  raisedByRole: 'BUYER' | 'VENDOR' | 'ADMIN';
+  files: (SharedFile & { isYours: boolean })[];
+  replies: { id: string; body: string; createdAt: string; isFromAmana: boolean }[];
+}
+
+export type DisputeSide = 'BUYER' | 'VENDOR';
+
+export interface StaffDispute extends DisputeBase {
+  severity: keyof typeof DisputeSeverity;
+  raisedById: string;
+  raisedBy: { name: string; role: string };
   order: {
     id: string;
-    requestId: string;
-    totalAmount: number;
+    number: number;
     status: string;
-    buyer: {
-      id: string;
-      name: string;
-    };
-    vendor: {
-      id: string;
-      legalName: string;
-    };
+    totalAmount: number;
+    requestId: string;
+    buyer: { name: string };
+    quote: { vendor: { legalName: string } | null };
   };
-  raisedBy: {
-    id: string;
-    name: string;
-  };
-  resolvedBy?: {
-    id: string;
-    name: string;
-  };
-  attachments: Array<{
-    id: string;
-    fileUrl: string;
-    fileName: string;
-    fileType: string;
-    sizeBytes: number;
-    description?: string;
-    uploadedBy: string;
-    createdAt: string;
-  }>;
 }
 
-interface CreateDisputeDto {
-  orderId: string;
-  type: DisputeType;
-  severity: DisputeSeverity;
-  description: string;
-  evidenceUrls?: string[];
+export interface StaffDisputeDetail extends StaffDispute {
+  attachments: SavedFile[];
+  replies: { id: string; side: DisputeSide; body: string; createdAt: string; author: { name: string; role: string } }[];
 }
 
-interface UpdateDisputeDto {
-  status?: DisputeStatus;
-  resolution?: string;
+export interface Settlement {
+  outcome: keyof typeof DisputeOutcome;
+  refundAmount?: number;
+  resolution: string;
 }
 
-interface PaginatedResponse<T> {
-  data: T[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-}
+export const OUTCOMES: Record<keyof typeof DisputeOutcome, string> = {
+  REPLACED: 'Put right by the vendor, no refund',
+  PARTIAL_REFUND: 'Part of the money goes back to the buyer',
+  FULL_REFUND: 'All of the money goes back to the buyer',
+  NO_FAULT: 'No fault found',
+};
+
+export const PROBLEMS: Record<keyof typeof DisputeType, string> = {
+  NON_DELIVERY: 'Nothing was delivered',
+  PARTIAL_DELIVERY: 'Something is missing',
+  WRONG_ITEMS: 'The wrong items came',
+  DAMAGED_GOODS: 'Something is damaged',
+  QUALITY_ISSUE: 'The quality is not what was agreed',
+  OTHER: 'Something else',
+};
 
 export const disputesApi = {
-  // Create a new dispute
-  createDispute(disputeData: CreateDisputeDto): Promise<Dispute> {
-    return apiClient.post('/disputes', disputeData);
-  },
+  create: (data: { orderId: string; type: string; description: string }) => apiClient.post<{ id: string }>('/disputes', data),
 
-  // Get all disputes with optional filters
-  getDisputes(params?: {
-    status?: DisputeStatus;
-    type?: DisputeType;
-    severity?: DisputeSeverity;
-    orderId?: string;
-    page?: number;
-    limit?: number;
-  }): Promise<PaginatedResponse<Dispute>> {
-    const queryParams = new URLSearchParams();
-    if (params?.status) queryParams.append('status', params.status);
-    if (params?.type) queryParams.append('type', params.type);
-    if (params?.severity) queryParams.append('severity', params.severity);
-    if (params?.orderId) queryParams.append('orderId', params.orderId);
-    if (params?.page) queryParams.append('page', params.page.toString());
-    if (params?.limit) queryParams.append('limit', params.limit.toString());
+  forOrder: (orderId: string) => apiClient.get<OrderDispute[]>(`/disputes/orders/${orderId}`),
 
-    return apiClient.get(`/disputes?${queryParams.toString()}`);
-  },
+  reply: (id: string, body: string, side?: DisputeSide) => apiClient.post(`/disputes/${id}/replies`, { body, side }),
 
-  // Get a specific dispute by ID
-  getDispute(id: string): Promise<Dispute> {
-    return apiClient.get(`/disputes/${id}`);
-  },
+  getAll: (query: ListQuery) => apiClient.get<Paged<StaffDispute>>(`/disputes?${toQueryString(query)}`),
 
-  // Update a dispute
-  updateDispute(id: string, disputeData: UpdateDisputeDto): Promise<Dispute> {
-    return apiClient.patch(`/disputes/${id}`, disputeData);
-  },
+  get: (id: string) => apiClient.get<StaffDisputeDetail>(`/disputes/${id}`),
 
-  // Mark a dispute as under investigation
-  investigateDispute(id: string): Promise<Dispute> {
-    return apiClient.post(`/disputes/${id}/investigate`);
-  },
+  setSeverity: (id: string, severity: string) => apiClient.patch(`/disputes/${id}/severity`, { severity }),
 
-  // Resolve a dispute
-  resolveDispute(id: string, resolution: string): Promise<Dispute> {
-    return apiClient.post(`/disputes/${id}/resolve`, { resolution });
-  },
+  investigate: (id: string) => apiClient.post(`/disputes/${id}/investigate`),
 
-  // Close a dispute
-  closeDispute(id: string, resolution: string): Promise<Dispute> {
-    return apiClient.post(`/disputes/${id}/close`, { resolution });
-  },
+  settle: (id: string, data: Settlement) => apiClient.post(`/disputes/${id}/settle`, data),
 
-  // Get dispute statistics
-  getDisputeStats(): Promise<{
-    open: number;
-    underInvestigation: number;
-    resolved: number;
-    closed: number;
-    total: number;
-  }> {
-    return apiClient.get('/disputes/stats');
-  },
-
-  // Get dispute analytics
-  getDisputeAnalytics(): Promise<{
-    byType: Array<{ type: string; _count: number }>;
-    bySeverity: Array<{ severity: string; _count: number }>;
-    avgResolutionTimeHours: number;
-  }> {
-    return apiClient.get('/disputes/analytics');
-  },
+  getDisputeStats: () =>
+    apiClient.get<{ open: number; underInvestigation: number; resolved: number; closed: number; total: number }>('/disputes/stats'),
 };

@@ -8,25 +8,35 @@ datasource db {
 }
 
 model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  phone         String         @unique
-  name          String
-  passwordHash  String
-  role          UserRole
-  mfaEnabled    Boolean        @default(false)
-  mfaSecret     String?
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  agentProfile  Agent?
-  auditLogs     AuditLog[]
-  disputes      Dispute[]      @relation("DisputeRaisedBy")
-  notifications Notification[]
-  orders        Order[]
-  refreshTokens RefreshToken[]
-  requests      Request[]
-  investments   Investment[]
+  id              String             @id @default(uuid())
+  email           String             @unique
+  phone           String             @unique
+  name            String
+  passwordHash    String
+  role            UserRole
+  mfaEnabled      Boolean            @default(false)
+  mfaSecret       String?
+  isActive        Boolean            @default(true)
+  // Anyone signed in before this moment must sign in again
+  sessionsEndedAt DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  agentProfile    Agent?
+  auditLogs       AuditLog[]
+  disputes        Dispute[]          @relation("DisputeRaisedBy")
+  notifications   Notification[]
+  orders          Order[]
+  refreshTokens   RefreshToken[]
+  requests        Request[]
+  investments     Investment[]
+  vendorProfile   Vendor?
+  statusChanges   StatusChange[]
+  payouts         Payout[]
+  refunds         Refund[]
+  bankChanges     VendorBankChange[] @relation("BankChangeBy")
+  bankConfirms    VendorBankChange[] @relation("BankChangeConfirmedBy")
+  disputeReplies  DisputeReply[]
+  vendorChecks    VendorCheck[]
 
   @@map("users")
 }
@@ -44,12 +54,19 @@ model RefreshToken {
 
 model Vendor {
   id              String                @id @default(uuid())
+  userId          String?               @unique
   legalName       String
   cacNumber       String?               @unique
   tin             String?
   contactName     String
   contactEmail    String
   contactPhone    String
+  // Two customers or suppliers Amana can call
+  references      String?
+  // When the applicant sent it to Amana. Empty while they are still filling it in.
+  submittedAt     DateTime?
+  // What staff still need from the vendor
+  vettingNote     String?
   categories      ProcurementCategory[]
   regions         String[]
   bankName        String?
@@ -65,10 +82,36 @@ model Vendor {
   updatedAt       DateTime              @updatedAt
   quotes          Quote[]
   rfqs            RFQ[]
+  payouts         Payout[]
+  bankChanges     VendorBankChange[]
   shipments       Shipment[]
   documents       VendorDocument[]
+  checks          VendorCheck[]
+  user            User?                 @relation(fields: [userId], references: [id])
 
   @@map("vendors")
+}
+
+// Each time a vendor enters bank details. Money is released only when Finance has confirmed the latest one.
+model VendorBankChange {
+  id                    String    @id @default(uuid())
+  vendorId              String
+  bankName              String
+  bankAccountNo         String
+  bankAccountName       String
+  previousBankName      String?
+  previousBankAccountNo String?
+  // Empty for details that were saved before changes were recorded
+  changedById           String?
+  confirmedById         String?
+  confirmedAt           DateTime?
+  createdAt             DateTime  @default(now())
+  vendor                Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  changedBy             User?     @relation("BankChangeBy", fields: [changedById], references: [id])
+  confirmedBy           User?     @relation("BankChangeConfirmedBy", fields: [confirmedById], references: [id])
+
+  @@index([vendorId, createdAt])
+  @@map("vendor_bank_changes")
 }
 
 model VendorDocument {
@@ -76,15 +119,32 @@ model VendorDocument {
   vendorId   String
   fileUrl    String
   fileType   String
+  // One of VENDOR_DOCUMENTS in packages/core
   label      String
+  fileName   String   @default("")
+  sizeBytes  Int      @default(0)
   uploadedAt DateTime @default(now())
   vendor     Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
 
   @@map("vendor_documents")
 }
 
+// What staff confirmed about a vendor before approval
+model VendorCheck {
+  vendorId    String
+  kind        VendorCheckKind
+  checkedById String
+  checkedAt   DateTime        @default(now())
+  vendor      Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  checkedBy   User            @relation(fields: [checkedById], references: [id])
+
+  @@id([vendorId, kind])
+  @@map("vendor_checks")
+}
+
 model Request {
   id              String              @id @default(uuid())
+  number          Int                 @unique @default(autoincrement())
   buyerId         String
   category        ProcurementCategory
   subCategory     String?
@@ -99,34 +159,64 @@ model Request {
   urgency         RequestUrgency      @default(FLEXIBLE)
   status          RequestStatus       @default(DRAFT)
   internalNotes   String?
+  checks          RequestCheck[]
+  bundleId        String?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   attachments     Attachment[]
+  bundle          Bundle?             @relation(fields: [bundleId], references: [id])
   orders          Order[]
   quotes          Quote[]
   buyer           User                @relation(fields: [buyerId], references: [id])
   rfqs            RFQ[]
+  items           RequestItem[]
+  statusChanges   StatusChange[]
 
   @@map("requests")
 }
 
+// What staff made of the buyer's description, so that every vendor prices the same list
+model RequestItem {
+  id            String  @id @default(uuid())
+  requestId     String
+  position      Int
+  description   String
+  quantity      Float
+  unit          String
+  specification String?
+  request       Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("request_items")
+}
+
+enum RequestCheck {
+  UNITS_AND_QUANTITIES
+  SPECIFICATIONS
+  NOTHING_MISSING
+}
+
 model Attachment {
-  id          String    @id @default(uuid())
-  requestId   String?
-  orderId     String?
-  shipmentId  String?
-  disputeId   String?
-  fileUrl     String
-  fileType    String
-  fileName    String
-  sizeBytes   Int
-  description String?
-  uploadedBy  String
-  createdAt   DateTime  @default(now())
-  dispute     Dispute?  @relation(fields: [disputeId], references: [id])
-  order       Order?    @relation(fields: [orderId], references: [id])
-  request     Request?  @relation(fields: [requestId], references: [id])
-  shipment    Shipment? @relation(fields: [shipmentId], references: [id])
+  id                String    @id @default(uuid())
+  requestId         String?
+  orderId           String?
+  shipmentId        String?
+  disputeId         String?
+  fileUrl           String
+  fileType          String
+  fileName          String
+  sizeBytes         Int
+  description       String?
+  uploadedBy        String
+  // Staff chose to show this request file to the vendors they invited
+  sharedWithVendors Boolean   @default(false)
+  // Staff accepted this order document as proof of delivery
+  isDeliveryProof   Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  dispute           Dispute?  @relation(fields: [disputeId], references: [id])
+  order             Order?    @relation(fields: [orderId], references: [id])
+  request           Request?  @relation(fields: [requestId], references: [id])
+  shipment          Shipment? @relation(fields: [shipmentId], references: [id])
 
   @@map("attachments")
 }
@@ -160,12 +250,18 @@ model Quote {
   isRecommended       Boolean         @default(false)
   adminNotes          String?
   buyerNotes          String?
+  rejectionReason     String?
+  // What the buyer asked to have changed. Cleared when the vendor sends the quote again.
+  changeRequest       String?
+  // When Amana chose to show this quote to the buyer
+  sharedAt            DateTime?
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
   order               Order?
   lineItems           QuoteLineItem[]
   request             Request         @relation(fields: [requestId], references: [id])
   vendor              Vendor?         @relation(fields: [vendorId], references: [id])
+  statusChanges       StatusChange[]
 
   @@map("quotes")
 }
@@ -186,6 +282,7 @@ model QuoteLineItem {
 
 model Order {
   id          String       @id @default(uuid())
+  number      Int          @unique @default(autoincrement())
   requestId   String
   quoteId     String       @unique
   buyerId     String
@@ -202,9 +299,49 @@ model Order {
   quote       Quote        @relation(fields: [quoteId], references: [id])
   request     Request      @relation(fields: [requestId], references: [id])
   payments    Payment[]
+  payout      Payout?
   shipments   Shipment[]
 
   @@map("orders")
+}
+
+// A bank transfer Finance made to the vendor. One per order, so it cannot be recorded twice.
+model Payout {
+  id              String   @id @default(uuid())
+  orderId         String   @unique
+  vendorId        String
+  amount          Int
+  fee             Int
+  currency        String   @default("NGN")
+  reference       String   @unique
+  // The account at the time: the vendor may change theirs later
+  bankName        String
+  bankAccountNo   String
+  bankAccountName String
+  releasedById    String
+  createdAt       DateTime @default(now())
+  order           Order    @relation(fields: [orderId], references: [id])
+  vendor          Vendor   @relation(fields: [vendorId], references: [id])
+  releasedBy      User     @relation(fields: [releasedById], references: [id])
+
+  @@map("payouts")
+}
+
+// History of a request and its quotes. Once there is an order, OrderEvent takes over.
+model StatusChange {
+  id         String   @id @default(uuid())
+  requestId  String
+  quoteId    String?
+  actorId    String
+  fromStatus String
+  toStatus   String
+  createdAt  DateTime @default(now())
+  request    Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  quote      Quote?   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  actor      User     @relation(fields: [actorId], references: [id])
+
+  @@index([requestId])
+  @@map("status_changes")
 }
 
 model OrderEvent {
@@ -220,7 +357,7 @@ model OrderEvent {
 }
 
 model Shipment {
-  id              String         @id @default(uuid())
+  id              String          @id @default(uuid())
   orderId         String
   vendorId        String
   pickupAddress   String?
@@ -229,16 +366,29 @@ model Shipment {
   carrierPhone    String?
   trackingRef     String?
   eta             DateTime?
-  status          ShipmentStatus @default(PENDING_PICKUP)
+  status          ShipmentStatus  @default(PENDING_PICKUP)
   verifiedAt      DateTime?
   verifiedBy      String?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
   attachments     Attachment[]
-  order           Order          @relation(fields: [orderId], references: [id])
-  vendor          Vendor         @relation(fields: [vendorId], references: [id])
+  events          ShipmentEvent[]
+  order           Order           @relation(fields: [orderId], references: [id])
+  vendor          Vendor          @relation(fields: [vendorId], references: [id])
 
   @@map("shipments")
+}
+
+model ShipmentEvent {
+  id         String         @id @default(uuid())
+  shipmentId String
+  status     ShipmentStatus
+  actorId    String?
+  createdAt  DateTime       @default(now())
+  shipment   Shipment       @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId])
+  @@map("shipment_events")
 }
 
 model Payment {
@@ -255,8 +405,28 @@ model Payment {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
   order             Order         @relation(fields: [orderId], references: [id])
+  refunds           Refund[]
 
   @@map("payments")
+}
+
+// Money sent back to the buyer through Paystack. Saved before Paystack is asked, so that none goes unrecorded.
+model Refund {
+  id            String       @id @default(uuid())
+  paymentId     String
+  amount        Int
+  reason        String
+  status        RefundStatus @default(PENDING)
+  // Paystack's number for it. Empty until Paystack has confirmed that it received the request.
+  externalId    String?      @unique
+  requestedById String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  payment       Payment      @relation(fields: [paymentId], references: [id])
+  requestedBy   User         @relation(fields: [requestedById], references: [id])
+
+  @@index([paymentId])
+  @@map("refunds")
 }
 
 model Dispute {
@@ -270,13 +440,36 @@ model Dispute {
   resolution   String?
   resolvedAt   DateTime?
   resolvedById String?
+  // Where the order goes back to once the dispute is settled
+  heldStatus   OrderStatus?
+  outcome      DisputeOutcome?
+  // For a partial refund: what staff agreed, in whole naira
+  refundAmount Int?
+  // What the buyer must have got back on this order in total before the vendor is paid
+  refundTotal  Int?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   attachments  Attachment[]
+  replies      DisputeReply[]
   order        Order           @relation(fields: [orderId], references: [id])
   raisedBy     User            @relation("DisputeRaisedBy", fields: [raisedById], references: [id])
 
   @@map("disputes")
+}
+
+// The buyer and the vendor each write with Amana, and neither sees the other's conversation
+model DisputeReply {
+  id        String      @id @default(uuid())
+  disputeId String
+  side      DisputeSide
+  authorId  String
+  body      String
+  createdAt DateTime    @default(now())
+  dispute   Dispute     @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  author    User        @relation(fields: [authorId], references: [id])
+
+  @@index([disputeId, createdAt])
+  @@map("dispute_replies")
 }
 
 model Notification {
@@ -287,9 +480,16 @@ model Notification {
   payload   Json
   status    NotificationStatus  @default(PENDING)
   sentAt    DateTime?
+  // Only for email and SMS: how often sending was tried, and when it may be tried again
+  attempts  Int                 @default(0)
+  sendAfter DateTime            @default(now())
+  // Only for messages in the app
+  readAt    DateTime?
   createdAt DateTime            @default(now())
   user      User                @relation(fields: [userId], references: [id])
 
+  @@index([userId, channel, createdAt])
+  @@index([status, sendAfter])
   @@map("notifications")
 }
 
@@ -317,19 +517,30 @@ model Agent {
 }
 
 model Bundle {
-  id          String              @id @default(uuid())
-  name        String
-  category    ProcurementCategory
-  tier        String
-  description String
-  components  Json
-  priceMinNgn Int?
-  priceMaxNgn Int?
-  isActive    Boolean             @default(true)
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  id           String              @id @default(uuid())
+  name         String
+  category     ProcurementCategory
+  tier         String
+  description  String
+  components   Json
+  priceMinNgn  Int?
+  priceMaxNgn  Int?
+  addOns       BundleAddOn[]
+  capacity     String?
+  deliveryTime String?
+  notIncluded  String?
+  isActive     Boolean             @default(true)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  requests     Request[]
 
   @@map("bundles")
+}
+
+enum BundleAddOn {
+  INSTALLATION
+  TRAINING
+  MAINTENANCE
 }
 
 model AuditLog {
@@ -408,12 +619,25 @@ enum PaymentStatus {
   FAILED
 }
 
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
 enum VendorStatus {
   APPLIED
   UNDER_REVIEW
   APPROVED
   SUSPENDED
   DEACTIVATED
+}
+
+enum VendorCheckKind {
+  CAC_NUMBER
+  TAX_NUMBER
+  CONTACT_PHONED
+  REFERENCES
 }
 
 enum VendorTier {
@@ -427,6 +651,18 @@ enum DisputeStatus {
   UNDER_INVESTIGATION
   RESOLVED
   CLOSED
+}
+
+enum DisputeOutcome {
+  REPLACED
+  PARTIAL_REFUND
+  FULL_REFUND
+  NO_FAULT
+}
+
+enum DisputeSide {
+  BUYER
+  VENDOR
 }
 
 enum DisputeType {
@@ -473,19 +709,19 @@ enum NotificationStatus {
 }
 
 model FundingPool {
-  id                  String        @id @default(uuid())
-  name                String
-  description         String
-  totalAmount         Int
-  fundedAmount        Int           @default(0)
-  minInvestment       Int
-  maxInvestment       Int
-  expectedReturnRate  Float
-  durationMonths      Int
-  status              PoolStatus
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-  investments         Investment[]
+  id                 String       @id @default(uuid())
+  name               String
+  description        String
+  totalAmount        Int
+  fundedAmount       Int          @default(0)
+  minInvestment      Int
+  maxInvestment      Int
+  expectedReturnRate Float
+  durationMonths     Int
+  status             PoolStatus
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  investments        Investment[]
 }
 
 enum PoolStatus {
@@ -495,17 +731,17 @@ enum PoolStatus {
 }
 
 model Investment {
-  id            String      @id @default(uuid())
-  userId        String
-  poolId        String
-  amount        Int
-  status        InvestmentStatus
-  payoutAmount  Int?
-  payoutDate    DateTime?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-  user          User        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  pool          FundingPool @relation(fields: [poolId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  id           String           @id @default(uuid())
+  userId       String
+  poolId       String
+  amount       Int
+  status       InvestmentStatus
+  payoutAmount Int?
+  payoutDate   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  pool         FundingPool      @relation(fields: [poolId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 }
 
 enum InvestmentStatus {

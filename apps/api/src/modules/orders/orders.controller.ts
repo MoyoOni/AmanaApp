@@ -9,7 +9,9 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ParseEnumPipe,
 } from '@nestjs/common';
+import { TrackFulfilmentDto } from './dto/track-fulfilment.dto';
 import { OrdersService } from './orders.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole, OrderStatus } from '@prisma/client';
@@ -26,11 +28,13 @@ export class OrdersController {
     @CurrentUser() user: AuthUser,
     @Param('quoteId') quoteId: string,
   ) {
-    try {
-      return await this.ordersService.createFromQuote(quoteId, user.id);
-    } catch (error: any) {
-      throw new BadRequestException(error.message);
-    }
+    return this.ordersService.createFromQuote(quoteId, user.id);
+  }
+
+  @Post(':id/cancel')
+  @Roles(UserRole.BUYER)
+  async cancelOrder(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.ordersService.cancelForBuyer(id, user.id);
   }
 
   @Get()
@@ -45,7 +49,7 @@ export class OrdersController {
   ) {
     const filters: {
       buyerId?: string;
-      vendorId?: string;
+      vendorUserId?: string;
       status?: OrderStatus;
       startDate?: Date;
       endDate?: Date;
@@ -54,7 +58,7 @@ export class OrdersController {
     if (user.role === UserRole.BUYER) {
       filters.buyerId = user.id;
     } else if (user.role === UserRole.VENDOR) {
-      filters.vendorId = user.id;
+      filters.vendorUserId = user.id;
     }
 
     if (status) filters.status = status;
@@ -66,10 +70,10 @@ export class OrdersController {
     return {
       data: orders,
       pagination: {
-        page: parseInt(page as any),
-        limit: parseInt(limit as any),
+        page: parseInt(String(page), 10),
+        limit: parseInt(String(limit), 10),
         total: orders.length,
-        totalPages: Math.ceil(orders.length / parseInt(limit as any)),
+        totalPages: Math.ceil(orders.length / parseInt(String(limit), 10)),
       },
     };
   }
@@ -83,37 +87,43 @@ export class OrdersController {
     try {
       const order = await this.ordersService.findOne(id, user.id, user.role);
       return order;
-    } catch (error: any) {
-      if (error.message.includes('not found')) {
-        throw new NotFoundException(error.message);
-      } else if (error.message.includes('Access denied')) {
-        throw new ForbiddenException(error.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (message.includes('not found')) {
+        throw new NotFoundException(message);
+      } else if (message.includes('Access denied')) {
+        throw new ForbiddenException(message);
       } else {
-        throw new BadRequestException(error.message);
+        throw new BadRequestException(message);
       }
     }
   }
 
   @Patch(':id/status')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.VENDOR)
+  @Roles(UserRole.ADMIN, UserRole.VENDOR)
   async updateOrderStatus(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-    @Body('status') newStatus: OrderStatus,
+    @Body('status', new ParseEnumPipe(OrderStatus)) newStatus: OrderStatus,
   ) {
-    if (!newStatus) {
-      throw new BadRequestException('Status is required');
+    if (user.role === UserRole.VENDOR) {
+      await this.ordersService.assertVendorOwnsOrder(id, user.id);
+      // Delivery makes an order eligible for payout, so Amana confirms it rather than the vendor
+      if (newStatus !== OrderStatus.IN_FULFILMENT) {
+        throw new ForbiddenException('Vendors can only move an order to IN_FULFILMENT');
+      }
     }
 
     try {
-      return await this.ordersService.updateStatus(id, newStatus, user.id);
-    } catch (error: any) {
-      if (error.message.includes('not found')) {
-        throw new NotFoundException(error.message);
-      } else if (error.message.includes('Invalid status transition')) {
-        throw new BadRequestException(error.message);
+      return await this.ordersService.updateStatus(id, newStatus, user.id, user.role === UserRole.VENDOR);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (message.includes('not found')) {
+        throw new NotFoundException(message);
+      } else if (message.includes('Invalid status transition')) {
+        throw new BadRequestException(message);
       } else {
-        throw new BadRequestException(error.message);
+        throw new BadRequestException(message);
       }
     }
   }
@@ -123,23 +133,21 @@ export class OrdersController {
   async trackFulfillmentProgress(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-    @Body() progressData: {
-      stage: string;
-      status: string;
-      notes?: string;
-      completedAt?: Date;
-    },
+    @Body() progressData: TrackFulfilmentDto,
   ) {
+    await this.ordersService.assertVendorOwnsOrder(id, user.id);
+
     try {
       return await this.ordersService.trackFulfillment(id, {
         ...progressData,
         completedAt: progressData.completedAt || new Date(),
       });
-    } catch (error: any) {
-      if (error.message.includes('not found')) {
-        throw new NotFoundException(error.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (message.includes('not found')) {
+        throw new NotFoundException(message);
       } else {
-        throw new BadRequestException(error.message);
+        throw new BadRequestException(message);
       }
     }
   }
@@ -161,13 +169,14 @@ export class OrdersController {
         order,
         trackingHistory: events,
       };
-    } catch (error: any) {
-      if (error.message.includes('not found')) {
-        throw new NotFoundException(error.message);
-      } else if (error.message.includes('Access denied')) {
-        throw new ForbiddenException(error.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      if (message.includes('not found')) {
+        throw new NotFoundException(message);
+      } else if (message.includes('Access denied')) {
+        throw new ForbiddenException(message);
       } else {
-        throw new BadRequestException(error.message);
+        throw new BadRequestException(message);
       }
     }
   }

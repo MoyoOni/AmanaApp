@@ -1,15 +1,38 @@
 @import "tailwindcss";
 
+/* Tailwind skips packages linked through node_modules, so their classes must be listed */
+@source "../../../../packages/ui/src";
+
 @theme {
-  --color-primary: #0F4C75;
-  --color-primary-dark: #0a3558;
-  --color-accent: #F5A623;
-  --color-accent-dark: #d4881a;
-  --color-surface: #F7F8FA;
-  --color-surface-alt: #eef0f3;
-  --color-border: #e2e5ea;
-  --color-text: #1a1a2e;
-  --color-text-muted: #6b7280;
+  --color-primary: #0D5140;
+  --color-primary-dark: #093C2F;
+  --color-accent: #FFB81C;
+  --color-accent-dark: #F0A500;
+  --color-signal: #B93118;
+  --color-surface: #E4EBE6;
+  --color-surface-alt: #D6E4DC;
+  --color-border: #C6D4CB;
+  --color-text: #14231C;
+  --color-text-muted: #44564D;
+
+  /* Greys with a little of the brand green, so that text and lines match the page */
+  --color-gray-50: #F1F5F2;
+  --color-gray-100: #E4EBE6;
+  --color-gray-200: #D0DCD4;
+  --color-gray-300: #AFC0B5;
+  --color-gray-400: #7F9387;
+  --color-gray-500: #4E6157;
+  --color-gray-600: #44564D;
+  --color-gray-700: #33433A;
+  --color-gray-800: #22322A;
+  --color-gray-900: #14231C;
+
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
+
+  --font-sans: var(--font-barlow), sans-serif;
+  --font-display: var(--font-barlow-condensed), sans-serif;
 }
 
 *,
@@ -23,4 +46,106 @@ body {
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  accent-color: var(--color-primary);
+}
+
+::selection {
+  background-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent-dark);
+  outline-offset: 2px;
+}
+
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Fingers need a larger target than a mouse pointer */
+@media (pointer: coarse) {
+  button,
+  select,
+  input:not([type='checkbox'], [type='radio']) {
+    min-height: 2.75rem;
+  }
+}
+
+/* Full-size tables must fit a laptop, so cells are closer together and long text wraps */
+@media (width >= 48rem) {
+  .phone-cards th,
+  .phone-cards td {
+    padding-inline: 0.75rem;
+  }
+
+  .phone-cards td:is([data-label='Title'], [data-label='Request'], [data-label='Buyer'], [data-label='Vendor'], [data-label='Category'], [data-label='Urgency'], [data-label='Budget']):not(.truncate) {
+    white-space: normal;
+  }
+
+  .phone-cards td.truncate {
+    max-width: 13rem;
+  }
+}
+
+/* On a phone, each row becomes a card and each cell shows its column name */
+@media (width < 48rem) {
+  .phone-cards,
+  .phone-cards tbody,
+  .phone-cards tr,
+  .phone-cards td {
+    display: block;
+  }
+
+  .phone-cards thead {
+    display: none;
+  }
+
+  .phone-cards tr {
+    padding: 0.75rem 1rem;
+  }
+
+  .phone-cards td {
+    max-width: none;
+    padding: 0.25rem 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .phone-cards td[data-label] {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .phone-cards td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  .phone-cards td[data-label] > * {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .phone-cards select {
+    max-width: 100%;
+  }
+
+  .phone-cards td a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
 }

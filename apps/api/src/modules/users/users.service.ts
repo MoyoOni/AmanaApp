@@ -33,7 +33,7 @@ export class UsersService {
     return { data, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
   }
 
-  async updateRole(actorId: string, targetId: string, role: UserRole, actor: AuthUser) {
+  async updateRole(actorId: string, targetId: string, role: UserRole, actor: AuthUser, ipAddress: string) {
     if (actor.role !== UserRole.ADMIN) throw new ForbiddenException();
     if (actorId === targetId) throw new ForbiddenException('Cannot change your own role');
     
@@ -59,12 +59,11 @@ export class UsersService {
         action: 'ROLE_CHANGED',
         resource: 'USER',
         resourceId: targetId,
+        ipAddress,
         metadata: {
           previousRole: targetUser.role,
           newRole: role,
           changedBy: actorId,
-          userAgent: 'TODO: Get from request',
-          ipAddress: 'TODO: Get from request',
         },
       },
     });
@@ -72,8 +71,9 @@ export class UsersService {
     return updatedUser;
   }
 
-  async deactivate(targetId: string, actor: AuthUser) {
+  async deactivate(targetId: string, actor: AuthUser, ipAddress: string) {
     if (actor.role !== UserRole.ADMIN) throw new ForbiddenException();
+    if (actor.id === targetId) throw new ForbiddenException('Another Admin must switch off your account');
     
     const user = await this.prisma.user.findUnique({
       where: { id: targetId },
@@ -96,12 +96,11 @@ export class UsersService {
         action: 'USER_DEACTIVATED',
         resource: 'USER',
         resourceId: targetId,
+        ipAddress,
         metadata: {
           previousActiveStatus: user.isActive,
           newActiveStatus: false,
           deactivatedBy: actor.id,
-          userAgent: 'TODO: Get from request',
-          ipAddress: 'TODO: Get from request',
         },
       },
     });

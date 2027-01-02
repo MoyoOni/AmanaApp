@@ -7,9 +7,12 @@ import {
   Param,
   Delete,
   Query,
+  ForbiddenException,
   NotFoundException,
+  ParseEnumPipe,
 } from '@nestjs/common';
 import { ShipmentStatus, UserRole } from '@prisma/client';
+import { CreateShipmentDto, UpdateShipmentDto } from './dto/shipment.dto';
 import { LogisticsService } from './logistics.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -20,27 +23,19 @@ export class LogisticsController {
   constructor(private readonly logisticsService: LogisticsService) {}
 
   @Post('shipments')
-  @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.VENDOR, UserRole.ADMIN)
   async createShipment(
-    @Body() createShipmentDto: {
-      orderId: string;
-      vendorId: string;
-      pickupAddress?: string;
-      deliveryAddress: string;
-      carrierName?: string;
-      carrierPhone?: string;
-      trackingRef?: string;
-      eta?: Date;
-    },
+    @Body() createShipmentDto: CreateShipmentDto,
     @CurrentUser() user: AuthUser,
   ) {
-    // Check if the user is a vendor and owns this shipment assignment
     if (user.role === UserRole.VENDOR) {
-      // Verify vendor has rights to this shipment
-      // This would involve checking if the vendor is assigned to the order
+      const { orderId, vendorId } = createShipmentDto;
+      if (!(await this.logisticsService.isOrderOfVendor(orderId, vendorId, user.id))) {
+        throw new ForbiddenException('You can only create shipments for your own orders');
+      }
     }
-    
-    return this.logisticsService.createShipment(createShipmentDto);
+
+    return this.logisticsService.createShipment(createShipmentDto, user.id);
   }
 
   @Get('shipments')
@@ -57,6 +52,8 @@ export class LogisticsController {
       status?: ShipmentStatus;
       orderId?: string;
       vendorId?: string;
+      vendorUserId?: string;
+      buyerId?: string;
       trackingRef?: string;
     } = {};
 
@@ -65,9 +62,11 @@ export class LogisticsController {
     if (vendorId) filters.vendorId = vendorId;
     if (trackingRef) filters.trackingRef = trackingRef;
     
-    // If user is a vendor, only allow access to their shipments
+    // Buyers and vendors only have access to their own shipments
     if (user.role === UserRole.VENDOR) {
-      filters.vendorId = user.id;
+      filters.vendorUserId = user.id;
+    } else if (user.role === UserRole.BUYER) {
+      filters.buyerId = user.id;
     }
     
     return this.logisticsService.findAllShipments(filters);
@@ -79,7 +78,7 @@ export class LogisticsController {
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
   ) {
-    const shipment = await this.logisticsService.findShipmentById(id);
+    const shipment = await this.logisticsService.findShipmentById(id, user.role);
     
     if (!shipment) {
       throw new NotFoundException('Shipment not found');
@@ -87,7 +86,7 @@ export class LogisticsController {
     
     // Check permissions based on user role
     if (
-      user.role === UserRole.VENDOR && shipment.vendorId !== user.id ||
+      user.role === UserRole.VENDOR && shipment.vendor.userId !== user.id ||
       user.role === UserRole.BUYER && shipment.order.buyerId !== user.id
     ) {
       throw new NotFoundException('Shipment not found');
@@ -97,52 +96,46 @@ export class LogisticsController {
   }
 
   @Patch('shipments/:id')
-  @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.VENDOR, UserRole.ADMIN)
   async updateShipment(
     @Param('id') id: string,
-    @Body() updateShipmentDto: {
-      status?: ShipmentStatus;
-      carrierName?: string;
-      carrierPhone?: string;
-      trackingRef?: string;
-      eta?: Date;
-      deliveryAddress?: string;
-      verifiedAt?: Date;
-      verifiedBy?: string;
-    },
+    @Body() updateShipmentDto: UpdateShipmentDto,
     @CurrentUser() user: AuthUser,
   ) {
     // Verify permissions
     if (user.role === UserRole.VENDOR) {
-      const shipment = await this.logisticsService.findShipmentById(id);
-      if (!shipment || shipment.vendorId !== user.id) {
+      const shipment = await this.logisticsService.findShipmentById(id, user.role);
+      if (!shipment || shipment.vendor.userId !== user.id) {
         throw new NotFoundException('Shipment not found or unauthorized');
+      }
+      if (updateShipmentDto.verifiedAt !== undefined || updateShipmentDto.verifiedBy !== undefined) {
+        throw new ForbiddenException('Delivery must be verified by Amana');
       }
     }
     
-    return this.logisticsService.updateShipment(id, updateShipmentDto);
+    return this.logisticsService.updateShipment(id, updateShipmentDto, user.id);
   }
 
   @Patch('shipments/:id/status')
-  @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.VENDOR, UserRole.ADMIN)
   async updateShipmentStatus(
     @Param('id') id: string,
-    @Body('status') status: ShipmentStatus,
+    @Body('status', new ParseEnumPipe(ShipmentStatus)) status: ShipmentStatus,
     @CurrentUser() user: AuthUser,
   ) {
     // Verify permissions
     if (user.role === UserRole.VENDOR) {
-      const shipment = await this.logisticsService.findShipmentById(id);
-      if (!shipment || shipment.vendorId !== user.id) {
+      const shipment = await this.logisticsService.findShipmentById(id, user.role);
+      if (!shipment || shipment.vendor.userId !== user.id) {
         throw new NotFoundException('Shipment not found or unauthorized');
       }
     }
     
-    return this.logisticsService.updateShipmentStatus(id, status);
+    return this.logisticsService.updateShipmentStatus(id, status, user.id);
   }
 
   @Delete('shipments/:id')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN)
   async removeShipment(@Param('id') id: string) {
     return this.logisticsService.deleteShipment(id);
   }
@@ -153,7 +146,7 @@ export class LogisticsController {
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
   ) {
-    const shipment = await this.logisticsService.findShipmentById(id);
+    const shipment = await this.logisticsService.findShipmentById(id, user.role);
     
     if (!shipment) {
       throw new NotFoundException('Shipment not found');
@@ -161,12 +154,12 @@ export class LogisticsController {
     
     // Check permissions based on user role
     if (
-      user.role === UserRole.VENDOR && shipment.vendorId !== user.id ||
+      user.role === UserRole.VENDOR && shipment.vendor.userId !== user.id ||
       user.role === UserRole.BUYER && shipment.order.buyerId !== user.id
     ) {
       throw new NotFoundException('Shipment not found');
     }
     
-    return this.logisticsService.getShipmentTrackingHistory(id);
+    return this.logisticsService.getShipmentTrackingHistory(id, user.role);
   }
 }

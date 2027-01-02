@@ -1,5 +1,6 @@
-import { Controller, Post, Get, Body, Param, UseGuards, ForbiddenException, Patch, BadRequestException } from '@nestjs/common';
-import { AgentsService, OfflineRequestDto, CashCollectionDto } from './agents.service';
+import { Controller, Post, Get, Body, Param, UseGuards, ForbiddenException, Patch } from '@nestjs/common';
+import { RegisterAgentDto, SyncRequestsDto, UpdateCashLimitDto } from './dto/agent.dto';
+import { AgentsService } from './agents.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -15,7 +16,7 @@ export class AgentsController {
   @Post('register')
   @Roles(UserRole.ADMIN) // Only Admins can register agents according to trust rules
   async registerAgent(
-    @Body() data: { userId: string; dailyCashLimitNgn?: number }
+    @Body() data: RegisterAgentDto
   ) {
     return this.agentsService.registerAgent(data.userId, data);
   }
@@ -34,7 +35,7 @@ export class AgentsController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   async updateCashLimit(
     @Param('id') id: string,
-    @Body('limit') limit: number
+    @Body() { limit }: UpdateCashLimitDto
   ) {
     return this.agentsService.updateProfile(id, { dailyCashLimitNgn: limit });
   }
@@ -43,26 +44,10 @@ export class AgentsController {
   @Roles(UserRole.AGENT)
   async syncRequests(
     @CurrentUser() user: AuthUser,
-    @Body('requests') requests: OfflineRequestDto[]
+    @Body() { requests }: SyncRequestsDto
   ) {
-    if (!Array.isArray(requests) || requests.length === 0) {
-      throw new BadRequestException('Requests array is required');
-    }
     return this.agentsService.syncOfflineRequests(user.id, requests);
   }
 
-  @Post('collect-cash')
-  @Roles(UserRole.AGENT)
-  async collectCash(
-    @CurrentUser() user: AuthUser,
-    @Body() data: CashCollectionDto
-  ) {
-    if (!data.amount || data.amount <= 0) {
-      throw new BadRequestException('Valid amount is required');
-    }
-    if (!data.orderId) {
-      throw new BadRequestException('Order ID is required');
-    }
-    return this.agentsService.recordCashCollection(user.id, data);
-  }
+  // Cash collection has no route until it is safe to use: see AM-005 in the product backlog
 }

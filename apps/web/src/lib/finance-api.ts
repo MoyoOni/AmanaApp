@@ -1,87 +1,105 @@
+import type { PaymentStatus, RefundStatus } from '@amana/core';
+
 import { apiClient } from './api-client';
 
-interface Payment {
+export interface Refund {
   id: string;
-  orderId: string;
+  amount: number;
+  reason: string;
+  status: keyof typeof RefundStatus;
+  createdAt: string;
+  requestedBy: { name: string };
+}
+
+// isReceived is false while it is not clear whether Paystack has the refund
+interface RefundProgress {
+  status: keyof typeof RefundStatus;
+  isReceived: boolean;
+}
+
+export interface Payment {
+  id: string;
+  order: { number: number; payout: { id: string } | null };
+  refunds: Refund[];
+  // Agreed in a dispute and not sent yet
+  refundDue: number;
   amount: number;
   currency: string;
-  status: string;
+  status: PaymentStatus;
   gateway: string;
   type: string;
-  description?: string;
-  gatewayMetadata?: any;
   createdAt: string;
-  updatedAt: string;
 }
 
-interface CreateEscrowPaymentDto {
-  orderId: string;
+export interface EscrowTotal {
+  status: PaymentStatus;
+  currency: string;
   amount: number;
-  currency?: string;
-  gateway: string;
-  gatewayMetadata?: any;
-  description?: string;
+  count: number;
 }
 
-interface SplitPaymentDto {
+// A delivered order whose vendor has not been paid yet
+export interface PayoutDue {
   orderId: string;
-  splits: Array<{
-    recipientId: string;
-    amount: number;
-    type: string;
-  }>;
+  number: number;
+  currency: string;
+  vendorName: string | null;
+  bankDetails: { bankName: string | null; accountNo: string | null; accountName: string | null } | null;
+  orderTotal: number;
+  // The order total, or what is left of it after refunds
+  grossAmount: number;
+  amanaFee: number;
+  netVendorPayout: number;
+  approvedById: string | null;
+  problem: string | null;
 }
 
-interface FinancialReport {
-  totalProcessed: number;
-  totalInEscrow: number;
-  totalSettled: number;
-  totalRefunded: number;
-  netPosition: number;
+// Bank details that a vendor saved and Finance has not confirmed
+export interface BankChange {
+  id: string;
+  vendorName: string;
+  callName: string | null;
+  callPhone: string | null;
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountName: string;
+  previousBankName: string | null;
+  previousBankAccountNo: string | null;
+  createdAt: string;
 }
 
 export const financeApi = {
-  // Create an escrow payment
-  createEscrowPayment(paymentData: CreateEscrowPaymentDto): Promise<Payment> {
-    return apiClient.post('/finance/escrow', paymentData);
+  getBankChanges(): Promise<BankChange[]> {
+    return apiClient.get('/finance/bank-changes');
   },
 
-  // Create a split payment
-  createSplitPayment(splitData: SplitPaymentDto): Promise<Payment[]> {
-    return apiClient.post('/finance/split-payment', splitData);
+  confirmBankChange(id: string) {
+    return apiClient.post(`/finance/bank-changes/${id}/confirm`);
   },
 
-  // Release escrow for an order
-  releaseEscrow(orderId: string, releaseTo?: 'vendor' | 'buyer'): Promise<Payment> {
-    return apiClient.post(`/finance/release-escrow/${orderId}`, { releaseTo });
+  getPayoutsDue(): Promise<PayoutDue[]> {
+    return apiClient.get('/finance/payouts/due');
   },
 
-  // Settle escrow for an order
-  settleEscrow(orderId: string): Promise<Payment> {
-    return apiClient.post(`/finance/settle-escrow/${orderId}`);
+  releasePayout(orderId: string, reference: string) {
+    return apiClient.post(`/finance/payouts/${orderId}`, { reference });
   },
 
-  // Refund a payment
-  refundPayment(paymentId: string, reason?: string): Promise<Payment> {
-    return apiClient.post(`/finance/refund/${paymentId}`, { reason });
+  // The latest 50 payments
+  getRecentPayments({ status, order }: { status?: string; order?: string }): Promise<Payment[]> {
+    const query = new URLSearchParams({ ...(status && { status }), ...(order && { order }) });
+    return apiClient.get(`/finance/payments?${query}`);
   },
 
-  // Get escrow balance
-  getEscrowBalance(): Promise<number> {
-    return apiClient.get('/finance/balance');
+  requestRefund(data: { paymentId: string; amount: number; reason: string }): Promise<RefundProgress> {
+    return apiClient.post('/finance/refunds', data);
   },
 
-  // Get payments for an order
-  getOrderPayments(orderId: string): Promise<Payment[]> {
-    return apiClient.get(`/finance/orders/${orderId}/payments`);
+  checkRefund(id: string): Promise<RefundProgress> {
+    return apiClient.post(`/finance/refunds/${id}/check`);
   },
 
-  // Get financial report
-  getFinancialReport(params?: { fromDate?: string; toDate?: string }): Promise<FinancialReport> {
-    const queryParams = new URLSearchParams();
-    if (params?.fromDate) queryParams.append('fromDate', params.fromDate);
-    if (params?.toDate) queryParams.append('toDate', params.toDate);
-    
-    return apiClient.get(`/finance/reports?${queryParams.toString()}`);
+  getEscrowTotals(): Promise<EscrowTotal[]> {
+    return apiClient.get('/finance/totals');
   },
 };

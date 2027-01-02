@@ -28,7 +28,7 @@ export class SentryInterceptor implements NestInterceptor {
         if (error instanceof Error) {
           this.logger.error(`Unhandled Exception: ${error.message}`, error.stack);
           
-          // Only capture to Sentry if the environment has it configured (e.g. Staging/Prod)
+          // Without a DSN Sentry was never started, and this would do nothing
           if (process.env.SENTRY_DSN) {
             Sentry.captureException(error, {
               tags: { 
@@ -38,7 +38,7 @@ export class SentryInterceptor implements NestInterceptor {
               extra: {
                 handler: context.getHandler()?.name,
                 class: context.getClass()?.name,
-                path: req?.url,
+                path: req?.path,
                 method: req?.method,
               },
             });

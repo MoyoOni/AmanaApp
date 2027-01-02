@@ -23,8 +23,7 @@ Full context: `amana-brd.md`, `amana-prd.md`, `amana-technical-architecture.md`,
 ## Commands
 ```bash
 pnpm dev                          # start all apps (monorepo)
-pnpm --filter web dev             # buyer PWA only
-pnpm --filter admin dev           # admin UI only
+pnpm --filter web dev             # web app only (buyers, vendors, staff)
 pnpm --filter api dev             # backend API only
 pnpm build                        # build all
 pnpm test                         # run all tests
@@ -37,8 +36,7 @@ pnpm typecheck                    # type-check all
 
 ## Architecture
 ```
-apps/web        → Next.js PWA (Buyer, Agent, Vendor views)
-apps/admin      → Admin Command Center (Ops, Finance, Support)
+apps/web        → Next.js PWA (Buyer, Agent, Vendor views, and the Admin Command Center under /admin)
 apps/api        → Backend API (all modules)
 packages/ui     → Shared UI components
 packages/core   → Domain types, enums, DTOs, validation schemas

@@ -127,7 +127,8 @@ This document defines **standard operating procedures (SOPs)** and **runbooks** 
 
 **Steps:**
 1. **Dispute Intake:**
-   - Buyer opens dispute in app or via Support.  
+   - Buyer or vendor chooses “Report a problem” on the order, or contacts Support.  
+   - The order and the vendor's payout wait from that moment.  
    - Capture reason, description, and supporting evidence.
 
 2. **Classification:**
@@ -142,6 +143,8 @@ This document defines **standard operating procedures (SOPs)** and **runbooks** 
    - Replacement or re‑delivery.  
    - Partial refund.  
    - Full refund and vendor penalty.  
+   - No fault found.  
+   - An Admin settles the dispute on its page. Finance then makes any refund.  
    - Vendor suspension for repeated issues.
 
 5. **Communication:**
@@ -154,9 +157,9 @@ This document defines **standard operating procedures (SOPs)** and **runbooks** 
 ### 3.6 Vendor Onboarding & Management
 
 **Onboarding Steps:**
-1. Vendor submits application and required documents.  
+1. Vendor submits application, CAC certificate and the contact person's ID.  
 2. Vendor Manager reviews documentation and may request additional information.  
-3. KYC/verification checks as needed.  
+3. Confirm the CAC number, tax number, a phone call to the contact person and two references. The app refuses approval until all four are ticked.  
 4. Assign initial tier (e.g., Bronze) and limited order volume.  
 5. Monitor vendor for 3–5 orders before upgrading tier.
 

@@ -1,37 +1,41 @@
 'use client';
 
-import { ReactNode, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/layout/sidebar';
-import { Header } from '@/components/layout/header';
+import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ClipboardList, FileText, House, ShoppingBag, Truck, User } from 'lucide-react';
+import { PortalShell } from '@/components/layout/portal-shell';
 import { useAuthStore } from '@/store/auth';
 import { UserRole } from '@amana/core';
 
 const vendorNavItems = [
-  { name: 'Dashboard', href: '/vendor/dashboard' },
-  { name: 'Quotes', href: '/vendor/quotes' },
-  { name: 'Orders', href: '/vendor/orders' },
-  { name: 'Logistics', href: '/vendor/logistics' },
-  { name: 'Performance', href: '/vendor/performance' },
-  { name: 'Profile', href: '/vendor/profile' },
+  { label: 'Home', href: '/vendor/dashboard', icon: <House className="w-5 h-5" /> },
+  { label: 'Requests', href: '/vendor/requests', icon: <ClipboardList className="w-5 h-5" /> },
+  { label: 'Quotes', href: '/vendor/quotes', icon: <FileText className="w-5 h-5" /> },
+  { label: 'Orders', href: '/vendor/orders', icon: <ShoppingBag className="w-5 h-5" /> },
+  { label: 'Logistics', href: '/vendor/logistics', icon: <Truck className="w-5 h-5" /> },
+  { label: 'Profile', href: '/vendor/profile', icon: <User className="w-5 h-5" /> },
 ];
 
 export function VendorLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { user, isHydrated } = useAuthStore();
+  const pathname = usePathname();
+  const { user, isHydrated, isAuthenticated } = useAuthStore();
+  const isVendor = user?.role === UserRole.VENDOR;
+  // After a reload the user is still being fetched, so their role is not known yet
+  const isRoleKnown = isHydrated && (!isAuthenticated || user !== null);
 
   // Redirect non-vendor users away from vendor pages
   useEffect(() => {
-    if (isHydrated) {
-      const isVendor = user?.role === UserRole.VENDOR;
-      if (!isVendor) {
-        router.push('/dashboard'); // Redirect to buyer dashboard if not vendor
-      }
+    if (isHydrated && !isAuthenticated) {
+      // Emails link straight to an order
+      router.push(`/login?callbackUrl=${encodeURIComponent(pathname + window.location.search)}`);
+    } else if (isRoleKnown && !isVendor) {
+      router.push('/dashboard'); // Redirect to buyer dashboard if not vendor
     }
-  }, [user, isHydrated, router]);
+  }, [isVendor, isRoleKnown, isHydrated, isAuthenticated, pathname, router]);
 
   // Show loading state while checking auth status
-  if (!isHydrated || (user && user.role !== UserRole.VENDOR)) {
+  if (!isRoleKnown || !isVendor) {
     return (
       <div className="flex items-center justify-center h-screen">
         <p>Loading...</p>
@@ -40,34 +44,12 @@ export function VendorLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      {/* Sidebar */}
-      <Sidebar navItems={vendorNavItems.map(item => ({
-        href: item.href,
-        label: item.name,
-        icon: (
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-        )
-      }))} />
-      
-      {/* Main Content */}
-      <div className="flex flex-col flex-1 overflow-hidden">
-        {/* Header */}
-        <Header 
-          title="Vendor Portal" 
-          subtitle="Manage quotes, orders, and performance"
-        />
-        
-        {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-6 bg-gray-50">
-          <div className="max-w-7xl mx-auto">
-            {children}
-          </div>
-        </main>
-      </div>
-    </div>
+    <PortalShell
+      title="Amana vendors"
+      navItems={vendorNavItems}
+    >
+      {children}
+    </PortalShell>
   );
 }
 

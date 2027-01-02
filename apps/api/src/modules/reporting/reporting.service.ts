@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import { keptAmount } from '@amana/core';
 import { PrismaService } from '../../db/prisma.service';
 import { PaymentStatus } from '@prisma/client';
+import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 
 @Injectable()
 export class ReportingService {
@@ -15,7 +17,7 @@ export class ReportingService {
       totalVendors,
       totalBuyers,
     ] = await Promise.all([
-      this.prisma.request.count(),
+      this.prisma.request.count({ where: SUBMITTED_REQUESTS }),
       this.prisma.quote.count(),
       this.prisma.order.count(),
       this.prisma.payment.count(),
@@ -27,13 +29,13 @@ export class ReportingService {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     const [recentRequests, recentOrders, recentPayments] = await Promise.all([
-      this.prisma.request.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
+      this.prisma.request.count({ where: { ...SUBMITTED_REQUESTS, createdAt: { gte: thirtyDaysAgo } } }),
       this.prisma.order.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
       this.prisma.payment.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
     ]);
 
     const [requestBreakdown, quoteBreakdown, orderBreakdown, vendorBreakdown] = await Promise.all([
-      this.prisma.request.groupBy({ by: ['status'], _count: true }),
+      this.prisma.request.groupBy({ by: ['status'], where: SUBMITTED_REQUESTS, _count: true }),
       this.prisma.quote.groupBy({ by: ['status'], _count: true }),
       this.prisma.order.groupBy({ by: ['status'], _count: true }),
       this.prisma.vendor.groupBy({ by: ['status'], _count: true }),
@@ -52,7 +54,7 @@ export class ReportingService {
     if (toDate) dateFilter.lte = toDate;
 
     return this.prisma.request.findMany({
-      where: Object.keys(dateFilter).length ? { createdAt: dateFilter } : {},
+      where: { ...SUBMITTED_REQUESTS, ...(Object.keys(dateFilter).length && { createdAt: dateFilter }) },
       include: { buyer: true },
       orderBy: { createdAt: 'desc' },
     });
@@ -96,16 +98,16 @@ export class ReportingService {
         status: { in: [PaymentStatus.PAID, PaymentStatus.SETTLED] },
         createdAt: dateFilter,
       },
-      include: { order: true },
+      include: { order: true, refunds: { select: { amount: true, status: true } } },
     });
 
     const dailyRevenue = payments.reduce((acc: Record<string, number>, payment) => {
       const date = payment.createdAt.toISOString().split('T')[0] ?? '';
-      acc[date] = (acc[date] ?? 0) + payment.amount;
+      acc[date] = (acc[date] ?? 0) + keptAmount(payment);
       return acc;
     }, {});
 
-    const totalRevenue = payments.reduce((sum, payment) => sum + payment.amount, 0);
+    const totalRevenue = payments.reduce((sum, payment) => sum + keptAmount(payment), 0);
     return { totalRevenue, dailyRevenue, payments, count: payments.length };
   }
 
@@ -186,7 +188,7 @@ export class ReportingService {
     if (toDate) dateFilter.lte = toDate;
 
     const requests = await this.prisma.request.findMany({
-      where: Object.keys(dateFilter).length ? { createdAt: dateFilter } : {},
+      where: { ...SUBMITTED_REQUESTS, ...(Object.keys(dateFilter).length && { createdAt: dateFilter }) },
       select: { category: true },
     });
 
