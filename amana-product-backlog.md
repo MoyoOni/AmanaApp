@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 9 P0 · 19 P1 · 11 P2 · 1 P3
+**Open tasks:** 9 P0 · 18 P1 · 11 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 52
+**Built, waiting for someone else to check:** 53
 
 ---
 
@@ -168,7 +168,7 @@ Then finish payments (AM-020).
 | UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | 🔄 Built, needs a check |
 | UX-17 | 🟡 P2 | S | **App icons** | The install icons do not exist, so the app cannot be installed properly on Android. | App installs with the Amana icon. | Launch E22 | 🔄 Built, needs a check |
 | UX-18 | 🟠 P1 | L | **New visual design** | The app is tidy but generic: every page is white boxes on grey, and nothing looks like Amana. | One chosen direction, written down as a short design guide, then applied to buyer, vendor and staff pages. Needs D-13. | DRD 4 | ⬜ |
-| UX-19 | 🟠 P1 | S | **Fix visual faults** | On a laptop the budget is cut off on the buyer dashboard, and the buyer on the staff one. Titles run into prices in the staff quote list. All five vendor menu items have the same icon. Dates mix 02/01/2027 and 2 Jan 2027. Staff lists show FLEXIBLE. | Nothing is cut off or overlaps, each menu item has its own icon, and dates and codes read the same way everywhere. | DRD 1 | ⬜ |
+| UX-19 | 🟠 P1 | S | **Fix visual faults** | On a laptop the budget is cut off on the buyer dashboard, and the buyer on the staff one. Titles run into prices in the staff quote list. All five vendor menu items have the same icon. Dates mix 02/01/2027 and 2 Jan 2027. Staff lists show FLEXIBLE. | Nothing is cut off or overlaps, each menu item has its own icon, and dates and codes read the same way everywhere. | DRD 1 | 🔄 Built, needs a check |
 | UX-20 | 🟠 P1 | M | **Dashboards that show what to do next** | They lead with totals. A buyer with quotes ready finds that request last in the list, looking like all the others. | Buyers see quotes to review and payments due first, vendors see requests to quote with deadlines, and staff see what is waiting. Totals come after. | DRD 3.3 | ⬜ |
 | UX-21 | 🟠 P1 | M | **Compare quotes side by side** | Quotes are stacked in full at the bottom of the request, below its details and address. On a phone, buyers scroll back and forth to compare. | Price, delivery and terms of each quote are seen together, near the top, with the items one tap away. | DRD 2.1, PRD 3.6 | ⬜ |
 | UX-22 | 🟠 P1 | S | **Show where a request or order is** | Each page shows one status word. Buyers cannot see which steps are done or what comes next. | Steps from request to delivery, with the current one marked and who acts next. | DRD 1 | ⬜ |
@@ -176,8 +176,8 @@ Then finish payments (AM-020).
 | UX-24 | 🟡 P2 | M | **Shorter lists on phones** | Each card repeats up to seven labels, so about two requests fit on a screen. | Title, status and the key figure show first, without labels, and the whole card opens the item. | DRD 1 | ⬜ |
 | UX-25 | 🟡 P2 | S | **Colours that carry meaning** | Most statuses share one teal, category and timing look like statuses, and the amber accent is almost unused. | Colour separates waiting, needs you, done and problem. Amber marks the thing to act on. | DRD 4.2 | ⬜ |
 | UX-26 | 🟡 P2 | M | **Home page and bundles that build trust** | No pictures, and emoji stand in for icons. Bundles look the same as any other box. | Real pictures, drawn icons and a clear first step. Needs photos and a logo. | DRD 2.1, 2.2 | ⬜ |
-| UX-18 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | 🔄 Built, needs a check |
-| UX-19 | 🟠 P1 | S | **Sign out on a phone for buyers** | The only Sign out button is in the sidebar, which buyers do not get on a phone. | Buyers can sign out from their profile on any device. | PRD 3.1 | 🔄 Built, needs a check |
+| UX-27 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | 🔄 Built, needs a check |
+| UX-28 | 🟠 P1 | S | **Sign out on a phone for buyers** | The only Sign out button is in the sidebar, which buyers do not get on a phone. | Buyers can sign out from their profile on any device. | PRD 3.1 | 🔄 Built, needs a check |
 
 ### Engineering and launch
 
