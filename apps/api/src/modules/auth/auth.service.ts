@@ -16,6 +16,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { PrismaService } from '../../db/prisma.service';
 import { RedisService } from '../../db/redis.service';
+import { ACCOUNT_ACCESS_SELECT, assertAccountAccess } from './account-access';
 import type { JwtPayload, AuthUser } from './strategies/jwt.strategy';
 import type { SignupDto } from './dto/signup.dto';
 import type { LoginDto } from './dto/login.dto';
@@ -63,11 +64,13 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
       omit: { passwordHash: false, mfaSecret: false },
+      include: { vendorProfile: ACCOUNT_ACCESS_SELECT.vendorProfile },
     });
     if (!user || !user.isActive) throw new UnauthorizedException('Invalid credentials');
 
     const passwordMatch = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordMatch) throw new UnauthorizedException('Invalid credentials');
+    assertAccountAccess(user);
 
     // E30: MFA enforcement for Admin and Finance roles
     const requiresMfaForRole = user.role === UserRole.ADMIN || user.role === UserRole.FINANCE;
@@ -151,8 +154,13 @@ export class AuthService {
     const userId = await this.redis.get(`mfa:pending:${mfaToken}`);
     if (!userId) throw new UnauthorizedException('MFA token expired or invalid');
 
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, omit: { mfaSecret: false } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      omit: { mfaSecret: false },
+      include: { vendorProfile: ACCOUNT_ACCESS_SELECT.vendorProfile },
+    });
     if (!user || !user.mfaSecret) throw new UnauthorizedException();
+    assertAccountAccess(user);
 
     const valid = await this.isValidMfaCode(code, user.mfaSecret);
     if (!valid) {
@@ -299,9 +307,10 @@ export class AuthService {
     await this.prisma.refreshToken.delete({ where: { token } });
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, name: true, email: true, phone: true, role: true, mfaEnabled: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true, mfaEnabled: true, createdAt: true, ...ACCOUNT_ACCESS_SELECT },
     });
     if (!user) throw new UnauthorizedException('User not found');
+    assertAccountAccess(user);
     return this.issueTokenPair(user);
   }
 

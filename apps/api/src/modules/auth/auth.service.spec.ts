@@ -198,6 +198,35 @@ describe('AuthService', () => {
     });
   });
 
+  describe('accounts that are switched off', () => {
+    const suspended = { ...mockUser, role: UserRole.VENDOR, vendorProfile: { status: 'SUSPENDED' } };
+    const mfa = { mfaEnabled: true, mfaSecret: 'secret' };
+
+    beforeEach(() => {
+      redisMock.get.mockResolvedValue('user-1');
+      jwtMock.verify.mockReturnValue({ sub: 'user-1' });
+      prismaMock.refreshToken.findUnique.mockResolvedValue({ expiresAt: new Date(Date.now() + 60_000) });
+    });
+
+    it.each([
+      ['deactivated user', { ...mockUser, isActive: false }, 'not active'],
+      ['suspended vendor', suspended, 'vendor account is suspended'],
+    ])('should not renew or finish a sign-in for a %s', async (_label, user, message) => {
+      prismaMock.user.findUnique.mockResolvedValue({ ...user, ...mfa });
+
+      await expect(service.refresh('token')).rejects.toThrow(message);
+      await expect(service.completeMfaLogin('token', '123456')).rejects.toThrow(message);
+      expect(jwtMock.sign).not.toHaveBeenCalled();
+    });
+
+    it('should tell a suspended vendor why, but only with the right password', async () => {
+      prismaMock.user.findUnique.mockResolvedValue(suspended);
+
+      await expect(service.login({ email: suspended.email, password: 'password123' })).rejects.toThrow('suspended');
+      await expect(service.login({ email: suspended.email, password: 'wrong' })).rejects.toThrow('Invalid credentials');
+    });
+  });
+
   describe('required MFA setup', () => {
     const redisStore = (entries: Record<string, string>) =>
       redisMock.get.mockImplementation(async (key: string) => entries[key] ?? null);
