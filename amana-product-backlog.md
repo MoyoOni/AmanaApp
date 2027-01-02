@@ -48,7 +48,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 |---|---|---|---|---|---|
 | D-01 | **Do vendor quotes go straight to the buyer, or does Amana choose 1–3 first?** | BRD and PRD say Amana curates. DRD says vendors send to buyers. The code sends directly. | **Decided 2 Jan 2027:** Amana curates. DRD 2.4 still says vendors send to buyers and needs updating. | Product | AM-032 |
 | D-02 | **Can vendors see all matching requests, or only ones assigned to them?** | BRD 4.4 says matching requests; DRD 2.4 says assigned ones. | **Decided 2 Jan 2027:** assigned only, for the MVP. BRD 4.4 still says matching requests and needs updating. | Product, Ops | AM-004, AM-030 |
-| D-03 | **When does an order exist: at approval or after payment?** | PRD says at approval. The Runbook says after payment. | At approval, as built now. Work starts only after payment. | Product, Finance | AM-020 |
+| D-03 | **When does an order exist: at approval or after payment?** | PRD says at approval. The Runbook says after payment. | **Decided 2 Jan 2027:** at approval. Work starts only after payment: an unpaid order cannot be shipped or show progress. Runbook 3.3 still says after payment and needs updating. | Product, Finance | AM-020 |
 | D-04 | **What are the fees, and who sees them?** | Code uses construction 3%, AV 7%, solar 5% + ₦25,000, other 5%. No document confirms these. Fit-out is unclear: 5% or 6%. | Finance confirms a rate table. | Finance | AM-020, AM-047, AM-052 |
 | D-05 | **Do we confirm phone numbers at sign-up?** | The architecture says a code is sent; the PRD does not require it; the code does not. | Yes, once SMS works. | Product | AM-040, AM-044 |
 | D-06 | **When is escrow released, and in how many parts?** | BRD says by milestones. No milestones are defined. | One release after verified delivery for the MVP. | Finance, Legal | AM-021 |
@@ -73,7 +73,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 6. UX-02 and UX-03 Phone menus, and the right home page for each role
 7. AM-025 and AM-023 Full quote details and the buyer Orders page
 
-Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
+Then start payments (AM-007, AM-008, AM-020), once D-04 is decided.
 
 ### Milestone 1: Make it safe
 
@@ -101,7 +101,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
-| AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment is not saved and does not move the order. | Buyer sees a summary with fees and the escrow message, pays, and the order becomes Paid. Needs AM-007, AM-008, D-03, D-04. | PRD 3.6–3.7 | ⬜ |
+| AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment is not saved and does not move the order. | Buyer sees a summary with fees and the escrow message, pays, and the order becomes Paid. Needs AM-007, AM-008, D-04. | PRD 3.6–3.7 | ⬜ |
 | AM-021 | 🔴 P0 | L | **Escrow release and vendor payout** | Finance can prepare a payout, but nothing releases, sends or records it. | Finance releases after verified delivery; payment records and history are saved. Needs D-06. | PRD 3.7, Runbook 3.4 | ⬜ |
 | AM-022 | 🔴 P0 | M | **Record refunds** | The refund route calls the payment provider but never updates the payment or order. | Full and partial refunds update both, with a limit on the total refunded. | PRD 3.7 | ⬜ |
 | AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | 🔄 Built, needs a check |
