@@ -47,7 +47,11 @@ jobs:
         run: pnpm typecheck
         
       - name: Run Unit Tests
-        run: pnpm test
+        run: pnpm --recursive --filter '!@amana/api' test
+
+      # Fails when a service that handles orders, money or accounts falls below 80%
+      - name: Run API Unit Tests with Coverage (E17)
+        run: pnpm --filter api test:cov
 
       - name: Run Buying Flow Test (E21)
         run: pnpm test:e2e

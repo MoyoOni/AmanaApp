@@ -96,6 +96,22 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
+    "coverageThreshold": {
+      "./src/modules/admin/admin.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/auth/auth.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/disputes/disputes.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/finance/finance.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/integrations/integrations.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/integrations/refunds.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/orders/orders.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/quotes/quotes.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/reporting/reporting.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/requests/requests.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/users/staff.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/vendors/application.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/vendors/bank-details.service.ts": { "lines": 80, "statements": 80 },
+      "./src/modules/vendors/vetting.service.ts": { "lines": 80, "statements": 80 }
+    },
     "testEnvironment": "node"
   }
 }
