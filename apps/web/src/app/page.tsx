@@ -65,6 +65,10 @@ export default function HomePage() {
           New to Amana?{' '}
           <Link href="/signup" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
             Create an account
+          </Link>{' '}
+          or{' '}
+          <Link href="/help" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+            read how it works
           </Link>
         </p>
       </main>

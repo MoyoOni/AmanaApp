@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Button } from '@amana/ui';
 import { BankDetailsCard } from '@/components/profile/bank-details';
 import { TwoFactorSettings } from '@/components/profile/two-factor-settings';
@@ -36,9 +37,14 @@ export function ProfileSections({ profile }: { profile: UserProfile }) {
 
       <TwoFactorSettings profile={profile} />
 
-      <Button variant="secondary" className="min-h-11" onClick={signOut}>
-        Sign out
-      </Button>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button variant="secondary" className="min-h-11" onClick={signOut}>
+          Sign out
+        </Button>
+        <Link href="/help" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+          Help
+        </Link>
+      </div>
     </div>
   );
 }

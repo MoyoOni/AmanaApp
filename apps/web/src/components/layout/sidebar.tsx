@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { CircleHelp } from 'lucide-react';
 import { cn } from '@amana/ui';
 import { useAuthStore } from '@/store/auth';
 import { useLogout } from '@/lib/use-logout';
@@ -240,6 +241,13 @@ export function Sidebar({ navItems = defaultNavItems, isOpen = false, onClose }:
               )}
             </div>
           </div>
+          <Link
+            href="/help"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-white/85 hover:bg-white/10 hover:text-white text-sm transition-colors"
+          >
+            <CircleHelp className="w-4 h-4" aria-hidden="true" />
+            Help
+          </Link>
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/85 hover:bg-white/10 hover:text-white text-sm transition-colors"
