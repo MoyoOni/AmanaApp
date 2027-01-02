@@ -8,20 +8,20 @@ datasource db {
 }
 
 model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  phone         String         @unique
+  id            String             @id @default(uuid())
+  email         String             @unique
+  phone         String             @unique
   name          String
   passwordHash  String
   role          UserRole
-  mfaEnabled    Boolean        @default(false)
+  mfaEnabled    Boolean            @default(false)
   mfaSecret     String?
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  isActive      Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
   agentProfile  Agent?
   auditLogs     AuditLog[]
-  disputes      Dispute[]      @relation("DisputeRaisedBy")
+  disputes      Dispute[]          @relation("DisputeRaisedBy")
   notifications Notification[]
   orders        Order[]
   refreshTokens RefreshToken[]
@@ -31,6 +31,8 @@ model User {
   statusChanges StatusChange[]
   payouts       Payout[]
   refunds       Refund[]
+  bankChanges   VendorBankChange[] @relation("BankChangeBy")
+  bankConfirms  VendorBankChange[] @relation("BankChangeConfirmedBy")
 
   @@map("users")
 }
@@ -71,11 +73,34 @@ model Vendor {
   quotes          Quote[]
   rfqs            RFQ[]
   payouts         Payout[]
+  bankChanges     VendorBankChange[]
   shipments       Shipment[]
   documents       VendorDocument[]
   user            User?                 @relation(fields: [userId], references: [id])
 
   @@map("vendors")
+}
+
+// Each time a vendor enters bank details. Money is released only when Finance has confirmed the latest one.
+model VendorBankChange {
+  id                    String    @id @default(uuid())
+  vendorId              String
+  bankName              String
+  bankAccountNo         String
+  bankAccountName       String
+  previousBankName      String?
+  previousBankAccountNo String?
+  // Empty for details that were saved before changes were recorded
+  changedById           String?
+  confirmedById         String?
+  confirmedAt           DateTime?
+  createdAt             DateTime  @default(now())
+  vendor                Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  changedBy             User?     @relation("BankChangeBy", fields: [changedById], references: [id])
+  confirmedBy           User?     @relation("BankChangeConfirmedBy", fields: [confirmedById], references: [id])
+
+  @@index([vendorId, createdAt])
+  @@map("vendor_bank_changes")
 }
 
 model VendorDocument {

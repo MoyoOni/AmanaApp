@@ -7,6 +7,7 @@ import { NeedsYouCard } from '@/components/projects/needs-you-card';
 import { ProjectList, ProjectRow } from '@/components/projects/project-row';
 import { Card } from '@/components/ui/card';
 import { LoadState } from '@/components/ui/load-state';
+import { bankApi } from '@/lib/bank-api';
 import { ordersApi } from '@/lib/orders-api';
 import { sourcingApi, type VendorInvitation } from '@/lib/sourcing-api';
 import { orderStage } from '@/lib/stages';
@@ -20,6 +21,7 @@ const needsQuote = ({ isOpen, quotes }: VendorInvitation) =>
 export default function VendorDashboardPage() {
   const invitations = useQuery({ queryKey: ['vendor-quotes', 'invitations'], queryFn: sourcingApi.getInvitations, refetchOnMount: 'always' });
   const orders = useQuery({ queryKey: ['orders'], queryFn: ordersApi.list, refetchOnMount: 'always' });
+  const bank = useQuery({ queryKey: ['bank-details'], queryFn: bankApi.get, refetchOnMount: 'always' });
 
   if (!invitations.data || !orders.data) {
     return (
@@ -33,12 +35,22 @@ export default function VendorDashboardPage() {
 
   const toStart = orders.data.filter(({ status }) => status === 'PAID');
   const toQuote = invitations.data.filter(needsQuote);
+  const needsBank = bank.data?.bankAccountNo === null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <Header title="What needs you" subtitle="Paid orders to start, and requests waiting for your quote." />
 
       <section aria-label="Waiting for you" className="space-y-3">
+        {needsBank && (
+          <NeedsYouCard
+            mark="Bank"
+            title="Add your bank details"
+            amount="So that we can pay you"
+            details="Amana confirms them with you by phone"
+            action={{ label: 'Add bank details', href: '/vendor/profile' }}
+          />
+        )}
         {toStart.map((order) => (
           <NeedsYouCard
             key={order.id}
@@ -59,7 +71,7 @@ export default function VendorDashboardPage() {
             action={{ label: 'Write a quote', href: `/vendor/quotes/new?requestId=${request.id}` }}
           />
         ))}
-        {toStart.length + toQuote.length === 0 && (
+        {toStart.length + toQuote.length === 0 && !needsBank && (
           <Card className="p-6">
             <h2 className="text-2xl font-bold">Nothing is waiting for you</h2>
             <p className="mt-2 text-gray-600">New requests appear here when Amana invites you to quote.</p>

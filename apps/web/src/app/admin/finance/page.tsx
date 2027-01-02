@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { PaymentStatus } from '@amana/core';
+import { BankChanges } from '@/components/finance/bank-changes';
 import { PaymentRefunds } from '@/components/finance/payment-refunds';
 import { PayoutsDue } from '@/components/finance/payouts-due';
 import { Card } from '@/components/ui/card';
@@ -65,6 +66,8 @@ export default function AdminFinancePage() {
         <h1 className="text-4xl font-extrabold leading-none">Finance & Escrow</h1>
         <p className="mt-2 text-gray-600">Pay vendors, refund buyers, and view payments and escrow totals</p>
       </div>
+
+      <BankChanges />
 
       <PayoutsDue onReleased={reload} />
 

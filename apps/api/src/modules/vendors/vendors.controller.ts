@@ -1,9 +1,12 @@
-import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Put, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { ProcurementCategory } from '@prisma/client';
 import { IsString, IsOptional, IsArray, ArrayNotEmpty, IsIn } from 'class-validator';
 import { Transform } from 'class-transformer';
 
+import { BankDetailsService } from './bank-details.service';
+import { BankDetailsDto } from './dto/bank-details.dto';
 import { VendorsService } from './vendors.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -43,18 +46,6 @@ export class RegisterVendorDto {
   @IsString({ each: true })
   @Transform(({ value }) => (Array.isArray(value) ? value : [value]).map((v: string) => v.trim()))
   regions: string[];
-
-  @IsString()
-  @IsOptional()
-  bankName?: string;
-
-  @IsString()
-  @IsOptional()
-  bankAccountNo?: string;
-
-  @IsString()
-  @IsOptional()
-  bankAccountName?: string;
 
   @IsString()
   @IsOptional()
@@ -100,18 +91,6 @@ export class UpdateVendorProfileDto {
 
   @IsString()
   @IsOptional()
-  bankName?: string;
-
-  @IsString()
-  @IsOptional()
-  bankAccountNo?: string;
-
-  @IsString()
-  @IsOptional()
-  bankAccountName?: string;
-
-  @IsString()
-  @IsOptional()
   description?: string;
 }
 
@@ -120,7 +99,10 @@ export class UpdateVendorProfileDto {
 @UseGuards(JwtAuthGuard)
 @Controller({ path: 'vendors', version: '1' })
 export class VendorsController {
-  constructor(private readonly vendorsService: VendorsService) {}
+  constructor(
+    private readonly vendorsService: VendorsService,
+    private readonly bankDetailsService: BankDetailsService,
+  ) {}
 
   @Post('register')
   @ApiOperation({ summary: 'Register as a vendor' })
@@ -162,6 +144,22 @@ export class VendorsController {
     
     const vendors = await this.vendorsService.findAll(filters);
     return vendors;
+  }
+
+  @Get('me/bank-details')
+  @Roles(UserRole.VENDOR)
+  @ApiOperation({ summary: "The vendor's own bank details" })
+  getBankDetails(@CurrentUser() user: AuthUser) {
+    return this.bankDetailsService.getOwn(user.id);
+  }
+
+  // Limited, because it checks a password
+  @Put('me/bank-details')
+  @Roles(UserRole.VENDOR)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: "Save the vendor's own bank details" })
+  saveBankDetails(@Body() dto: BankDetailsDto, @CurrentUser() user: AuthUser) {
+    return this.bankDetailsService.save(user.id, dto);
   }
 
   @Get(':id')

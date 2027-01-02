@@ -7,6 +7,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
 import { RefundsService } from '../integrations/refunds.service';
+import { BankDetailsService } from '../vendors/bank-details.service';
 import { PaymentFilterDto } from './dto/payment-filter.dto';
 import { ReleasePayoutDto } from './dto/release-payout.dto';
 import { RequestRefundDto } from './dto/request-refund.dto';
@@ -19,6 +20,7 @@ export class FinanceController {
   constructor(
     private readonly financeService: FinanceService,
     private readonly refundsService: RefundsService,
+    private readonly bankDetailsService: BankDetailsService,
   ) {}
 
   @Get('fee-structure/:category')
@@ -45,6 +47,17 @@ export class FinanceController {
   @Roles(UserRole.FINANCE)
   releasePayout(@Param('orderId') orderId: string, @Body() { reference }: ReleasePayoutDto, @CurrentUser() user: AuthUser) {
     return this.financeService.releasePayout(orderId, reference, user.id);
+  }
+
+  @Get('bank-changes')
+  getBankChanges() {
+    return this.bankDetailsService.getUnconfirmed();
+  }
+
+  @Post('bank-changes/:id/confirm')
+  @Roles(UserRole.FINANCE)
+  confirmBankChange(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.bankDetailsService.confirm(id, user.id);
   }
 
   @Post('refunds')

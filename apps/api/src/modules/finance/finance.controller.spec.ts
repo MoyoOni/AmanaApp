@@ -5,6 +5,7 @@ import request from 'supertest';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RefundsService } from '../integrations/refunds.service';
+import { BankDetailsService } from '../vendors/bank-details.service';
 
 import { FinanceController } from './finance.controller';
 import { FinanceService } from './finance.service';
@@ -12,6 +13,7 @@ import { FinanceService } from './finance.service';
 describe('FinanceController', () => {
   const refunds = { requestRefund: jest.fn(), checkRefund: jest.fn() };
   const finance = { getRecentPayments: jest.fn() };
+  const bankDetails = { confirm: jest.fn() };
   const user = { id: 'user-1', role: UserRole.FINANCE as UserRole };
   const signIn: CanActivate = {
     canActivate: (context: ExecutionContext) => {
@@ -30,6 +32,7 @@ describe('FinanceController', () => {
       providers: [
         { provide: FinanceService, useValue: finance },
         { provide: RefundsService, useValue: refunds },
+        { provide: BankDetailsService, useValue: bankDetails },
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -56,6 +59,8 @@ describe('FinanceController', () => {
     user.role = role;
     await ask(body).expect(403);
     await request(app.getHttpServer()).post('/finance/refunds/ref-1/check').expect(403);
+    await request(app.getHttpServer()).post('/finance/bank-changes/chg-1/confirm').expect(403);
+    expect(bankDetails.confirm).not.toHaveBeenCalled();
     expect(refunds.requestRefund).not.toHaveBeenCalled();
     expect(refunds.checkRefund).not.toHaveBeenCalled();
   });

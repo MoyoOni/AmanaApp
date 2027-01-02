@@ -31,6 +31,9 @@ export const BUYER_VENDOR_VIEW = {
 export const lockOrder = (tx: Pick<Prisma.TransactionClient, '$queryRaw'>, orderId: string) =>
   tx.$queryRaw`SELECT 1 FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
 
+export const lockVendor = (tx: Pick<Prisma.TransactionClient, '$queryRaw'>, vendorId: string) =>
+  tx.$queryRaw`SELECT 1 FROM "vendors" WHERE "id" = ${vendorId} FOR UPDATE`;
+
 @Injectable()
 export class PrismaService extends PrismaClient<typeof clientOptions> implements OnModuleInit, OnModuleDestroy {
   constructor() {

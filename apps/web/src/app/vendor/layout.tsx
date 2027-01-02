@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ClipboardList, FileText, House, ShoppingBag, Truck } from 'lucide-react';
+import { ClipboardList, FileText, House, ShoppingBag, Truck, User } from 'lucide-react';
 import { PortalShell } from '@/components/layout/portal-shell';
 import { useAuthStore } from '@/store/auth';
 import { UserRole } from '@amana/core';
@@ -13,6 +13,7 @@ const vendorNavItems = [
   { label: 'Quotes', href: '/vendor/quotes', icon: <FileText className="w-5 h-5" /> },
   { label: 'Orders', href: '/vendor/orders', icon: <ShoppingBag className="w-5 h-5" /> },
   { label: 'Logistics', href: '/vendor/logistics', icon: <Truck className="w-5 h-5" /> },
+  { label: 'Profile', href: '/vendor/profile', icon: <User className="w-5 h-5" /> },
 ];
 
 export function VendorLayout({ children }: { children: React.ReactNode }) {

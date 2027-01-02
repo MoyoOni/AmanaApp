@@ -15,9 +15,6 @@ export class VendorsService {
     contactPhone: string;
     categories: ProcurementCategory[];
     regions: string[];
-    bankName?: string;
-    bankAccountNo?: string;
-    bankAccountName?: string;
     description?: string;
   }, userId?: string) {
     if (userId && (await this.prisma.vendor.findUnique({ where: { userId } }))) {
@@ -36,9 +33,6 @@ export class VendorsService {
         contactPhone: vendorData.contactPhone,
         categories: vendorData.categories,
         regions: vendorData.regions,
-        bankName: vendorData.bankName,
-        bankAccountNo: vendorData.bankAccountNo,
-        bankAccountName: vendorData.bankAccountName,
         // Note: description field doesn't exist in the schema, so we're excluding it
       },
     });
@@ -125,9 +119,6 @@ export class VendorsService {
     contactPhone: string;
     categories: ProcurementCategory[];
     regions: string[];
-    bankName?: string;
-    bankAccountNo?: string;
-    bankAccountName?: string;
     description?: string;
   }>) {
     const vendor = await this.prisma.vendor.findUnique({

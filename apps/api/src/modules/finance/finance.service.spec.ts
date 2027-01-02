@@ -69,7 +69,7 @@ describe('FinanceService', () => {
 
   describe('paying the vendor', () => {
     const delivered = { event: 'ORDER_STATUS_CHANGED_TO_DELIVERED', actorId: 'admin-1' };
-    const vendor = { id: 'ven-1', legalName: 'Test Vendor', bankName: 'GTB', bankAccountNo: '1234567890', bankAccountName: 'Test Vendor' };
+    const vendor = { id: 'ven-1', legalName: 'Test Vendor', bankName: 'GTB', bankAccountNo: '1234567890', bankAccountName: 'Test Vendor', bankChanges: [{ confirmedAt: new Date() }] };
     const order = {
       id: 'ord-1',
       number: 1001,
@@ -144,6 +144,8 @@ describe('FinanceService', () => {
       ['is partly paid', { payments: [{ id: 'pay-1', amount: 499999, refunds: [] }] }, 'does not match'],
       ['was paid twice', { payments: [...order.payments, { id: 'pay-2', amount: 500000, refunds: [] }] }, 'does not match'],
       ['has a refund in progress', { payments: [{ id: 'pay-1', amount: 500000, refunds: [{ amount: 1, status: 'PENDING' }] }] }, 'refund on this order is not finished'],
+      ['has new bank details', { quote: { vendor: { ...vendor, bankChanges: [{ confirmedAt: null }] } } }, 'not confirmed the vendor’s bank details'],
+      ['has bank details nobody recorded', { quote: { vendor: { ...vendor, bankChanges: [] } } }, 'not confirmed the vendor’s bank details'],
       ['has no vendor', { quote: { vendor: null } }, 'no complete bank details'],
       ...['bankName', 'bankAccountNo', 'bankAccountName'].map((field): [string, object, string] => [
         `has a vendor without ${field}`, { quote: { vendor: { ...vendor, [field]: null } } }, 'no complete bank details',

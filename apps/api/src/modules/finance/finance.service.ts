@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { keptAmount } from '@amana/core';
-import { lockOrder, PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
+import { lockOrder, lockVendor, PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import { OrderStatus, PaymentStatus, Prisma, RefundStatus, RequestStatus } from '@prisma/client';
 
 const DELIVERED_EVENT = `ORDER_STATUS_CHANGED_TO_${OrderStatus.DELIVERED}`;
@@ -10,7 +10,14 @@ const HELD_STATUSES = [PaymentStatus.PAID, PaymentStatus.IN_ESCROW];
 const REFUND_AMOUNTS = { select: { amount: true, status: true } } satisfies Prisma.Payment$refundsArgs;
 
 const PAYOUT_DETAILS = {
-  quote: { select: { vendor: { omit: WITH_BANK_DETAILS } } },
+  quote: {
+    select: {
+      vendor: {
+        omit: WITH_BANK_DETAILS,
+        include: { bankChanges: { select: { confirmedAt: true }, orderBy: { createdAt: 'desc' }, take: 1 } },
+      },
+    },
+  },
   disputes: { select: { id: true }, take: 1 },
   events: {
     where: { event: { in: [DELIVERED_EVENT, DISPUTED_EVENT] } },
@@ -56,6 +63,7 @@ function findPayoutProblem(order: PayoutOrder): string | null {
     return 'The money received does not match the order total';
   }
   if (!vendor?.bankName || !vendor.bankAccountNo || !vendor.bankAccountName) return NO_BANK_DETAILS;
+  if (!vendor.bankChanges[0]?.confirmedAt) return 'Finance has not confirmed the vendor’s bank details yet';
   return null;
 }
 
@@ -124,6 +132,9 @@ export class FinanceService {
       return await this.prisma.$transaction(async (tx) => {
         // So that a refund cannot start while the money is being released
         await lockOrder(tx, orderId);
+        const assigned = await tx.order.findUnique({ where: { id: orderId }, select: { quote: { select: { vendorId: true } } } });
+        // Nor may the bank details change
+        if (assigned?.quote.vendorId) await lockVendor(tx, assigned.quote.vendorId);
         const order = await tx.order.findUnique({ where: { id: orderId }, include: PAYOUT_DETAILS });
         if (!order) throw new NotFoundException('Order not found');
         const problem = findPayoutProblem(order);

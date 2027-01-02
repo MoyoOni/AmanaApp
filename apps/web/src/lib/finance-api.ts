@@ -52,7 +52,29 @@ export interface PayoutDue {
   problem: string | null;
 }
 
+// Bank details that a vendor saved and Finance has not confirmed
+export interface BankChange {
+  id: string;
+  vendorName: string;
+  callName: string | null;
+  callPhone: string | null;
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountName: string;
+  previousBankName: string | null;
+  previousBankAccountNo: string | null;
+  createdAt: string;
+}
+
 export const financeApi = {
+  getBankChanges(): Promise<BankChange[]> {
+    return apiClient.get('/finance/bank-changes');
+  },
+
+  confirmBankChange(id: string) {
+    return apiClient.post(`/finance/bank-changes/${id}/confirm`);
+  },
+
   getPayoutsDue(): Promise<PayoutDue[]> {
     return apiClient.get('/finance/payouts/due');
   },
