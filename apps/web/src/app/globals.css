@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Tailwind skips packages linked through node_modules, so their classes must be listed */
+@source "../../../../packages/ui/src";
+
 @theme {
   --color-primary: #0F4C75;
   --color-primary-dark: #0a3558;
