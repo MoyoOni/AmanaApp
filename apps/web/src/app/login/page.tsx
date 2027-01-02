@@ -154,6 +154,9 @@ function LoginForm() {
                 {errors.password && (
                   <p className="text-signal text-sm mt-1">{errors.password.message}</p>
                 )}
+                <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:text-primary-dark">
+                  Forgot password?
+                </Link>
               </div>
             </>
           )}
