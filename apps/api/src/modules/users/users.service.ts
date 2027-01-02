@@ -73,6 +73,7 @@ export class UsersService {
 
   async deactivate(targetId: string, actor: AuthUser, ipAddress: string) {
     if (actor.role !== UserRole.ADMIN) throw new ForbiddenException();
+    if (actor.id === targetId) throw new ForbiddenException('Another Admin must switch off your account');
     
     const user = await this.prisma.user.findUnique({
       where: { id: targetId },

@@ -325,6 +325,43 @@ describe('AuthService', () => {
     });
   });
 
+  describe('staff invitations', () => {
+    const person = { id: 'staff-1', email: 'ngozi@amana.ng', name: 'Ngozi' };
+
+    it('emails a link that works for three days', async () => {
+      senderMock.canSendEmail.mockReturnValue(true);
+      await service.sendStaffInvitation(person);
+      const [key, seconds, userId] = redisMock.setex.mock.calls[0];
+      expect([seconds, userId]).toEqual([3 * 24 * 60 * 60, 'staff-1']);
+      expect(senderMock.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ to: person.email, text: expect.stringContaining(`/reset-password?token=${key.replace('pwd:reset:', '')}`) }),
+      );
+    });
+
+    it('refuses on the live site while no email can be sent', async () => {
+      senderMock.canSendEmail.mockReturnValue(false);
+      configMock.get.mockReturnValueOnce('production');
+      await expect(service.sendStaffInvitation(person)).rejects.toThrow('email service is not set up');
+    });
+  });
+
+  describe('resetPassword', () => {
+    it('saves the new password, and ends the link and the other sessions', async () => {
+      redisMock.get.mockResolvedValue('user-1');
+      await service.resetPassword('token-1', 'a-new-password');
+      const { passwordHash } = prismaMock.user.update.mock.calls[0][0].data;
+      expect(bcrypt.compareSync('a-new-password', passwordHash)).toBe(true);
+      expect(redisMock.del).toHaveBeenCalledWith('pwd:reset:token-1');
+      expect(prismaMock.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    });
+
+    it('refuses a link that was used or is too old', async () => {
+      redisMock.get.mockResolvedValue(null);
+      await expect(service.resetPassword('token-1', 'a-new-password')).rejects.toThrow('expired or was already used');
+      expect(prismaMock.user.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('forgotPassword', () => {
     it('always returns same message regardless of email existence', async () => {
       prismaMock.user.findUnique.mockResolvedValue(null);

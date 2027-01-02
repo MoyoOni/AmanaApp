@@ -6,6 +6,7 @@ import {
   NotFoundException,
   BadRequestException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -27,7 +28,9 @@ import type { LoginDto } from './dto/login.dto';
 const BCRYPT_ROUNDS = 10;
 const RESET_TOKEN_TTL_SECONDS = 30 * 60; // 30 minutes
 const RESET_EMAIL_PAUSE_SECONDS = 60;
+const INVITATION_TTL_SECONDS = 3 * 24 * 60 * 60; // 3 days
 const MFA_PENDING_TTL_SECONDS = 5 * 60; // 5 minutes
+export const NO_EMAIL_SERVICE = 'The email service is not set up yet, so nobody can be invited';
 const isMfaMandatory = (role: UserRole) => role === UserRole.ADMIN || role === UserRole.FINANCE;
 
 @Injectable()
@@ -385,6 +388,28 @@ export class AuthService {
     } else {
       this.logger.warn(`[DEV ONLY] Password reset link for ${email}: ${link}`);
     }
+  }
+
+  // The first password of a staff account. Later ones go through forgotPassword.
+  async sendStaffInvitation(user: { id: string; email: string; name: string }) {
+    const token = uuidv4();
+    await this.redis.setex(`pwd:reset:${token}`, INVITATION_TTL_SECONDS, user.id);
+    const link = `${webAppUrl()}/reset-password?token=${token}`;
+    if (!this.canInviteStaff()) throw new ServiceUnavailableException(NO_EMAIL_SERVICE);
+    if (!this.sender.canSendEmail()) {
+      this.logger.warn(`[DEV ONLY] Staff invitation link for ${user.email}: ${link}`);
+      return;
+    }
+    await this.sender.sendEmail({
+      to: user.email,
+      subject: 'Your Amana staff account',
+      text: `Hello ${user.name},\n\nYou now have a staff account at Amana. Open this link within 3 days to choose your password:\n\n${link}\n\nWhen you sign in, you set up an authenticator app on your phone. You need it every time.\n\nAmana`,
+      key: token,
+    });
+  }
+
+  canInviteStaff() {
+    return this.sender.canSendEmail() || this.config.get('NODE_ENV') !== 'production';
   }
 
   async resetPassword(token: string, newPassword: string) {

@@ -11,6 +11,8 @@ export interface JwtPayload {
   sub: string;
   email: string;
   role: UserRole;
+  // In seconds, added when the token is signed
+  iat?: number;
 }
 
 export interface AuthUser {
@@ -36,9 +38,13 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     if (!payload.sub || !payload.role) throw new UnauthorizedException();
 
     // Checked on every request, so that access ends at once instead of when the token expires
-    const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, select: ACCOUNT_ACCESS_SELECT });
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, select: { ...ACCOUNT_ACCESS_SELECT, sessionsEndedAt: true } });
     assertAccountAccess(user);
+    if (user.sessionsEndedAt && (payload.iat ?? 0) * 1000 < user.sessionsEndedAt.getTime()) {
+      throw new UnauthorizedException('Please sign in again');
+    }
 
-    return { id: payload.sub, email: payload.email, role: payload.role };
+    // The role of today, not the one they had when they signed in
+    return { id: payload.sub, email: payload.email, role: user.role };
   }
 }

@@ -37,6 +37,21 @@ describe('JwtStrategy', () => {
     await expect(strategy.validate(payload)).resolves.toHaveProperty('id', 'user-1');
   });
 
+  it('should use the role someone has now, not the one they signed in with', async () => {
+    prisma.user.findUnique.mockResolvedValue({ isActive: true, role: UserRole.BUYER, vendorProfile: null });
+
+    await expect(strategy.validate(payload)).resolves.toHaveProperty('role', UserRole.BUYER);
+  });
+
+  it('should refuse a token from before someone’s sessions were ended', async () => {
+    const ended = new Date('2027-01-04T10:00:00Z');
+    prisma.user.findUnique.mockResolvedValue({ isActive: true, role: UserRole.ADMIN, vendorProfile: null, sessionsEndedAt: ended });
+    const signedAt = (seconds: number) => strategy.validate({ ...payload, iat: ended.getTime() / 1000 + seconds });
+
+    await expect(signedAt(-1)).rejects.toThrow(UnauthorizedException);
+    await expect(signedAt(1)).resolves.toHaveProperty('id', 'user-1');
+  });
+
   it.each([
     ['a deleted user', null],
     ['a deactivated user', { isActive: false, role: UserRole.BUYER, vendorProfile: null }],
