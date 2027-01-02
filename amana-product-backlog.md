@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 11 P0 · 15 P1 · 8 P2 · 1 P3
+**Open tasks:** 11 P0 · 15 P1 · 7 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 48
+**Built, waiting for someone else to check:** 49
 
 ---
 
@@ -138,7 +138,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-04 is decided.
 | AM-051 | 🟡 P2 | M | **Working reports and CSV export** | Run Report, Generate Report and Export Data do nothing. GMV includes cancelled orders. | Reports use the chosen dates, exports download, and GMV has an agreed definition. | PRD 3.11 | ⬜ |
 | AM-052 | 🟡 P2 | M | **Fee settings** | Commission rates are written in the code. | Finance can change rates by category, with history. | PRD 3.7 | ⬜ |
 | AM-053 | 🟡 P2 | L | **Agent screens** | Agents have no screens. | New Request, Collect Payment and View Projects, with SMS receipts. Needs AM-005. | PRD 3.12, DRD 2.5 | ⬜ |
-| AM-054 | 🟡 P2 | L | **Work offline** | There is no offline message, saved form or sync. | A request filled in offline is sent when the connection returns. | PRD 3.2, DRD 2.1 | ⬜ |
+| AM-054 | 🟡 P2 | L | **Work offline** | There is no offline message, saved form or sync. | A request filled in offline is sent when the connection returns. | PRD 3.2, DRD 2.1 | 🔄 Built, needs a check |
 | AM-055 | 🟡 P2 | M | **Bundle pages by tier** | No detail page, item list, add-ons or Basic/Standard/Pro layout. | Matches DRD 2.2. | PRD 3.3, DRD 2.2 | 🔄 Built, needs a check |
 | AM-056 | 🟡 P2 | M | **Link bundles to vendors and regions** | Not in the data model. | Staff can set a vendor pool per bundle. | PRD 3.3 | ⬜ |
 | AM-057 | 🟡 P2 | S | **Two-factor settings for buyers and vendors** | The Manage link on the profile leads to "page not found". | Users can turn it on and off. | PRD 3.1 | 🔄 Built, needs a check |

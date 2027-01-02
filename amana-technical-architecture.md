@@ -68,7 +68,7 @@ The system is a **modular monolith**: one NestJS API, divided into modules by bu
 - **Styling:** Tailwind CSS 4 with shared components in `packages/ui`
 - **State Management:** TanStack Query for server data, Zustand for the signed-in user
 - **API Client:** Axios. It renews an expired access token once and repeats the request
-- **Installable app:** `next-pwa`. Sending requests made offline is **Planned** (AM-054)
+- **Installable app:** `next-pwa`, in production builds only. The request form and My Requests open without a connection. A request or draft made offline stays in the browser's local storage and is sent when the connection returns. Pages and code are stored on the device; API answers are not
 
 #### Repository
 - **Workspace:** pnpm monorepo with `apps/web`, `apps/api`, `apps/admin`, and `packages/core`, `packages/ui` and `packages/config`
