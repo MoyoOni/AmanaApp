@@ -139,7 +139,7 @@ Each module is in `apps/api/src/modules/`.
 | `finance` | View-only payments and totals, fee calculation, payout preparation, reconciliation export | Escrow release, settlement and refunds from the Finance page |
 | `disputes` | Raising, investigating, resolving and closing disputes, with figures | Evidence files |
 | `reporting` | Reports in section 5.1 | Scheduled reports, export |
-| `integrations` | Starting a Paystack payment, saving signed confirmations as paid, refund calls | Moving the order on after payment (AM-020); Paystack's newer `Paystack-Signature` header |
+| `integrations` | Starting a Paystack payment, moving the order to Paid on a signed confirmation, refund calls | Paystack's newer `Paystack-Signature` header |
 | `payments` | Empty | AM-020 |
 | `notifications` | Empty | Email, SMS and in-app messages (AM-040) |
 | `agents` | Registration, profile, cash limit | Cash collection is switched off (AM-005) |
