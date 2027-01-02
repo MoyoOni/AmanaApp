@@ -96,6 +96,9 @@ export const ORDER_STATUS_TRANSITIONS = {
   REFUNDED: [],
 } as const satisfies Record<keyof typeof OrderStatus, readonly (keyof typeof OrderStatus)[]>;
 
+// An order exists once the buyer approves a quote, but work on it starts only after payment
+export const UNPAID_ORDER_STATUSES = ['CONFIRMED', 'PENDING_PAYMENT'] as const satisfies readonly (keyof typeof OrderStatus)[];
+
 // What the buyer sees on the request once its order moves on. Other order steps leave it as it is.
 export const REQUEST_STATUS_FOR_ORDER: Partial<Record<keyof typeof OrderStatus, keyof typeof RequestStatus>> = {
   IN_FULFILMENT: 'FULFILMENT',

@@ -5,12 +5,16 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@amana/ui';
 import { adminApi, type AdminOrder } from '@/lib/admin-api';
 import { logisticsApi, type Shipment } from '@/lib/logistics-api';
-import { ShipmentStatus } from '@amana/core';
+import { OrderStatus, ShipmentStatus, UNPAID_ORDER_STATUSES } from '@amana/core';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import { readableCode, orderRef } from '@/lib/status';
+
+// Delivery starts only after payment
+const canShip = ({ quote, status }: AdminOrder) =>
+  Boolean(quote.vendorId) && status !== OrderStatus.CANCELLED && !UNPAID_ORDER_STATUSES.some((unpaid) => unpaid === status);
 
 export default function AdminLogisticsPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
@@ -52,7 +56,7 @@ export default function AdminLogisticsPage() {
 
   const openCreateForm = async () => {
     try {
-      setOrders((await adminApi.getEveryOrder()).filter((order) => order.quote.vendorId));
+      setOrders((await adminApi.getEveryOrder()).filter(canShip));
       setShowCreateForm(true);
     } catch (error) {
       toast.error(errorMessage(error, 'The orders could not be loaded. Please try again.'));
@@ -174,7 +178,7 @@ export default function AdminLogisticsPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   required
                 >
-                  <option value="">Choose an order</option>
+                  <option value="">Choose a paid order</option>
                   {orders.map((order) => (
                     <option key={order.id} value={order.id}>
                       {orderRef(order)}: {order.quote.vendor?.legalName} to {order.buyer.name}

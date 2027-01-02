@@ -13,6 +13,8 @@ describe('OrdersService', () => {
   };
   const prisma = {
     quote: { findFirst: jest.fn() },
+    order: { findUnique: jest.fn() },
+    orderEvent: { create: jest.fn() },
     $transaction: jest.fn((run: (client: typeof tx) => unknown) => run(tx)),
   };
 
@@ -93,6 +95,15 @@ describe('OrdersService', () => {
 
       await expect(ordersService.createFromQuote('quote-id', 'buyer-id')).rejects.toThrow(BadRequestException);
       expect(tx.order.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('trackFulfillment', () => {
+    it.each([OrderStatus.CONFIRMED, OrderStatus.PENDING_PAYMENT])('should refuse progress on a %s order', async (status) => {
+      prisma.order.findUnique.mockResolvedValue({ id: 'ord-1', status });
+
+      await expect(ordersService.trackFulfillment('ord-1', { stage: 'packed', status: 'done' })).rejects.toThrow('not paid');
+      expect(prisma.orderEvent.create).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
-import { ORDER_STATUS_TRANSITIONS, REQUEST_STATUS_FOR_ORDER, QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
+import { ORDER_STATUS_TRANSITIONS, REQUEST_STATUS_FOR_ORDER, QUOTE_APPROVAL_REQUEST_STATUSES, UNPAID_ORDER_STATUSES } from '@amana/core';
 import { OrderStatus, Prisma, QuoteStatus, RequestStatus, UserRole } from '@prisma/client';
 
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
@@ -224,6 +224,10 @@ export class OrdersService {
 
     if (!order) {
       throw new Error(`Order ${id} not found`);
+    }
+
+    if (UNPAID_ORDER_STATUSES.some((unpaid) => unpaid === order.status)) {
+      throw new BadRequestException('The buyer has not paid for this order yet, so work cannot start');
     }
 
     // Log the fulfillment progress as an order event

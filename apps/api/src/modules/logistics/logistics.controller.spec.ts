@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ShipmentStatus, UserRole } from '@prisma/client';
 
@@ -9,11 +9,12 @@ import { LogisticsService } from './logistics.service';
 
 describe('LogisticsController vendor access', () => {
   const prisma = {
-    order: { count: jest.fn() },
+    order: { count: jest.fn(), findUnique: jest.fn() },
     shipment: {
       create: jest.fn(),
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      findUniqueOrThrow: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
     },
@@ -26,6 +27,8 @@ describe('LogisticsController vendor access', () => {
   beforeEach(async () => {
     jest.resetAllMocks();
     prisma.$transaction.mockImplementation((run: (tx: typeof prisma) => unknown) => run(prisma));
+    prisma.order.findUnique.mockResolvedValue({ status: 'PAID' });
+    prisma.shipment.findUniqueOrThrow.mockResolvedValue({ order: { status: 'PAID' } });
     const moduleRef = await Test.createTestingModule({
       controllers: [LogisticsController],
       providers: [LogisticsService, { provide: PrismaService, useValue: prisma }],
@@ -40,6 +43,29 @@ describe('LogisticsController vendor access', () => {
       controller.createShipment({ orderId: 'ord-1', vendorId: 'vendor-1', deliveryAddress: 'Lagos' }, vendor),
     ).rejects.toThrow(ForbiddenException);
     expect(prisma.shipment.create).not.toHaveBeenCalled();
+  });
+
+  it.each(['CONFIRMED', 'PENDING_PAYMENT', 'CANCELLED'])('should not start delivery of a %s order, even for staff', async (status) => {
+    prisma.order.findUnique.mockResolvedValue({ status });
+    const staff = { ...vendor, role: UserRole.ADMIN };
+
+    await expect(
+      controller.createShipment({ orderId: 'ord-1', vendorId: 'vendor-1', deliveryAddress: 'Lagos' }, staff),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.shipment.create).not.toHaveBeenCalled();
+  });
+
+  it('should not send out or deliver a shipment before payment, but let it be marked as failed', async () => {
+    prisma.shipment.findUnique.mockResolvedValue({ id: 's-1', vendor: { userId: 'user-1' } });
+    prisma.shipment.findUniqueOrThrow.mockResolvedValue({ order: { status: 'PENDING_PAYMENT' } });
+    prisma.shipment.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(controller.updateShipmentStatus('s-1', ShipmentStatus.IN_TRANSIT, vendor)).rejects.toThrow('not paid');
+    await expect(controller.updateShipment('s-1', { status: ShipmentStatus.DELIVERED }, vendor)).rejects.toThrow('not paid');
+    expect(prisma.shipment.updateMany).not.toHaveBeenCalled();
+
+    await controller.updateShipmentStatus('s-1', ShipmentStatus.FAILED, vendor);
+    expect(prisma.shipment.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('should let the owner update tracking but not verify delivery', async () => {

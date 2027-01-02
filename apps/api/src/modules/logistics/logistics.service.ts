@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { UNPAID_ORDER_STATUSES } from '@amana/core';
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
-import { ShipmentStatus, UserRole } from '@prisma/client';
+import { OrderStatus, ShipmentStatus, UserRole } from '@prisma/client';
+
+const isUnpaid = (status: OrderStatus) => UNPAID_ORDER_STATUSES.some((unpaid) => unpaid === status);
 
 @Injectable()
 export class LogisticsService {
@@ -23,6 +26,11 @@ export class LogisticsService {
     trackingRef?: string;
     eta?: Date;
   }, actorId: string) {
+    const order = await this.prisma.order.findUnique({ where: { id: data.orderId }, select: { status: true } });
+    if (!order) throw new NotFoundException('Order not found');
+    if (isUnpaid(order.status)) throw new BadRequestException('The buyer has not paid for this order yet, so delivery cannot start');
+    if (order.status === OrderStatus.CANCELLED) throw new BadRequestException('This order was cancelled');
+
     return this.prisma.shipment.create({
       data: {
         orderId: data.orderId,
@@ -103,6 +111,10 @@ export class LogisticsService {
     verifiedBy?: string;
   }, actorId: string) {
     return this.prisma.$transaction(async (tx) => {
+      if (data.status === ShipmentStatus.IN_TRANSIT || data.status === ShipmentStatus.DELIVERED) {
+        const { order } = await tx.shipment.findUniqueOrThrow({ where: { id }, select: { order: { select: { status: true } } } });
+        if (isUnpaid(order.status)) throw new BadRequestException('The buyer has not paid for this order yet, so it cannot be delivered');
+      }
       if (data.status !== undefined) {
         const { count } = await tx.shipment.updateMany({
           where: { id, status: { not: data.status } },
