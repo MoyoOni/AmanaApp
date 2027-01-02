@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
 import { authApi } from '@/lib/queries';
-import { roleHome } from '@/lib/role-home';
+import { pageAfterLogin } from '@/lib/role-home';
 import { useAuthStore } from '@/store/auth';
 
 const loginSchema = z.object({
@@ -66,7 +66,7 @@ function LoginForm() {
         
         setAuth(result.user, result.accessToken, result.refreshToken);
         toast.success('Login successful!');
-        router.push(callbackUrl || roleHome(result.user.role));
+        router.push(pageAfterLogin(callbackUrl, result.user.role));
         router.refresh();
       } else {
         // Initial login
@@ -89,7 +89,7 @@ function LoginForm() {
           // Direct login successful
           setAuth(result.user, result.accessToken, result.refreshToken);
           toast.success('Login successful!');
-          router.push(callbackUrl || roleHome(result.user.role));
+          router.push(pageAfterLogin(callbackUrl, result.user.role));
           router.refresh();
         }
       }

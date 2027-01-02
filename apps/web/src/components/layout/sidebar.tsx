@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { cn } from '@amana/ui';
 import { useAuthStore } from '@/store/auth';
-import { authApi } from '@/lib/queries';
+import { useLogout } from '@/lib/use-logout';
 import { UserRole } from '@amana/core';
 
 export interface NavItem {
@@ -165,22 +165,14 @@ interface SidebarProps {
 
 export function Sidebar({ navItems = defaultNavItems, isOpen = false, onClose }: SidebarProps = {}) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
 
   // Determine nav items based on user role
   const effectiveNavItems = user?.role === UserRole.ADMIN || user?.role === UserRole.FINANCE 
     ? adminNavItems 
     : navItems;
 
-  const handleLogout = async () => {
-    const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refresh_token') : null;
-    if (refreshToken) {
-      await authApi.logout(refreshToken).catch(() => null);
-    }
-    logout();
-    router.push('/login');
-  };
+  const handleLogout = useLogout();
 
   return (
     <>

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import { Button } from '@amana/ui';
+import { useLogout } from '@/lib/use-logout';
 import { useAuthStore } from '@/store/auth';
 import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
@@ -11,6 +13,7 @@ import type { UserProfile } from '@/types';
 
 export default function ProfilePage() {
   const { isHydrated, isAuthenticated } = useAuthStore();
+  const signOut = useLogout();
   const { data: profile, isLoading, isError, refetch } = useQuery<UserProfile>({
     queryKey: ['profile'],
     queryFn: authApi.me,
@@ -111,7 +114,10 @@ export default function ProfilePage() {
             </div>
           </Card>
 
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" onClick={signOut}>
+              Sign out
+            </Button>
             <Link 
               href="/dashboard" 
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"

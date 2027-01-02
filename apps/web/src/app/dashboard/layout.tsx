@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useAuthStore } from '@/store/auth';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar, BottomNav } from '@/components/layout/sidebar';
 
 export default function DashboardLayout({
@@ -12,12 +12,13 @@ export default function DashboardLayout({
 }) {
   const { isHydrated, isAuthenticated } = useAuthStore();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (isHydrated && !isAuthenticated) {
-      router.push('/login');
+      router.push(`/login?callbackUrl=${encodeURIComponent(pathname + window.location.search)}`);
     }
-  }, [isHydrated, isAuthenticated, router]);
+  }, [isHydrated, isAuthenticated, pathname, router]);
 
   if (!isHydrated || !isAuthenticated) {
     return (
