@@ -1,5 +1,5 @@
 import { Controller, Post, Get, Body, UseGuards, BadRequestException } from '@nestjs/common';
-import { UnityFundService, CreateFundingPoolDto, CreateInvestmentDto } from './unityfund.service';
+import { UnityFundService, CreateFundingPoolDto } from './unityfund.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -30,15 +30,5 @@ export class UnityFundController {
     return this.unityfundService.getActivePools();
   }
 
-  @Post('invest')
-  // Open to any authenticated user 
-  async invest(
-    @CurrentUser() user: AuthUser,
-    @Body() data: CreateInvestmentDto
-  ) {
-    if (data.amount <= 0) {
-      throw new BadRequestException('Investment amount must be positive');
-    }
-    return this.unityfundService.invest(user.id, data);
-  }
+  // Investing has no route in this release: see AM-006 in the product backlog
 }

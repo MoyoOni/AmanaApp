@@ -1,5 +1,5 @@
 import { Controller, Post, Get, Body, Param, UseGuards, ForbiddenException, Patch, BadRequestException } from '@nestjs/common';
-import { AgentsService, OfflineRequestDto, CashCollectionDto } from './agents.service';
+import { AgentsService, OfflineRequestDto } from './agents.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -51,18 +51,5 @@ export class AgentsController {
     return this.agentsService.syncOfflineRequests(user.id, requests);
   }
 
-  @Post('collect-cash')
-  @Roles(UserRole.AGENT)
-  async collectCash(
-    @CurrentUser() user: AuthUser,
-    @Body() data: CashCollectionDto
-  ) {
-    if (!data.amount || data.amount <= 0) {
-      throw new BadRequestException('Valid amount is required');
-    }
-    if (!data.orderId) {
-      throw new BadRequestException('Order ID is required');
-    }
-    return this.agentsService.recordCashCollection(user.id, data);
-  }
+  // Cash collection has no route until it is safe to use: see AM-005 in the product backlog
 }
