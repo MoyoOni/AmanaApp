@@ -89,6 +89,7 @@ export class FinanceService {
       where: { status },
       // Gateway metadata can hold the buyer's phone number
       omit: { gatewayMetadata: true, idempotencyKey: true },
+      include: { order: { select: { number: true } } },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });

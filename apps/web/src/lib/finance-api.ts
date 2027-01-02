@@ -4,7 +4,7 @@ import { apiClient } from './api-client';
 
 export interface Payment {
   id: string;
-  orderId: string;
+  order: { number: number };
   amount: number;
   currency: string;
   status: PaymentStatus;

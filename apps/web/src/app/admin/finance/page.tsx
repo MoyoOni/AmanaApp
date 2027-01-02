@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { financeApi, type EscrowTotal, type Payment } from '@/lib/finance-api';
 import { LoadState } from '@/components/ui/load-state';
-import { readableCode, formatDate } from '@/lib/status';
+import { readableCode, formatDate, orderRef } from '@/lib/status';
 
 const formatAmount = (amount: number, currency: string) =>
   new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
@@ -101,7 +101,6 @@ export default function AdminFinancePage() {
           <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gateway</th>
@@ -113,11 +112,10 @@ export default function AdminFinancePage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {payments.map((payment) => (
                 <tr key={payment.id} className="hover:bg-gray-50">
-                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{payment.id.substring(0, 8)}...</td>
-                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.orderId.substring(0, 8)}...</td>
+                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{orderRef(payment.order)}</td>
                   <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatAmount(payment.amount, payment.currency)}</td>
-                  <td data-label="Gateway" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.gateway}</td>
-                  <td data-label="Type" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{payment.type}</td>
+                  <td data-label="Gateway" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{readableCode(payment.gateway)}</td>
+                  <td data-label="Type" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{readableCode(payment.type)}</td>
                   <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={payment.status} />
                   </td>
@@ -128,7 +126,7 @@ export default function AdminFinancePage() {
               ))}
               {payments.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-4 text-center text-sm text-gray-500">
+                  <td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-500">
                     No payments found
                   </td>
                 </tr>
