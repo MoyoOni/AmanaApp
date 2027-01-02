@@ -95,11 +95,7 @@ export class FinanceService {
    */
   async getPayoutsDue() {
     const orders = await this.prisma.order.findMany({
-      where: {
-        status: OrderStatus.DELIVERED,
-        // Nothing is owed to the vendor once the buyer has everything back
-        OR: [{ payments: { some: { status: { in: HELD_STATUSES } } } }, { payments: { none: { status: PaymentStatus.REFUNDED } } }],
-      },
+      where: { status: OrderStatus.DELIVERED },
       include: PAYOUT_DETAILS,
       orderBy: { updatedAt: 'asc' },
     });

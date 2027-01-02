@@ -7,8 +7,8 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { OrderStatus, PaymentStatus, Prisma, RefundStatus, RequestStatus } from '@prisma/client';
-import { keptAmount, refundableAmount } from '@amana/core';
+import { OrderStatus, PaymentStatus, Prisma, RefundStatus } from '@prisma/client';
+import { keptAmount, refundableAmount, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
 import { isAxiosError } from 'axios';
 import { z } from 'zod';
 
@@ -23,7 +23,7 @@ const LIST_SIZE = 100;
 const ARRIVAL_MS = 60 * 60 * 1000;
 
 const HELD_STATUSES: PaymentStatus[] = [PaymentStatus.PAID, PaymentStatus.IN_ESCROW];
-const BEFORE_DELIVERY = [OrderStatus.CONFIRMED, OrderStatus.PENDING_PAYMENT, OrderStatus.PAID, OrderStatus.IN_FULFILMENT];
+const BEFORE_DELIVERY: OrderStatus[] = [OrderStatus.CONFIRMED, OrderStatus.PENDING_PAYMENT, OrderStatus.PAID, OrderStatus.IN_FULFILMENT];
 
 const idSchema = z.union([z.number(), z.string()]).transform(String);
 const refundSchema = z.object({ id: idSchema, status: z.string() });
@@ -220,7 +220,11 @@ export class RefundsService {
         select: { id: true, amount: true, refunds: { select: { amount: true, status: true } } },
       });
       if (payments.every((held) => refundableAmount(held) === 0)) {
-        await this.cancelBeforeDelivery(tx, payment.orderId, requestedById, id);
+        // Work must stop as soon as Paystack accepts the refund. A delivered order waits until the buyer has the money.
+        await this.endOrder(tx, payment.orderId, requestedById, id, BEFORE_DELIVERY, OrderStatus.CANCELLED);
+        if (payments.every((held) => keptAmount(held) === 0)) {
+          await this.endOrder(tx, payment.orderId, requestedById, id, [OrderStatus.DELIVERED], OrderStatus.REFUNDED);
+        }
       }
       if (payments.some((held) => held.id === payment.id && keptAmount(held) === 0)) {
         await tx.payment.update({ where: { id: payment.id }, data: { status: PaymentStatus.REFUNDED } });
@@ -229,21 +233,24 @@ export class RefundsService {
     return { status, isReceived: true };
   }
 
-  // Happens as soon as Paystack accepts a full refund, so that the vendor does not keep working
-  private async cancelBeforeDelivery(tx: Prisma.TransactionClient, orderId: string, actorId: string, refundId: string) {
+  private async endOrder(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    actorId: string,
+    refundId: string,
+    from: OrderStatus[],
+    newStatus: 'CANCELLED' | 'REFUNDED',
+  ) {
     const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true, requestId: true } });
-    const cancelled = await tx.order.updateMany({
-      where: { id: orderId, status: { in: BEFORE_DELIVERY } },
-      data: { status: OrderStatus.CANCELLED },
-    });
-    if (cancelled.count === 0) return;
-    await tx.request.update({ where: { id: order.requestId }, data: { status: RequestStatus.CANCELLED } });
+    const ended = await tx.order.updateMany({ where: { id: orderId, status: { in: from } }, data: { status: newStatus } });
+    if (ended.count === 0) return;
+    await tx.request.update({ where: { id: order.requestId }, data: { status: REQUEST_STATUS_FOR_ORDER[newStatus] } });
     await tx.orderEvent.create({
       data: {
         orderId,
         actorId,
-        event: `ORDER_STATUS_CHANGED_TO_${OrderStatus.CANCELLED}`,
-        metadata: { previousStatus: order.status, newStatus: OrderStatus.CANCELLED, refundId },
+        event: `ORDER_STATUS_CHANGED_TO_${newStatus}`,
+        metadata: { previousStatus: order.status, newStatus, refundId },
       },
     });
   }

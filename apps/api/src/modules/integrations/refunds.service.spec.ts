@@ -113,13 +113,35 @@ describe('RefundsService', () => {
       expect(prisma.order.updateMany).toHaveBeenCalled();
     });
 
-    it('should not write a cancellation for an order that is already delivered', async () => {
-      prisma.order.updateMany.mockResolvedValue({ count: 0 });
-      answer('processed');
-      after({ amount: 1000, status: 'PROCESSED' });
-      await refund(1000);
-      expect(prisma.request.update).not.toHaveBeenCalled();
-      expect(prisma.orderEvent.create).not.toHaveBeenCalled();
+    describe('after delivery', () => {
+      beforeEach(() => {
+        prisma.order.findUniqueOrThrow.mockResolvedValue({ status: 'DELIVERED', requestId: 'req-1' });
+        prisma.order.updateMany.mockImplementation(({ where }: { where: { status: { in: string[] } } }) =>
+          Promise.resolve({ count: where.status.in.includes('DELIVERED') ? 1 : 0 }),
+        );
+      });
+
+      it('should mark the order as Refunded once the buyer has all the money back', async () => {
+        answer('processed');
+        after({ amount: 1000, status: 'PROCESSED' });
+        await refund(1000);
+        expect(prisma.order.updateMany).toHaveBeenLastCalledWith({
+          where: { id: 'ord-1', status: { in: ['DELIVERED'] } },
+          data: { status: 'REFUNDED' },
+        });
+        expect(prisma.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'CLOSED' } });
+        expect(prisma.orderEvent.create).toHaveBeenCalledTimes(1);
+        expect(prisma.orderEvent.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ event: 'ORDER_STATUS_CHANGED_TO_REFUNDED' }),
+        });
+      });
+
+      it('should leave it Delivered while the refund can still fail', async () => {
+        answer('pending');
+        after({ amount: 1000, status: 'PENDING' });
+        await refund(1000);
+        expect(prisma.orderEvent.create).not.toHaveBeenCalled();
+      });
     });
 
     it('should keep the order when only a second, mistaken payment is refunded', async () => {

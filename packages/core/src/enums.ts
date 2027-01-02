@@ -89,22 +89,22 @@ export const ORDER_STATUS_TRANSITIONS = {
   PENDING_PAYMENT: ['PAID', 'CANCELLED'],
   PAID: ['IN_FULFILMENT', 'CANCELLED'],
   IN_FULFILMENT: ['DELIVERED', 'CANCELLED'],
-  DELIVERED: ['CLOSED', 'DISPUTED'],
+  DELIVERED: ['CLOSED', 'DISPUTED', 'REFUNDED'],
   DISPUTED: ['CLOSED', 'CANCELLED'],
   CLOSED: ['REFUNDED'],
   CANCELLED: [],
   REFUNDED: [],
 } as const satisfies Record<keyof typeof OrderStatus, readonly (keyof typeof OrderStatus)[]>;
 
-// These steps need more than a new status: proof of delivery, and the payment to the vendor
-const CHECKED_ORDER_STEPS: Partial<Record<keyof typeof OrderStatus, keyof typeof OrderStatus>> = {
-  IN_FULFILMENT: 'DELIVERED',
-  DELIVERED: 'CLOSED',
+// These steps need more than a new status: proof of delivery, the payment to the vendor, and a full refund
+const CHECKED_ORDER_STEPS: Partial<Record<keyof typeof OrderStatus, readonly (keyof typeof OrderStatus)[]>> = {
+  IN_FULFILMENT: ['DELIVERED'],
+  DELIVERED: ['CLOSED', 'REFUNDED'],
 };
 
 // The steps staff may choose from a list
 export const orderStatusesByHand = (status: keyof typeof OrderStatus): (keyof typeof OrderStatus)[] =>
-  ORDER_STATUS_TRANSITIONS[status].filter((next) => next !== CHECKED_ORDER_STEPS[status]);
+  ORDER_STATUS_TRANSITIONS[status].filter((next) => !CHECKED_ORDER_STEPS[status]?.includes(next));
 
 // An order exists once the buyer approves a quote, but work on it starts only after payment
 export const UNPAID_ORDER_STATUSES = ['CONFIRMED', 'PENDING_PAYMENT'] as const satisfies readonly (keyof typeof OrderStatus)[];
@@ -116,6 +116,7 @@ export const REQUEST_STATUS_FOR_ORDER: Partial<Record<keyof typeof OrderStatus, 
   CLOSED: 'CLOSED',
   DISPUTED: 'DISPUTED',
   CANCELLED: 'CANCELLED',
+  REFUNDED: 'CLOSED',
 };
 
 // Shipment lifecycle
