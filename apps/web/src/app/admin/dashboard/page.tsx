@@ -22,12 +22,12 @@ export default function AdminDashboardPage() {
         const [statsData, requestData, quoteData] = await Promise.all([
           adminApi.getDashboardStats(),
           adminApi.getRecentRequests(5),
-          adminApi.getAllQuotes(),
+          adminApi.getAllQuotes({ limit: 3 }),
         ]);
         
         setStats(statsData);
         setRecentRequests(requestData);
-        setRecentQuotes(quoteData.slice(0, 3));
+        setRecentQuotes(quoteData.data);
         setLoadFailed(false);
       } catch {
         setLoadFailed(true);

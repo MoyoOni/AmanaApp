@@ -1,71 +1,41 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { adminApi, type AdminOrder } from '@/lib/admin-api';
 import { ORDER_STATUS_TRANSITIONS, OrderStatus, PaymentStatus } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
+import { Pager } from '@/components/ui/pager';
+import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 import { readableCode, orderRef, requestRef } from '@/lib/status';
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<AdminOrder[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [filters, setFilters] = useState({
+  const { rows: orders, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('orders', adminApi.getAllOrders, {
     status: 'all',
     paymentStatus: 'all',
+    unread: false as boolean,
   });
-
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const data = await adminApi.getAllOrders({
-          status: filters.status === 'all' ? undefined : filters.status,
-        });
-        setOrders(data);
-        setLoadFailed(false);
-      } catch {
-        setLoadFailed(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchOrders();
-  }, [filters.status, attempt]);
 
   const handleUpdateStatus = async (id: string, newStatus: AdminOrder['status']) => {
     if (!window.confirm(`Change this order to ${readableCode(newStatus)}?`)) return;
 
     try {
       await adminApi.updateOrderStatus(id, newStatus);
-      // Update the local state
-      setOrders(orders.map(order => 
-        order.id === id ? { ...order, status: newStatus } : order
-      ));
+      await refresh();
     } catch (error) {
       toast.error(errorMessage(error, 'The order could not be changed. Please try again.'));
     }
   };
-
-  const filteredOrders = orders.filter(order => {
-    return (
-      (filters.status === 'all' || order.status === filters.status) &&
-      (filters.paymentStatus === 'all' || order.payments[0]?.status === filters.paymentStatus)
-    );
-  });
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleDateString();
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <>
         <div className="flex items-center justify-center h-64">
@@ -76,7 +46,7 @@ export default function AdminOrdersPage() {
   }
 
   if (loadFailed) {
-    return <LoadState isLoading={false} what="the orders" onRetry={() => setAttempt((count) => count + 1)} />;
+    return <LoadState isLoading={false} what="the orders" onRetry={refresh} />;
   }
 
   return (
@@ -116,6 +86,15 @@ export default function AdminOrdersPage() {
                 </option>
               ))}
             </select>
+
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={filters.unread}
+                onChange={(e) => setFilters({...filters, unread: e.target.checked})}
+              />
+              New messages only
+            </label>
           </div>
         </div>
 
@@ -135,7 +114,7 @@ export default function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredOrders.map((order) => (
+              {orders.map((order) => (
                 <tr key={order.id} className="hover:bg-gray-50">
                   <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{orderRef(order)}</td>
                   <td data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{requestRef(order.request)}</td>
@@ -170,7 +149,7 @@ export default function AdminOrdersPage() {
                   </td>
                 </tr>
               ))}
-              {filteredOrders.length === 0 && (
+              {orders.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-6 py-4 text-center text-sm text-gray-500">
                     No orders found matching your filters
@@ -180,6 +159,7 @@ export default function AdminOrdersPage() {
             </tbody>
           </table>
         </div>
+        <Pager {...pager} />
       </Card>
     </>
   );

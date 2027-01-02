@@ -52,7 +52,7 @@ export default function AdminLogisticsPage() {
 
   const openCreateForm = async () => {
     try {
-      setOrders((await adminApi.getAllOrders()).filter((order) => order.quote.vendorId));
+      setOrders((await adminApi.getEveryOrder()).filter((order) => order.quote.vendorId));
       setShowCreateForm(true);
     } catch (error) {
       toast.error(errorMessage(error, 'The orders could not be loaded. Please try again.'));

@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { categoryLabel, readableCode, requestRef } from '@/lib/status';
-import { adminApi, type AdminRequest } from '@/lib/admin-api';
+import { adminApi } from '@/lib/admin-api';
 import { ProcurementCategory, RequestStatus } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
+import { Pager } from '@/components/ui/pager';
+import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
@@ -14,54 +15,21 @@ import { toast } from 'sonner';
 const STAFF_STATUSES = Object.values(RequestStatus).filter((status) => status !== RequestStatus.DRAFT);
 
 export default function AdminRequestsPage() {
-  const [requests, setRequests] = useState<AdminRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [filters, setFilters] = useState({
+  const { rows: requests, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('requests', adminApi.getAllRequests, {
     status: 'all',
     category: 'all',
   });
-
-  useEffect(() => {
-    const fetchRequests = async () => {
-      try {
-        const data = await adminApi.getAllRequests({
-          status: filters.status === 'all' ? undefined : filters.status,
-          category: filters.category === 'all' ? undefined : filters.category,
-        });
-        setRequests(data);
-        setLoadFailed(false);
-      } catch {
-        setLoadFailed(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRequests();
-  }, [filters.status, filters.category, attempt]);
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
     if (!window.confirm(`Change this request to ${readableCode(newStatus)}?`)) return;
 
     try {
       await adminApi.updateRequestStatus(id, newStatus);
-      // Update the local state
-      setRequests(requests.map(req => 
-        req.id === id ? { ...req, status: newStatus } : req
-      ));
+      await refresh();
     } catch (error) {
       toast.error(errorMessage(error, 'The request could not be changed. Please try again.'));
     }
   };
-
-  const filteredRequests = requests.filter(request => {
-    return (
-      (filters.status === 'all' || request.status === filters.status) &&
-      (filters.category === 'all' || request.category === filters.category)
-    );
-  });
 
   const formatBudget = (min?: number, max?: number) => {
     if (!min && !max) return 'Not specified';
@@ -70,7 +38,7 @@ export default function AdminRequestsPage() {
     return `₦${min?.toLocaleString()} - ₦${max?.toLocaleString()}`;
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <>
         <div className="flex items-center justify-center h-64">
@@ -81,7 +49,7 @@ export default function AdminRequestsPage() {
   }
 
   if (loadFailed) {
-    return <LoadState isLoading={false} what="the requests" onRetry={() => setAttempt((count) => count + 1)} />;
+    return <LoadState isLoading={false} what="the requests" onRetry={refresh} />;
   }
 
   return (
@@ -139,7 +107,7 @@ export default function AdminRequestsPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredRequests.map((request) => (
+              {requests.map((request) => (
                 <tr key={request.id} className="hover:bg-gray-50">
                   <td title={request.id} data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{requestRef(request)}</td>
                   <td data-label="Description" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{request.description}</td>
@@ -167,7 +135,7 @@ export default function AdminRequestsPage() {
                   </td>
                 </tr>
               ))}
-              {filteredRequests.length === 0 && (
+              {requests.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-6 py-4 text-center text-sm text-gray-500">
                     No requests found matching your filters
@@ -177,6 +145,7 @@ export default function AdminRequestsPage() {
             </tbody>
           </table>
         </div>
+        <Pager {...pager} />
       </Card>
     </>
   );

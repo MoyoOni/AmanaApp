@@ -16,7 +16,9 @@ describe('AdminService', () => {
   const prisma = {
     $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
     quote: { updateMany: jest.fn(), findUnique: jest.fn() },
-    request: { findMany: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
+    $queryRaw: jest.fn(),
+    order: { findMany: jest.fn(), count: jest.fn() },
+    request: { findMany: jest.fn(), count: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
     vendor: { findUnique: jest.fn() },
     user: { findUnique: jest.fn() },
   };
@@ -38,7 +40,7 @@ describe('AdminService', () => {
 
   describe('requests', () => {
     it('should never list drafts, even when asked for them', async () => {
-      await service.getAllRequests({ status: 'DRAFT' });
+      await service.getAllRequests({ status: 'DRAFT', page: 1, limit: 20 });
 
       expect(prisma.request.findMany.mock.calls[0][0].where).toEqual({
         AND: { status: { not: 'DRAFT' } },
@@ -52,6 +54,36 @@ describe('AdminService', () => {
       await expect(service.updateRequestStatus('req-1', 'SOURCING')).rejects.toThrow('Request not found');
       await expect(service.updateRequestStatus('req-1', 'DRAFT')).rejects.toThrow('cannot go back to draft');
       expect(prisma.request.updateMany).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('paging', () => {
+    it('should load one page and report how many there are', async () => {
+      prisma.request.findMany.mockResolvedValue([{ id: 'req-21' }]);
+      prisma.request.count.mockResolvedValue(21);
+
+      await expect(service.getAllRequests({ page: 2, limit: 20 })).resolves.toEqual({
+        data: [{ id: 'req-21' }],
+        pagination: { page: 2, limit: 20, total: 21, totalPages: 2 },
+      });
+      expect(prisma.request.findMany.mock.calls[0][0]).toMatchObject({
+        skip: 20,
+        take: 20,
+        // The ID settles ties, so no record is shown twice or missed between pages
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      });
+    });
+
+    it('should need both the payment status and the new messages to match, and count the same orders', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([{ orderId: 'o-1' }]).mockResolvedValueOnce([{ orderId: 'o-2' }]);
+      prisma.order.findMany.mockResolvedValue([]);
+      prisma.order.count.mockResolvedValue(0);
+
+      await service.getAllOrders({ page: 1, limit: 20, paymentStatus: 'IN_ESCROW', unread: true });
+
+      const { where } = prisma.order.findMany.mock.calls[0][0];
+      expect(where.AND).toEqual([{ id: { in: ['o-1'] } }, { id: { in: ['o-2'] } }]);
+      expect(prisma.order.count).toHaveBeenCalledWith({ where });
     });
   });
 

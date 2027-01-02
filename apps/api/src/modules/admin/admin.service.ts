@@ -2,9 +2,10 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import { OPEN_QUOTE_STATUSES, ORDER_STATUS_TRANSITIONS, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
+import type { ListOrdersDto, ListQuotesDto, ListRequestsDto, ListVendorsDto } from './dto/list-query.dto';
 import {
-  Prisma, RequestStatus, QuoteStatus, VendorStatus, VendorTier,
-  OrderStatus, ProcurementCategory, UserRole, Vendor,
+  Prisma, RequestStatus, QuoteStatus, VendorStatus,
+  OrderStatus, PaymentStatus, UserRole, Vendor,
 } from '@prisma/client';
 
 @Injectable()
@@ -30,16 +31,23 @@ export class AdminService {
     });
   }
 
-  async getAllRequests(filter: { status?: string; category?: string } = {}) {
-    return this.prisma.request.findMany({
-      where: {
-        AND: SUBMITTED_REQUESTS,
-        ...(filter.status && { status: filter.status as RequestStatus }),
-        ...(filter.category && { category: filter.category as ProcurementCategory }),
-      },
-      include: { buyer: { select: { name: true } } },
-      orderBy: { createdAt: 'desc' },
-    });
+  async getAllRequests({ page, limit, ...filter }: ListRequestsDto) {
+    const where: Prisma.RequestWhereInput = {
+      AND: SUBMITTED_REQUESTS,
+      ...(filter.status && { status: filter.status }),
+      ...(filter.category && { category: filter.category }),
+    };
+    const [data, total] = await Promise.all([
+      this.prisma.request.findMany({
+        where,
+        include: { buyer: { select: { name: true } } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.request.count({ where }),
+    ]);
+    return { data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
   }
 
   async updateRequestStatus(requestId: string, status: string) {
@@ -53,21 +61,28 @@ export class AdminService {
     return this.prisma.request.findUnique({ where: { id: requestId } });
   }
 
-  async getAllQuotes(filter: { status?: string; vendor?: string } = {}) {
-    return this.prisma.quote.findMany({
-      where: {
-        ...(filter.status && { status: filter.status as QuoteStatus }),
-        ...(filter.vendor && {
-          vendor: { legalName: { contains: filter.vendor, mode: 'insensitive' } },
-        }),
-      },
-      omit: { rejectionReason: false },
-      include: {
-        request: { include: { buyer: { select: { name: true } } } },
-        vendor: { select: { legalName: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+  async getAllQuotes({ page, limit, ...filter }: ListQuotesDto) {
+    const where: Prisma.QuoteWhereInput = {
+      ...(filter.status && { status: filter.status }),
+      ...(filter.vendor && {
+        vendor: { legalName: { contains: filter.vendor, mode: 'insensitive' } },
+      }),
+    };
+    const [data, total] = await Promise.all([
+      this.prisma.quote.findMany({
+        where,
+        omit: { rejectionReason: false },
+        include: {
+          request: { include: { buyer: { select: { name: true } } } },
+          vendor: { select: { legalName: true } },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.quote.count({ where }),
+    ]);
+    return { data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
   }
 
   async updateQuoteStatus(quoteId: string, status: string) {
@@ -87,16 +102,23 @@ export class AdminService {
     return quote;
   }
 
-  async getAllVendors(filter: { status?: string; tier?: string; category?: string } = {}) {
-    return this.prisma.vendor.findMany({
-      omit: WITH_BANK_DETAILS,
-      where: {
-        ...(filter.status && { status: filter.status as VendorStatus }),
-        ...(filter.tier && { tier: filter.tier as VendorTier }),
-        ...(filter.category && { categories: { has: filter.category as ProcurementCategory } }),
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+  async getAllVendors({ page, limit, ...filter }: ListVendorsDto) {
+    const where: Prisma.VendorWhereInput = {
+      ...(filter.status && { status: filter.status }),
+      ...(filter.tier && { tier: filter.tier }),
+      ...(filter.category && { categories: { has: filter.category } }),
+    };
+    const [data, total] = await Promise.all([
+      this.prisma.vendor.findMany({
+        omit: WITH_BANK_DETAILS,
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.vendor.count({ where }),
+    ]);
+    return { data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
   }
 
   async updateVendorStatus(vendorId: string, status: string, updatedBy: string) {
@@ -166,25 +188,56 @@ export class AdminService {
     });
   }
 
-  async getAllOrders(filter: { status?: string } = {}) {
-    const orders = await this.prisma.order.findMany({
-      where: {
-        ...(filter.status && { status: filter.status as OrderStatus }),
-      },
-      include: {
-        request: true,
-        // Vendor reached through Quote since Order has no direct vendorId
-        quote: { include: { vendor: { select: { legalName: true } } } },
-        buyer: { select: { name: true } },
-        payments: { select: { status: true }, orderBy: { createdAt: 'desc' }, take: 1 },
-        messages: { where: { readAt: null }, select: { senderId: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    return orders.map(({ messages, ...order }) => ({
+  async getAllOrders({ page, limit, ...filter }: ListOrdersDto) {
+    const where: Prisma.OrderWhereInput = {
+      ...(filter.status && { status: filter.status }),
+      AND: [
+        ...(filter.paymentStatus ? [{ id: { in: await this.ordersWithLatestPayment(filter.paymentStatus) } }] : []),
+        ...(filter.unread ? [{ id: { in: await this.ordersWithUnreadMessages() } }] : []),
+      ],
+    };
+    const [orders, total] = await Promise.all([
+      this.prisma.order.findMany({
+        where,
+        include: {
+          request: true,
+          // Vendor reached through Quote since Order has no direct vendorId
+          quote: { include: { vendor: { select: { legalName: true } } } },
+          buyer: { select: { name: true } },
+          payments: { select: { status: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+          messages: { where: { readAt: null }, select: { senderId: true } },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+    const data = orders.map(({ messages, ...order }) => ({
       ...order,
       unreadMessages: messages.filter(({ senderId }) => senderId === order.buyerId).length,
     }));
+    return { data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+  }
+
+  // The list shows only the latest payment of each order, so the filter must look at that one too
+  private async ordersWithLatestPayment(status: PaymentStatus) {
+    const rows = await this.prisma.$queryRaw<{ orderId: string }[]>`
+      SELECT "orderId" FROM (
+        SELECT DISTINCT ON ("orderId") "orderId", "status" FROM "payments" ORDER BY "orderId", "createdAt" DESC
+      ) AS "latest"
+      WHERE "status" = ${status}::"PaymentStatus"
+    `;
+    return rows.map(({ orderId }) => orderId);
+  }
+
+  private async ordersWithUnreadMessages() {
+    const rows = await this.prisma.$queryRaw<{ orderId: string }[]>`
+      SELECT DISTINCT m."orderId" FROM "messages" m
+      JOIN "orders" o ON o."id" = m."orderId"
+      WHERE m."readAt" IS NULL AND m."senderId" = o."buyerId"
+    `;
+    return rows.map(({ orderId }) => orderId);
   }
 
   async updateOrderStatus(orderId: string, status: string, updatedBy: string) {

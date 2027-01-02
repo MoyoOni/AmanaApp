@@ -1,45 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { adminApi, type AdminQuote } from '@/lib/admin-api';
+import { adminApi } from '@/lib/admin-api';
 import { OPEN_QUOTE_STATUSES, QuoteStatus } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
+import { Pager } from '@/components/ui/pager';
+import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
 import { readableCode, requestRef } from '@/lib/status';
 
 const isOpen = (status: string) => OPEN_QUOTE_STATUSES.some((open) => open === status);
 
 export default function AdminQuotesPage() {
-  const [quotes, setQuotes] = useState<AdminQuote[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [filters, setFilters] = useState({
+  const { rows: quotes, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('quotes', adminApi.getAllQuotes, {
     status: 'all',
     vendor: '',
   });
-
-  useEffect(() => {
-    const fetchQuotes = async () => {
-      try {
-        const data = await adminApi.getAllQuotes({
-          status: filters.status === 'all' ? undefined : filters.status,
-          vendor: filters.vendor || undefined,
-        });
-        setQuotes(data);
-        setLoadFailed(false);
-      } catch {
-        setLoadFailed(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchQuotes();
-  }, [filters.status, filters.vendor, attempt]);
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
     const warning = isOpen(newStatus) ? '' : ' This cannot be undone.';
@@ -47,27 +25,17 @@ export default function AdminQuotesPage() {
 
     try {
       await adminApi.updateQuoteStatus(id, newStatus);
-      // Update the local state
-      setQuotes(quotes.map(quote => 
-        quote.id === id ? { ...quote, status: newStatus } : quote
-      ));
+      await refresh();
     } catch (error) {
       toast.error(errorMessage(error, 'The quote could not be changed. Please try again.'));
     }
   };
 
-  const filteredQuotes = quotes.filter(quote => {
-    return (
-      (filters.status === 'all' || quote.status === filters.status) &&
-      (!filters.vendor || quote.vendor?.legalName.toLowerCase().includes(filters.vendor.toLowerCase()))
-    );
-  });
-
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <>
         <div className="flex items-center justify-center h-64">
@@ -78,7 +46,7 @@ export default function AdminQuotesPage() {
   }
 
   if (loadFailed) {
-    return <LoadState isLoading={false} what="the quotes" onRetry={() => setAttempt((count) => count + 1)} />;
+    return <LoadState isLoading={false} what="the quotes" onRetry={refresh} />;
   }
 
   return (
@@ -131,7 +99,7 @@ export default function AdminQuotesPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredQuotes.map((quote) => (
+              {quotes.map((quote) => (
                 <tr key={quote.id} className="hover:bg-gray-50">
                   <td title={quote.requestId} data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{requestRef(quote.request)}</td>
                   <td data-label="Vendor" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.vendor?.legalName ?? 'N/A'}</td>
@@ -166,7 +134,7 @@ export default function AdminQuotesPage() {
                   </td>
                 </tr>
               ))}
-              {filteredQuotes.length === 0 && (
+              {quotes.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-6 py-4 text-center text-sm text-gray-500">
                     No quotes found matching your filters
@@ -176,6 +144,7 @@ export default function AdminQuotesPage() {
             </tbody>
           </table>
         </div>
+        <Pager {...pager} />
       </Card>
     </>
   );

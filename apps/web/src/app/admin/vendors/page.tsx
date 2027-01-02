@@ -1,69 +1,35 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { categoryLabel, readableCode } from '@/lib/status';
-import { adminApi, type AdminVendor } from '@/lib/admin-api';
+import { adminApi } from '@/lib/admin-api';
 import { ProcurementCategory, VendorStatus, VendorTier } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
+import { Pager } from '@/components/ui/pager';
+import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
 export default function AdminVendorsPage() {
-  const [vendors, setVendors] = useState<AdminVendor[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [filters, setFilters] = useState({
+  const { rows: vendors, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('vendors', adminApi.getAllVendors, {
     status: 'all',
     tier: 'all',
     category: 'all',
   });
-
-  useEffect(() => {
-    const fetchVendors = async () => {
-      try {
-        const data = await adminApi.getAllVendors({
-          status: filters.status === 'all' ? undefined : filters.status,
-          tier: filters.tier === 'all' ? undefined : filters.tier,
-          category: filters.category === 'all' ? undefined : filters.category,
-        });
-        setVendors(data);
-        setLoadFailed(false);
-      } catch {
-        setLoadFailed(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchVendors();
-  }, [filters.status, filters.tier, filters.category, attempt]);
 
   const handleUpdateVettingStatus = async (id: string, newStatus: string) => {
     if (!window.confirm(`Change this vendor to ${readableCode(newStatus)}?`)) return;
 
     try {
       await adminApi.updateVettingStatus(id, newStatus);
-      // Update the local state
-      setVendors(vendors.map(vendor => 
-        vendor.id === id ? { ...vendor, status: newStatus } : vendor
-      ));
+      await refresh();
     } catch (error) {
       toast.error(errorMessage(error, 'The vendor could not be changed. Please try again.'));
     }
   };
 
-  const filteredVendors = vendors.filter(vendor => {
-    return (
-      (filters.status === 'all' || vendor.status === filters.status) &&
-      (filters.tier === 'all' || vendor.tier === filters.tier) &&
-      (filters.category === 'all' || vendor.categories.includes(filters.category))
-    );
-  });
-
-  if (loading) {
+  if (isLoading) {
     return (
       <>
         <div className="flex items-center justify-center h-64">
@@ -74,7 +40,7 @@ export default function AdminVendorsPage() {
   }
 
   if (loadFailed) {
-    return <LoadState isLoading={false} what="the vendors" onRetry={() => setAttempt((count) => count + 1)} />;
+    return <LoadState isLoading={false} what="the vendors" onRetry={refresh} />;
   }
 
   return (
@@ -144,7 +110,7 @@ export default function AdminVendorsPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredVendors.map((vendor) => (
+              {vendors.map((vendor) => (
                 <tr key={vendor.id} className="hover:bg-gray-50">
                   <td data-label="Name" className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">{vendor.legalName}</div>
@@ -187,7 +153,7 @@ export default function AdminVendorsPage() {
                   </td>
                 </tr>
               ))}
-              {filteredVendors.length === 0 && (
+              {vendors.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-6 py-4 text-center text-sm text-gray-500">
                     No vendors found matching your filters
@@ -197,6 +163,7 @@ export default function AdminVendorsPage() {
             </tbody>
           </table>
         </div>
+        <Pager {...pager} />
       </Card>
     </>
   );

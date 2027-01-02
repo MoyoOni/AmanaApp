@@ -5,6 +5,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
 import { AdminService } from './admin.service';
+import { ListOrdersDto, ListQuotesDto, ListRequestsDto, ListVendorsDto } from './dto/list-query.dto';
 
 @Controller('admin')
 @Roles(UserRole.ADMIN, UserRole.FINANCE)
@@ -23,11 +24,8 @@ export class AdminController {
   }
 
   @Get('requests')
-  getAllRequests(
-    @Query('status') status?: string,
-    @Query('category') category?: string,
-  ) {
-    return this.adminService.getAllRequests({ status, category });
+  getAllRequests(@Query() query: ListRequestsDto) {
+    return this.adminService.getAllRequests(query);
   }
 
   @Patch('requests/:id/status')
@@ -39,11 +37,8 @@ export class AdminController {
   }
 
   @Get('quotes')
-  getAllQuotes(
-    @Query('status') status?: string,
-    @Query('vendor') vendor?: string,
-  ) {
-    return this.adminService.getAllQuotes({ status, vendor });
+  getAllQuotes(@Query() query: ListQuotesDto) {
+    return this.adminService.getAllQuotes(query);
   }
 
   @Patch('quotes/:id/status')
@@ -55,12 +50,8 @@ export class AdminController {
   }
 
   @Get('vendors')
-  getAllVendors(
-    @Query('status') status?: string,
-    @Query('tier') tier?: string,
-    @Query('category') category?: string,
-  ) {
-    return this.adminService.getAllVendors({ status, tier, category });
+  getAllVendors(@Query() query: ListVendorsDto) {
+    return this.adminService.getAllVendors(query);
   }
 
   @Patch('vendors/:id/status')
@@ -84,8 +75,8 @@ export class AdminController {
   }
 
   @Get('orders')
-  getAllOrders(@Query('status') status?: string) {
-    return this.adminService.getAllOrders({ status });
+  getAllOrders(@Query() query: ListOrdersDto) {
+    return this.adminService.getAllOrders(query);
   }
 
   @Patch('orders/:id/status')
