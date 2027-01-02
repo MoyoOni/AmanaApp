@@ -2,8 +2,7 @@
 
 import { ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/layout/sidebar';
-import { Header } from '@/components/layout/header';
+import { PortalShell } from '@/components/layout/portal-shell';
 import { useAuthStore } from '@/store/auth';
 import { UserRole } from '@amana/core';
 
@@ -48,9 +47,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      {/* Sidebar */}
-      <Sidebar navItems={adminNavItems.map(item => ({
+    <PortalShell
+      title="Admin Command Center"
+      subtitle="Manage requests, vendors, quotes and orders"
+      navItems={adminNavItems.map(item => ({
         href: item.href,
         label: item.name,
         icon: (
@@ -58,24 +58,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
           </svg>
         )
-      }))} />
-      
-      {/* Main Content */}
-      <div className="flex flex-col flex-1 overflow-hidden lg:pl-60">
-        {/* Header */}
-        <Header 
-          title="Admin Command Center" 
-          subtitle="Manage requests, vendors, quotes and orders"
-        />
-        
-        {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-6 bg-gray-50">
-          <div className="max-w-7xl mx-auto">
-            {children}
-          </div>
-        </main>
-      </div>
-    </div>
+      }))}
+    >
+      {children}
+    </PortalShell>
   );
 }
 

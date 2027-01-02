@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth';
 import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
@@ -8,24 +9,32 @@ import { useQuery } from '@tanstack/react-query';
 import { requestsApi } from '@/lib/queries';
 import { RequestStatusBadge } from '@/components/ui/status';
 import Link from 'next/link';
+import { roleHome } from '@/lib/role-home';
 import { formatNgn, categoryLabel, urgencyLabel } from '@/lib/status';
 import type { RequestDetail } from '@/types';
 
 export default function DashboardPage() {
-  const { isHydrated, isAuthenticated } = useAuthStore();
+  const router = useRouter();
+  const { user, isHydrated, isAuthenticated } = useAuthStore();
+  const isHome = user !== null && roleHome(user.role) === '/dashboard';
   const { data: requests = [], isLoading, isError, refetch } = useQuery<RequestDetail[]>({
     queryKey: ['my-requests'],
     queryFn: requestsApi.list,
-    enabled: isHydrated && isAuthenticated,
+    enabled: isHydrated && isAuthenticated && isHome,
   });
 
   useEffect(() => {
-    if (isHydrated && isAuthenticated) {
+    if (isHydrated && isAuthenticated && isHome) {
       refetch();
     }
-  }, [isHydrated, isAuthenticated, refetch]);
+  }, [isHydrated, isAuthenticated, isHome, refetch]);
 
-  if (!isHydrated) {
+  // Shared links such as "Back to Dashboard" bring vendors and staff here too
+  useEffect(() => {
+    if (user && !isHome) router.replace(roleHome(user.role));
+  }, [user, isHome, router]);
+
+  if (!isHydrated || (isAuthenticated && !isHome)) {
     return (
       <div className="flex justify-center items-center h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>

@@ -7,7 +7,7 @@ import { useAuthStore } from '@/store/auth';
 import { authApi } from '@/lib/queries';
 import { UserRole } from '@amana/core';
 
-interface NavItem {
+export interface NavItem {
   href: string;
   label: string;
   icon: React.ReactNode;
@@ -149,9 +149,12 @@ const adminNavItems: NavItem[] = [
 
 interface SidebarProps {
   navItems?: NavItem[];
+  // Only matter below laptop size, where the sidebar is a menu that opens over the page
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
-export function Sidebar({ navItems = defaultNavItems }: SidebarProps = {}) {
+export function Sidebar({ navItems = defaultNavItems, isOpen = false, onClose }: SidebarProps = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuthStore();
@@ -171,61 +174,83 @@ export function Sidebar({ navItems = defaultNavItems }: SidebarProps = {}) {
   };
 
   return (
-    <aside className="fixed inset-y-0 left-0 w-60 bg-[#0F4C75] flex flex-col z-30 hidden lg:flex">
-      {/* Logo */}
-      <div className="h-16 flex items-center px-6 border-b border-white/10">
-        <span className="text-white font-bold text-xl tracking-tight">
-          {user?.role === UserRole.ADMIN || user?.role === UserRole.FINANCE ? 'Admin Console' : 'Amana'}
-        </span>
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 py-6 px-3 space-y-1 overflow-y-auto">
-        {effectiveNavItems.map((item) => {
-          const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                active
-                  ? 'bg-white/15 text-white'
-                  : 'text-white/70 hover:bg-white/10 hover:text-white',
-              )}
+    <>
+      {isOpen && <div className="lg:hidden fixed inset-0 bg-black/50 z-30" onClick={onClose} aria-hidden="true" />}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 w-60 bg-[#0F4C75] flex-col z-40 lg:flex',
+          isOpen ? 'flex' : 'hidden',
+        )}
+      >
+        {/* Logo */}
+        <div className="h-16 flex items-center justify-between px-6 border-b border-white/10">
+          <span className="text-white font-bold text-xl tracking-tight">
+            {user?.role === UserRole.ADMIN || user?.role === UserRole.FINANCE ? 'Admin Console' : 'Amana'}
+          </span>
+          {isOpen && (
+            <button
+              type="button"
+              autoFocus
+              onClick={onClose}
+              aria-label="Close menu"
+              className="lg:hidden -mr-3 w-11 h-11 flex items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
             >
-              {item.icon}
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {/* User footer */}
-      <div className="p-4 border-t border-white/10">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="w-8 h-8 rounded-full bg-[#F5A623] flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
-            {user?.name?.charAt(0).toUpperCase() ?? '?'}
-          </div>
-          <div className="min-w-0">
-            <p className="text-white text-sm font-medium truncate">{user?.name ?? 'Loading…'}</p>
-            <p className="text-white/50 text-xs truncate">{user?.email ?? ''}</p>
-            {user?.role && (
-              <p className="text-white/50 text-xs capitalize truncate">{user.role.toLowerCase()}</p>
-            )}
-          </div>
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          )}
         </div>
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-sm transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-          </svg>
-          Sign out
-        </button>
-      </div>
-    </aside>
+
+        {/* Nav */}
+        <nav className="flex-1 py-6 px-3 space-y-1 overflow-y-auto">
+          {effectiveNavItems.map((item) => {
+            const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onClose}
+                className={cn(
+                  'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                  active
+                    ? 'bg-white/15 text-white'
+                    : 'text-white/70 hover:bg-white/10 hover:text-white',
+                )}
+              >
+                {item.icon}
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* User footer */}
+        <div className="p-4 border-t border-white/10">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-8 h-8 rounded-full bg-[#F5A623] flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
+              {user?.name?.charAt(0).toUpperCase() ?? '?'}
+            </div>
+            <div className="min-w-0">
+              <p className="text-white text-sm font-medium truncate">{user?.name ?? 'Loading…'}</p>
+              <p className="text-white/50 text-xs truncate">{user?.email ?? ''}</p>
+              {user?.role && (
+                <p className="text-white/50 text-xs capitalize truncate">{user.role.toLowerCase()}</p>
+              )}
+            </div>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/70 hover:bg-white/10 hover:text-white text-sm transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Sign out
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }
 
@@ -236,16 +261,10 @@ interface BottomNavProps {
 
 export function BottomNav({ navItems = defaultNavItems }: BottomNavProps = {}) {
   const pathname = usePathname();
-  const { user } = useAuthStore();
-
-  // Determine nav items based on user role
-  const effectiveNavItems = user?.role === UserRole.ADMIN || user?.role === UserRole.FINANCE 
-    ? adminNavItems 
-    : navItems;
 
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#e2e5ea] z-30 flex">
-      {effectiveNavItems.map((item) => {
+      {navItems.map((item) => {
         const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
         return (
           <Link

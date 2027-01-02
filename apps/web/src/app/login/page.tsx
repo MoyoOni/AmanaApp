@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
 import { authApi } from '@/lib/queries';
+import { roleHome } from '@/lib/role-home';
 import { useAuthStore } from '@/store/auth';
 
 const loginSchema = z.object({
@@ -33,7 +34,7 @@ export default function LoginPage() {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+  const callbackUrl = searchParams.get('callbackUrl');
   const [isMfaRequired, setIsMfaRequired] = useState(false);
   const [mfaToken, setMfaToken] = useState('');
   const [mfaSetup, setMfaSetup] = useState<{ secret: string; qrCodeDataUrl: string } | null>(null);
@@ -65,7 +66,7 @@ function LoginForm() {
         
         setAuth(result.user, result.accessToken, result.refreshToken);
         toast.success('Login successful!');
-        router.push(callbackUrl);
+        router.push(callbackUrl || roleHome(result.user.role));
         router.refresh();
       } else {
         // Initial login
@@ -88,7 +89,7 @@ function LoginForm() {
           // Direct login successful
           setAuth(result.user, result.accessToken, result.refreshToken);
           toast.success('Login successful!');
-          router.push(callbackUrl);
+          router.push(callbackUrl || roleHome(result.user.role));
           router.refresh();
         }
       }
