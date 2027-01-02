@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 6 P0 · 13 P1 · 7 P2 · 1 P3
+**Open tasks:** 6 P0 · 10 P1 · 7 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 73
+**Built, waiting for someone else to check:** 76
 
 ---
 
@@ -152,10 +152,10 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-059 | 🟢 P3 | L | **Advanced and partner features** | Financing, insurance, predictive analytics, SDKs, partner API and WhatsApp are marked complete but are not built. | Planned only after the MVP works end to end. | BRD 6.2 | ⬜ |
 | AM-060 | 🔴 P0 | S | **Let vendors enter bank details** | No screen took them, and Finance cannot release money without them. | Approved rules (Jan 2027): only the vendor adds or changes them, with their password; every change is recorded; payouts to that vendor wait until Finance confirms the account by phone. Vendors also get a Profile page in their menu. | PRD 3.5 | 🔄 Built, needs a check |
 | AM-061 | 🔴 P0 | S | **Privacy policy and terms** | The app collects names, phones, addresses and bank details, but has no policy or terms page, and sign-up asks for no agreement. | Both are linked from sign-up and every menu, and agreement is saved. Legal writes the wording. | Launch L2 | ⬜ |
-| AM-062 | 🟠 P1 | S | **Find payments whose confirmation never arrived** | The order waits for Paystack's message. If it is lost, the buyer has paid but the order stays unpaid, and nobody is told. | The API asks Paystack about old pending payments and records the paid ones. Needs sign-off. | PRD 3.7 | ⬜ |
+| AM-062 | 🟠 P1 | S | **Find payments whose confirmation never arrived** | The order waits for Paystack's message. If it is lost, the buyer has paid but the order stays unpaid, and nobody is told. | Every 15 minutes the API asks Paystack about payments from the last 7 days that are still waiting, and records the paid ones. Not tried with a real Paystack account (AM-020). | PRD 3.7 | 🔄 Built, needs a check |
 | AM-063 | 🟠 P1 | M | **Staff accounts and lost phones** | There is no screen to add staff, change roles or switch off an account. Staff who lose their authenticator phone cannot get back in. | An Admin can do all of these, and each change is recorded. Needs sign-off. | PRD 3.1 | ⬜ |
-| AM-064 | 🟠 P1 | S | **Let buyers cancel** | A buyer cannot withdraw a sent request or cancel an unpaid order. They must write to Amana. | Buyers can cancel until they pay. Needs a rule on the latest moment. | — | ⬜ |
-| AM-065 | 🟠 P1 | S | **Stop Closed orders being marked Refunded by hand** | Staff can choose Refunded on a Closed order. No money moves, and the vendor was already paid. | The choice is removed, or follows an agreed step for recovering the money. | AM-022 | ⬜ |
+| AM-064 | 🟠 P1 | S | **Let buyers cancel** | A buyer cannot withdraw a sent request or cancel an unpaid order. They must write to Amana. | Approved rule (Jan 2027): buyers can cancel a sent request or an order until they pay, and write to Amana after that. Before an order is cancelled, the API asks Paystack whether a payment has just been made. | — | 🔄 Built, needs a check |
+| AM-065 | 🟠 P1 | S | **Stop Closed orders being marked Refunded by hand** | Staff can choose Refunded on a Closed order. No money moves, and the vendor was already paid. | Nobody can set Refunded by hand, on any order. | AM-022 | 🔄 Built, needs a check |
 
 ### Design and user experience
 
@@ -197,7 +197,7 @@ Operations, legal and customer-readiness items stay in `amana-launch-readiness.m
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
 | ENG-01 | 🔴 P0 | L | **Hosting setup** | The deploy steps point to an `infra/` folder that does not exist. There are no Docker files for the apps. | Staging runs from code in the repository. | Launch E1–E5 | ⬜ |
-| ENG-02 | 🔴 P0 | M | **Automatic test of the full buying flow** | The only end-to-end test never ran and checked steps that do not exist. | `pnpm test:e2e` runs the real API on its own database, from sign-up to payout, with a part refund. It does not run on GitHub yet: that needs a database and Redis in the workflow, which DevOps must approve. | QA 2.3, Launch E16, E21 | 🔄 Built, except running on every change |
+| ENG-02 | 🔴 P0 | M | **Automatic test of the full buying flow** | The only end-to-end test never ran and checked steps that do not exist. | `pnpm test:e2e` runs the real API on its own database, from sign-up to payout, with a part refund. It also runs on GitHub for every change, with a temporary database and Redis. | QA 2.3, Launch E16, E21 | 🔄 Built, needs a check |
 | ENG-03 | 🟠 P1 | L | **Raise test coverage** | API tests cover about 40% of lines. Disputes and the money reports have none; the web app has no tests. | At least 80% on critical services, enforced in CI. | QA 2.1, Launch E17 | ⬜ |
 | ENG-04 | 🟠 P1 | S | **Switch on error tracking** | Sentry is installed but never started. | A test error appears in Sentry. | Launch E36 | ⬜ |
 | ENG-05 | 🟠 P1 | S | **Make rollback real** | The rollback job prints "completed successfully" without doing anything. | A rehearsed rollback works in under 15 minutes. | Launch E12 | ⬜ |

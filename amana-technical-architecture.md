@@ -129,10 +129,10 @@ Each module is in `apps/api/src/modules/`.
 |---|---|---|
 | `auth` | Sign-up, sign-in, token renewal, sign-out, two-factor setup and sign-in, password reset tokens | Sending the reset email, and a reset screen (AM-041) |
 | `users` | User list and details, role changes, deactivation | Preferences |
-| `requests` | Drafts, submission, editing until review starts, rejecting a quote | — |
+| `requests` | Drafts, submission, editing until review starts, cancelling, rejecting a quote | — |
 | `files` | Adding, opening and removing request files and order documents | Files on deliveries, disputes and vendor profiles (AM-027) |
 | `quotes` | Vendor invitations, drafts, line items, sending, cancelling, hourly expiry | Asking a vendor for changes (AM-026) |
-| `orders` | Order from an approved quote, status steps, fulfilment progress, tracking, messages between buyer and Amana | Buyer payment (AM-020) |
+| `orders` | Order from an approved quote, status steps, cancelling by the buyer before payment, fulfilment progress, tracking, messages between buyer and Amana | Buyer payment (AM-020) |
 | `vendors` | Registration, profile data, and bank details with their history | Application screens, documents and vetting checklist (AM-046) |
 | `admin` | Dashboard figures, staff lists, request review, vendor invitations, sharing quotes with buyers, status changes | — |
 | `bundles` | Bundle list, details and management | — |
@@ -140,7 +140,7 @@ Each module is in `apps/api/src/modules/`.
 | `finance` | Payments and totals, fee calculation, vendors to pay, recording payouts, refund routes, reconciliation export | Sending transfers from the app |
 | `disputes` | Raising, investigating, resolving and closing disputes, with figures | Evidence files |
 | `reporting` | Reports in section 5.1 | Scheduled reports, export |
-| `integrations` | Starting a Paystack payment, moving the order to Paid on a signed confirmation, refunds (`refunds.service.ts`) | Paystack's newer `Paystack-Signature` header |
+| `integrations` | Starting a Paystack payment, moving the order to Paid on a signed confirmation, asking about unconfirmed payments every 15 minutes, refunds (`refunds.service.ts`) | Paystack's newer `Paystack-Signature` header |
 | `payments` | Empty | AM-020 |
 | `notifications` | Empty | Email, SMS and in-app messages (AM-040) |
 | `agents` | Registration, profile, cash limit | Cash collection is switched off (AM-005) |
@@ -157,6 +157,10 @@ Each module is in `apps/api/src/modules/`.
 6. Work starts only after payment: until then the API refuses new shipments and progress updates.
 7. Staff approve the delivery by choosing at least one photo or signed note from the order's documents. The order becomes Delivered.
 8. Finance transfers the total minus 5% from the bank and records the reference. The payment becomes Settled and the order Closed. The API refuses this if the order has ever been disputed, if the money received does not match the total, or if the same person approved the delivery.
+
+**Cancelling:** a buyer can cancel a sent request until they approve a quote, and then the order until it is paid. Before it cancels an order, the API asks Paystack whether a payment has just been made. If money still arrives for a cancelled order, the payment is recorded and Finance can refund it.
+
+**Lost confirmations:** every 15 minutes the API asks Paystack about payments from the last 7 days that are still Pending, and records the paid ones with the same checks as a signed confirmation.
 
 **Refunds:** Finance can refund a Paystack payment in full or in part until the vendor is paid. The refund is saved in `refunds` before Paystack is asked. If Paystack's answer is lost, the refund stays open and blocks the payout until Finance or a signed Paystack message makes the API ask Paystack again. A full refund before delivery cancels the order as soon as Paystack accepts it. A full refund after delivery makes the order Refunded once the money has gone back. After a partial refund, the payout in step 8 is what is left minus 5%. Refunds and payouts lock the order, so they cannot both count the same money.
 
@@ -400,6 +404,7 @@ agents (id, userId, dailyCashLimitNgn, reconciliationScore, createdAt)
 On every pull request to `main` or `staging`, GitHub Actions runs:
 
 - Lint, type checks and unit tests
+- A test of the whole buying flow, from sign-up to payout, on a temporary database and Redis
 - A check that the migrations apply to an empty database and match the schema
 - A scan for critical vulnerabilities in packages, and CodeQL
 
@@ -408,7 +413,6 @@ After a merge to `main`, the workflow goes on to staging and then production. Th
 **Planned:**
 
 - A named person approves each production deploy (AM-011)
-- An end-to-end test of the buying flow (ENG-02)
 - At least 80% test coverage on critical services, enforced in CI (ENG-03)
 - Blue-green deployments and a working rollback. The current rollback job does nothing (ENG-05)
 

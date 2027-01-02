@@ -228,7 +228,7 @@ GitHub Actions runs on every push and PR:
 1. **Lint** – ESLint + Prettier check
 2. **Typecheck** – `tsc --noEmit`
 3. **Unit Tests** – Jest/Vitest with coverage
-4. **Integration Tests** – against Dockerised services
+4. **Buying Flow Test** – `pnpm test:e2e`, against a temporary Postgres and Redis
 5. **Build** – build all apps
 6. **Deploy to Staging** – on merge to `main`
 7. **Manual Gate** – required before deploy to Production
