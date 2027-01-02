@@ -165,6 +165,7 @@ model Quote {
   isRecommended       Boolean         @default(false)
   adminNotes          String?
   buyerNotes          String?
+  rejectionReason     String?
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
   order               Order?

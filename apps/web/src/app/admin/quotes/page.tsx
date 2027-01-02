@@ -142,6 +142,9 @@ export default function AdminQuotesPage() {
                   <td data-label="Validity" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(quote.validUntil)}</td>
                   <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={quote.status} />
+                    {quote.rejectionReason && (
+                      <p className="mt-1 max-w-xs whitespace-normal break-words text-sm text-gray-600">{quote.rejectionReason}</p>
+                    )}
                   </td>
                   <td data-label="Recommended" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {quote.isRecommended ? '✅ Yes' : 'No'}

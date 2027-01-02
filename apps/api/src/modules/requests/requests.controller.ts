@@ -6,6 +6,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
 import { RequestsService } from './requests.service';
 import { CreateRequestDto } from './dto/create-request.dto';
+import { RejectQuoteDto } from './dto/reject-quote.dto';
 import { SaveDraftDto, UpdateDraftDto } from './dto/save-draft.dto';
 import { UpdateRequestDto } from './dto/update-request.dto';
 
@@ -33,6 +34,16 @@ export class RequestsController {
   @Put(':id')
   update(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateRequestDto) {
     return this.requestsService.update(id, user.id, dto);
+  }
+
+  @Post(':id/quotes/:quoteId/reject')
+  rejectQuote(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('quoteId') quoteId: string,
+    @Body() dto: RejectQuoteDto,
+  ) {
+    return this.requestsService.rejectQuote(id, quoteId, user.id, dto.reason);
   }
 
   @Get()

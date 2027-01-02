@@ -48,6 +48,7 @@ export interface Quote {
   status: QuoteStatus;
   isRecommended: boolean;
   buyerNotes?: string;
+  rejectionReason?: string | null;
   vendor?: { id: string; legalName: string } | null;
   lineItems: QuoteLineItem[];
   createdAt: string;

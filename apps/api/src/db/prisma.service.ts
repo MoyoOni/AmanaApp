@@ -7,9 +7,9 @@ const clientOptions = {
   omit: {
     user: { passwordHash: true, mfaSecret: true },
     vendor: { bankName: true, bankAccountNo: true, bankAccountName: true },
-    // Staff notes
+    // Staff notes, and what a buyer told staff about a quote
     request: { internalNotes: true },
-    quote: { adminNotes: true },
+    quote: { adminNotes: true, rejectionReason: true },
   },
 } satisfies Prisma.PrismaClientOptions;
 

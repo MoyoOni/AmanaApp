@@ -40,6 +40,7 @@ export interface AdminQuote {
   validUntil: string;
   createdAt: string;
   isRecommended: boolean;
+  rejectionReason: string | null;
 }
 
 export interface AdminVendor {

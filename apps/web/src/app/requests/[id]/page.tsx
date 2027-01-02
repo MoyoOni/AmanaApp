@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { Button } from '@amana/ui';
 import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { requestsApi } from '@/lib/queries';
+import { RejectQuote } from '@/components/quotes/reject-quote';
 import { QuoteSummary } from '@/components/quotes/quote-summary';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { EscrowNote } from '@/components/ui/trust-note';
@@ -177,12 +178,23 @@ export default function RequestDetailPage() {
                       <RequestStatusBadge status={quote.status} />
                     </div>
                     <QuoteSummary quote={quote} />
+                    {quote.rejectionReason && (
+                      <p className="mt-3 text-sm text-gray-600 break-words">Your reason: {quote.rejectionReason}</p>
+                    )}
                     {canApprove(quote) && (
                       <div className="mt-3 flex flex-col items-end gap-3">
                         <EscrowNote />
-                        <Button onClick={() => handleApprove(quote)} disabled={approveQuote.isPending}>
-                          Approve Quote
-                        </Button>
+                        <div className="flex w-full flex-wrap justify-end gap-3">
+                          <RejectQuote
+                            requestId={request.id}
+                            quoteId={quote.id}
+                            disabled={approveQuote.isPending}
+                            onDone={refetch}
+                          />
+                          <Button onClick={() => handleApprove(quote)} disabled={approveQuote.isPending}>
+                            Approve Quote
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </div>

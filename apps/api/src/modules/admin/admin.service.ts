@@ -61,6 +61,7 @@ export class AdminService {
           vendor: { legalName: { contains: filter.vendor, mode: 'insensitive' } },
         }),
       },
+      omit: { rejectionReason: false },
       include: {
         request: { include: { buyer: { select: { name: true } } } },
         vendor: { select: { legalName: true } },

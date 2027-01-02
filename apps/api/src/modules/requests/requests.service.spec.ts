@@ -9,6 +9,7 @@ import { RequestsService } from './requests.service';
 describe('RequestsService', () => {
   const prisma = {
     bundle: { count: jest.fn() },
+    quote: { updateMany: jest.fn() },
     request: { create: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
   };
   const dto = {
@@ -85,6 +86,19 @@ describe('RequestsService', () => {
     await expect(service.updateDraft('req-1', 'buyer-2', {})).rejects.toThrow(NotFoundException);
   });
 
+  it('should only reject an open quote on the own request', async () => {
+    prisma.quote.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+    prisma.request.findFirst.mockResolvedValue({ id: 'req-1' });
+
+    await service.rejectQuote('req-1', 'quote-1', 'buyer-1', 'Too expensive');
+
+    expect(prisma.quote.updateMany).toHaveBeenCalledWith({
+      where: { id: 'quote-1', requestId: 'req-1', request: { buyerId: 'buyer-1' }, status: 'SENT' },
+      data: { status: 'REJECTED', rejectionReason: 'Too expensive' },
+    });
+    await expect(service.rejectQuote('req-1', 'quote-1', 'buyer-1', 'Late')).rejects.toThrow('no longer be rejected');
+  });
+
   it('should hide open quotes from blocked vendors, but keep the approved one', async () => {
     prisma.request.findFirst.mockResolvedValue({ id: 'req-1' });
 
@@ -94,6 +108,7 @@ describe('RequestsService', () => {
     expect(where).toEqual({ id: 'req-1', buyerId: 'buyer-1' });
     expect(include.quotes.where.OR).toEqual([
       { status: 'APPROVED' },
+      { status: 'REJECTED', rejectionReason: { not: null } },
       { status: { in: ['SENT', 'EXPIRED'] }, NOT: { vendor: { status: { in: ['SUSPENDED', 'DEACTIVATED'] } } } },
     ]);
   });

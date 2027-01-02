@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ProcurementCategory, RequestStatus, RequestUrgency } from '@prisma/client';
+import { ProcurementCategory, QuoteStatus, RequestStatus, RequestUrgency } from '@prisma/client';
 
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
@@ -65,6 +65,16 @@ export class RequestsService {
     return this.findOne(id, buyerId);
   }
 
+  async rejectQuote(id: string, quoteId: string, buyerId: string, reason: string) {
+    // Conditional, so that a quote approved at the same moment cannot be rejected
+    const { count } = await this.prisma.quote.updateMany({
+      where: { id: quoteId, requestId: id, request: { buyerId }, status: QuoteStatus.SENT },
+      data: { status: QuoteStatus.REJECTED, rejectionReason: reason },
+    });
+    if (count === 0) await this.refuseUpdate(id, buyerId, 'This quote can no longer be rejected');
+    return this.findOne(id, buyerId);
+  }
+
   async findAll(buyerId: string) {
     return this.prisma.request.findMany({
       where: { buyerId },
@@ -81,9 +91,12 @@ export class RequestsService {
           where: {
             OR: [
               { status: 'APPROVED' },
+              // Only the ones the buyer rejected, not those staff took back
+              { status: 'REJECTED', rejectionReason: { not: null } },
               { status: { in: ['SENT', 'EXPIRED'] }, NOT: { vendor: { status: { in: BLOCKED_VENDOR_STATUSES } } } },
             ],
           },
+          omit: { rejectionReason: false },
           include: { lineItems: true, vendor: BUYER_VENDOR_VIEW },
           orderBy: { isRecommended: 'desc' },
         },
