@@ -17,11 +17,11 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 | 🔄 Partly | 53 | Some of it exists, but it cannot be relied on yet |
 | ⬜ Not built | 35 | Nothing a user can use |
 
-**What works:** sign-up, creating a request, a vendor creating a quote, a buyer approving it, the order being created, staff moving orders through their steps, delivery status, and bundle management.
+**What works:** sign-up, creating a request, including drafts and edits, a vendor creating a quote, a buyer approving it, the order and its pages, staff moving orders through their steps, delivery status with its history, and bundles.
 
 **What stops the first real order:** the buyer cannot pay, nobody can release money to the vendor, files cannot be uploaded, and nobody is notified.
 
-**What is unsafe today:** tasks AM-001 to AM-011. Finish these before any real user or money.
+**What is unsafe today:** the tasks in Milestone 1 that are not built yet. Finish these before any real user or money.
 
 ---
 
@@ -34,7 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 29 P0 · 37 P1 · 18 P2 · 1 P3
+**Open tasks:** 15 P0 · 23 P1 · 15 P2 · 1 P3
+
+**Built, waiting for someone else to check:** 30
 
 ---
 
