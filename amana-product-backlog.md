@@ -19,7 +19,7 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 
 **What works:** sign-up, creating a request, including drafts and edits, a vendor creating a quote, a buyer approving it, the order and its pages, staff moving orders through their steps, delivery status with its history, and bundles.
 
-**What stops the first real order:** nobody is notified, the app is not hosted, and payment has not been tried with a real Paystack account.
+**What stops the first real order:** nobody is notified, vendors cannot enter bank details, the app is not hosted, and payment has not been tried with a real Paystack account.
 
 **What is unsafe today:** the tasks in Milestone 1 that are not built yet. Finish these before any real user or money.
 
@@ -34,7 +34,7 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 5 P0 · 10 P1 · 7 P2 · 1 P3
+**Open tasks:** 8 P0 · 14 P1 · 7 P2 · 1 P3
 
 **Built, waiting for someone else to check:** 70
 
@@ -105,7 +105,7 @@ Then try a payment with a real Paystack test account (AM-020).
 |---|---|---|---|---|---|---|---|
 | AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment does not move the order. | Buyer sees a summary and the escrow message, pays the quoted price, and the order becomes Paid. Before launch, also support Paystack's newer `Paystack-Signature` header. | PRD 3.6–3.7 | 🔄 Built, except Paystack's newer signature header |
 | AM-021 | 🔴 P0 | L | **Escrow release and vendor payout** | Finance can prepare a payout, but nothing releases, sends or records it. | Finance releases after verified delivery; payment records and history are saved. | PRD 3.7, Runbook 3.4 | 🔄 Built, needs a check. Finance makes the bank transfer themselves and records its reference |
-| AM-022 | 🔴 P0 | M | **Record refunds** | The refund route called the payment provider but never updated the payment or order. | Approved rules (Jan 2027): only Finance refunds, with a reason; full or partial, never more than the buyer paid; not after the vendor is paid; a full refund before delivery cancels the order; after a partial refund the vendor gets what is left minus 5%. Not tried with a real Paystack account (AM-020). Not decided: the status of an order that is refunded in full after delivery. It stays Delivered, with nothing owed to the vendor. | PRD 3.7 | 🔄 Built, needs a check |
+| AM-022 | 🔴 P0 | M | **Record refunds** | The refund route called the payment provider but never updated the payment or order. | Approved rules (Jan 2027): only Finance refunds, with a reason; full or partial, never more than the buyer paid; not after the vendor is paid; a full refund before delivery cancels the order; after a partial refund the vendor gets what is left minus 5%. Not tried with a real Paystack account (AM-020). A full refund after delivery makes the order Refunded once the buyer has the money. | PRD 3.7 | 🔄 Built, needs a check |
 | AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | 🔄 Built, needs a check |
 | AM-024 | 🔴 P0 | M | **Vendor Orders page** | Vendors cannot see their orders, so the menu link is hidden. | Vendor sees orders and updates fulfilment without buyer contact details. | PRD 3.4, 6 | 🔄 Built, needs a check |
 | AM-025 | 🔴 P0 | S | **Show the full quote before approval** | Buyers see only the total and expiry date. | Vendor business name, items, delivery window, terms and notes are shown. | PRD 3.6 | 🔄 Built, needs a check |
@@ -146,6 +146,12 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-057 | 🟡 P2 | S | **Two-factor settings for buyers and vendors** | The Manage link on the profile leads to "page not found". | Users can turn it on and off. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-058 | 🟡 P2 | M | **Map pin for delivery** | The fields exist, but there is no map. | Buyer can drop a pin. | PRD 3.2 | ⬜ |
 | AM-059 | 🟢 P3 | L | **Advanced and partner features** | Financing, insurance, predictive analytics, SDKs, partner API and WhatsApp are marked complete but are not built. | Planned only after the MVP works end to end. | BRD 6.2 | ⬜ |
+| AM-060 | 🔴 P0 | S | **Let vendors enter bank details** | No screen takes them, and Finance cannot release money without them. They can only be added through the API. Could be built before the rest of AM-046. | A vendor adds and changes bank details; a change is recorded and visible to Finance. Needs sign-off. | PRD 3.5 | ⬜ |
+| AM-061 | 🔴 P0 | S | **Privacy policy and terms** | The app collects names, phones, addresses and bank details, but has no policy or terms page, and sign-up asks for no agreement. | Both are linked from sign-up and every menu, and agreement is saved. Legal writes the wording. | Launch L2 | ⬜ |
+| AM-062 | 🟠 P1 | S | **Find payments whose confirmation never arrived** | The order waits for Paystack's message. If it is lost, the buyer has paid but the order stays unpaid, and nobody is told. | The API asks Paystack about old pending payments and records the paid ones. Needs sign-off. | PRD 3.7 | ⬜ |
+| AM-063 | 🟠 P1 | M | **Staff accounts and lost phones** | There is no screen to add staff, change roles or switch off an account. Staff who lose their authenticator phone cannot get back in. | An Admin can do all of these, and each change is recorded. Needs sign-off. | PRD 3.1 | ⬜ |
+| AM-064 | 🟠 P1 | S | **Let buyers cancel** | A buyer cannot withdraw a sent request or cancel an unpaid order. They must write to Amana. | Buyers can cancel until they pay. Needs a rule on the latest moment. | — | ⬜ |
+| AM-065 | 🟠 P1 | S | **Stop Closed orders being marked Refunded by hand** | Staff can choose Refunded on a Closed order. No money moves, and the vendor was already paid. | The choice is removed, or follows an agreed step for recovering the money. | AM-022 | ⬜ |
 
 ### Design and user experience
 
@@ -198,6 +204,7 @@ Operations, legal and customer-readiness items stay in `amana-launch-readiness.m
 | ENG-10 | 🟠 P1 | S | **Correct the launch checklist** | Items marked done are not: E17, E19, E36, C1 and F4. | Checklist matches reality. Needs each owner. | Launch | ⬜ |
 | ENG-11 | 🟡 P2 | S | **Update the architecture document** | It disagrees with the code on versions, sign-in tokens, infrastructure tools and how two-factor works. | Document and code agree. | Architecture | 🔄 Built, needs a check |
 | ENG-12 | 🟠 P1 | S | **Replace the local file storage program** | Docker can no longer download the MinIO images, so uploads do not work on a new computer. SeaweedFS passed our upload test. | `docker compose up` starts working file storage. | — | 🔄 Built, needs a check |
+| ENG-13 | 🔴 P0 | S | **Database and file backups** | Nothing in the repository sets up backups, and no restore has been tried. | Daily backups run, and a test restore works. Part of hosting (ENG-01). | Launch E3 | ⬜ |
 
 ---
 
