@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 8 P0 · 14 P1 · 7 P2 · 1 P3
+**Open tasks:** 8 P0 · 13 P1 · 7 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 62
+**Built, waiting for someone else to check:** 63
 
 ---
 
@@ -95,7 +95,7 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-013 | 🟠 P1 | M | **Step rules for request and quote statuses** | Staff can set any request or quote to any status, including Approved without creating an order. | Only valid next steps are offered and accepted, with history. | PRD 3.4 | 🔄 Built, needs a check |
 | AM-014 | 🟠 P1 | M | **Keep buyers and vendors from swapping contact details** | Free-text fields can carry phone numbers and emails, which bypasses Amana. | Contact details in notes and descriptions are flagged or hidden. | BRD 6.3 | ⬜ |
 | AM-015 | 🟠 P1 | S | **Set exact permissions for Finance** | Finance can approve vendors and change orders, the same as Admin. The documents do not say if that is intended. | Permissions match the decision in D-09. | PRD 3.1 | ⬜ |
-| AM-016 | 🟠 P1 | M | **Update packages with known security problems** | The production audit shows 69 high and 49 moderate advisories. | No high advisories left without a written reason. | Launch E28 | ⬜ |
+| AM-016 | 🟠 P1 | M | **Update packages with known security problems** | The production audit showed 69 high advisories. Two are left: `zod` needs a move to version 4, and until then request size limits keep the risk low; `deepmerge-ts` is used only by the Prisma command-line tool on our own config. | No high advisories left without a written reason. | Launch E28 | 🔄 Built, needs a check |
 | AM-017 | 🟠 P1 | S | **Keep sign-in redirects inside Amana** | A link to the sign-in page can carry any web address, and the user is sent there after signing in. | Only pages inside Amana are accepted. | Architecture 7.2 | 🔄 Built, needs a check |
 
 ### Milestone 2: One complete order, from request to payout
