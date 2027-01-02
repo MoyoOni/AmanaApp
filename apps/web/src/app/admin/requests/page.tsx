@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { categoryLabel, readableCode, requestRef } from '@/lib/status';
+import { categoryLabel, readableCode, requestRef, urgencyLabel } from '@/lib/status';
 import { adminApi } from '@/lib/admin-api';
 import { ProcurementCategory, REQUEST_STAFF_STEPS, RequestStatus } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
@@ -119,7 +119,7 @@ export default function AdminRequestsPage() {
                   <td data-label="Description" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{request.description}</td>
                   <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.buyer.name}</td>
                   <td data-label="Category" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{categoryLabel(request.category)}</td>
-                  <td data-label="Urgency" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{request.urgency}</td>
+                  <td data-label="Urgency" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{urgencyLabel(request.urgency)}</td>
                   <td data-label="Budget" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatBudget(request.budgetMin, request.budgetMax)}</td>
                   <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={request.status} />

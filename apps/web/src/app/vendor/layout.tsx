@@ -2,16 +2,17 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { ClipboardList, FileText, House, ShoppingBag, Truck } from 'lucide-react';
 import { PortalShell } from '@/components/layout/portal-shell';
 import { useAuthStore } from '@/store/auth';
 import { UserRole } from '@amana/core';
 
 const vendorNavItems = [
-  { name: 'Dashboard', href: '/vendor/dashboard' },
-  { name: 'Requests', href: '/vendor/requests' },
-  { name: 'Quotes', href: '/vendor/quotes' },
-  { name: 'Orders', href: '/vendor/orders' },
-  { name: 'Logistics', href: '/vendor/logistics' },
+  { label: 'Dashboard', href: '/vendor/dashboard', icon: <House className="w-5 h-5" /> },
+  { label: 'Requests', href: '/vendor/requests', icon: <ClipboardList className="w-5 h-5" /> },
+  { label: 'Quotes', href: '/vendor/quotes', icon: <FileText className="w-5 h-5" /> },
+  { label: 'Orders', href: '/vendor/orders', icon: <ShoppingBag className="w-5 h-5" /> },
+  { label: 'Logistics', href: '/vendor/logistics', icon: <Truck className="w-5 h-5" /> },
 ];
 
 export function VendorLayout({ children }: { children: React.ReactNode }) {
@@ -41,15 +42,7 @@ export function VendorLayout({ children }: { children: React.ReactNode }) {
     <PortalShell
       title="Vendor Portal"
       subtitle="Manage quotes, orders, and performance"
-      navItems={vendorNavItems.map(item => ({
-        href: item.href,
-        label: item.name,
-        icon: (
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-        )
-      }))}
+      navItems={vendorNavItems}
     >
       {children}
     </PortalShell>

@@ -10,7 +10,7 @@ import { requestsApi } from '@/lib/queries';
 import { WaitingRequests } from '@/components/requests/waiting-requests';
 import { RequestStatusBadge } from '@/components/ui/status';
 import Link from 'next/link';
-import { formatBudget, categoryLabel, requestTitle, urgencyLabel } from '@/lib/status';
+import { formatBudget, categoryLabel, requestTitle, urgencyLabel, formatDate } from '@/lib/status';
 import type { RequestDetail } from '@/types';
 
 export default function MyRequestsPage() {
@@ -104,7 +104,7 @@ export default function MyRequestsPage() {
                       {formatBudget(request.budgetMin, request.budgetMax)}
                     </td>
                     <td data-label="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(request.createdAt).toLocaleDateString()}
+                      {formatDate(request.createdAt)}
                     </td>
                     <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <Link href={`/requests/${request.id}`} className="text-primary hover:underline">

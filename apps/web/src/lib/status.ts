@@ -116,6 +116,12 @@ export function formatDate(date: string | Date): string {
   return new Date(date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
 }
 
+export function formatDateTime(date: string | Date): string {
+  return new Date(date).toLocaleString('en-NG', {
+    day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos',
+  });
+}
+
 export function categoryLabel(category: string): string {
   const labels: Record<string, string> = {
     CONSTRUCTION: 'Construction',

@@ -10,7 +10,7 @@ import { Pager } from '@/components/ui/pager';
 import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
-import { readableCode, orderRef, requestRef } from '@/lib/status';
+import { readableCode, orderRef, requestRef, formatDate } from '@/lib/status';
 
 export default function AdminOrdersPage() {
   const { rows: orders, filters, setFilters, refresh, isLoading, loadFailed, pager } = usePagedList('orders', adminApi.getAllOrders, {
@@ -28,11 +28,6 @@ export default function AdminOrdersPage() {
     } catch (error) {
       toast.error(errorMessage(error, 'The order could not be changed. Please try again.'));
     }
-  };
-
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString();
   };
 
   if (isLoading) {
@@ -121,7 +116,7 @@ export default function AdminOrdersPage() {
                   <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.buyer.name}</td>
                   <td data-label="Vendor" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.quote.vendor?.legalName ?? 'N/A'}</td>
                   <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{order.totalAmount.toLocaleString()}</td>
-                  <td data-label="Est. Delivery" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(order.quote.deliveryWindowEnd)}</td>
+                  <td data-label="Est. Delivery" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.quote.deliveryWindowEnd ? formatDate(order.quote.deliveryWindowEnd) : '-'}</td>
                   <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={order.status} />
                   </td>

@@ -10,7 +10,7 @@ import { RequestStatusBadge } from '@/components/ui/status';
 import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
-import { readableCode, orderRef } from '@/lib/status';
+import { readableCode, orderRef, formatDate } from '@/lib/status';
 
 // Delivery starts only after payment
 const canShip = ({ quote, status }: AdminOrder) =>
@@ -293,7 +293,7 @@ export default function AdminLogisticsPage() {
                   </td>
                   <td data-label="Tracking" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.trackingRef || '-'}</td>
                   <td data-label="ETA" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {shipment.eta ? new Date(shipment.eta).toLocaleDateString() : '-'}
+                    {shipment.eta ? formatDate(shipment.eta) : '-'}
                   </td>
                   <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={shipment.status} />

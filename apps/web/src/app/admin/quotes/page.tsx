@@ -10,7 +10,7 @@ import { LoadState } from '@/components/ui/load-state';
 import { Pager } from '@/components/ui/pager';
 import { usePagedList } from '@/lib/use-paged-list';
 import { errorMessage } from '@/lib/api';
-import { readableCode, requestRef } from '@/lib/status';
+import { readableCode, requestRef, formatDate } from '@/lib/status';
 
 const nextSteps = (status: string): readonly string[] => QUOTE_STAFF_STEPS[status as keyof typeof QUOTE_STAFF_STEPS] ?? [];
 
@@ -30,10 +30,6 @@ export default function AdminQuotesPage() {
     } catch (error) {
       toast.error(errorMessage(error, 'The quote could not be changed. Please try again.'));
     }
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
   };
 
   if (isLoading) {

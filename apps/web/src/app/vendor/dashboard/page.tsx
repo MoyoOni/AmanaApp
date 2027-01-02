@@ -6,7 +6,7 @@ import { LoadState } from '@/components/ui/load-state';
 import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
 import { useQuery } from '@tanstack/react-query';
-import { formatNgn } from '@/lib/status';
+import { formatNgn, formatDate } from '@/lib/status';
 import Link from 'next/link';
 import { quotesApi } from '@/lib/quotes-api';
 import { RequestStatusBadge } from '@/components/ui/status';
@@ -122,10 +122,10 @@ export default function VendorDashboardPage() {
                       <RequestStatusBadge status={quote.status} />
                     </td>
                     <td data-label="Valid Until" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(quote.validUntil).toLocaleDateString()}
+                      {formatDate(quote.validUntil)}
                     </td>
                     <td data-label="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(quote.createdAt).toLocaleDateString()}
+                      {formatDate(quote.createdAt)}
                     </td>
                   </tr>
                 ))}

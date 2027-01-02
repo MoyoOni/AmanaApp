@@ -37,6 +37,22 @@ body {
   }
 }
 
+/* Full-size tables must fit a laptop, so cells are closer together and long text wraps */
+@media (width >= 48rem) {
+  .phone-cards th,
+  .phone-cards td {
+    padding-inline: 0.75rem;
+  }
+
+  .phone-cards td:is([data-label='Title'], [data-label='Request'], [data-label='Buyer'], [data-label='Vendor'], [data-label='Category'], [data-label='Urgency'], [data-label='Budget']):not(.truncate) {
+    white-space: normal;
+  }
+
+  .phone-cards td.truncate {
+    max-width: 13rem;
+  }
+}
+
 /* On a phone, each row becomes a card and each cell shows its column name */
 @media (width < 48rem) {
   .phone-cards,

@@ -118,7 +118,7 @@ export default function RequestDetailPage() {
               </div>
               <div className="text-right">
                 <p className="text-sm text-gray-500">Created</p>
-                <p>{new Date(request.createdAt).toLocaleDateString()}</p>
+                <p>{formatDate(request.createdAt)}</p>
               </div>
             </div>
 

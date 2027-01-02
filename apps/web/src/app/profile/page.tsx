@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { authApi } from '@/lib/queries';
 import Link from 'next/link';
 import type { UserProfile } from '@/types';
+import { formatDate } from '@/lib/status';
 
 export default function ProfilePage() {
   const { isHydrated, isAuthenticated } = useAuthStore();
@@ -99,7 +100,7 @@ export default function ProfilePage() {
               </div>
               <div>
                 <h4 className="text-sm font-medium text-gray-500">Member Since</h4>
-                <p className="font-medium">{new Date(profile.createdAt).toLocaleDateString()}</p>
+                <p className="font-medium">{formatDate(profile.createdAt)}</p>
               </div>
             </div>
           </Card>

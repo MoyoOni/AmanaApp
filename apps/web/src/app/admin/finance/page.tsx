@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { financeApi, type EscrowTotal, type Payment } from '@/lib/finance-api';
 import { LoadState } from '@/components/ui/load-state';
-import { readableCode } from '@/lib/status';
+import { readableCode, formatDate } from '@/lib/status';
 
 const formatAmount = (amount: number, currency: string) =>
   new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
@@ -122,7 +122,7 @@ export default function AdminFinancePage() {
                     <RequestStatusBadge status={payment.status} />
                   </td>
                   <td data-label="Date" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {new Date(payment.createdAt).toLocaleDateString()}
+                    {formatDate(payment.createdAt)}
                   </td>
                 </tr>
               ))}

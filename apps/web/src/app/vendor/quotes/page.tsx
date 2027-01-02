@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useQuoteActions } from '@/components/quotes/use-quote-actions';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { quotesApi } from '@/lib/quotes-api';
-import { formatNgn } from '@/lib/status';
+import { formatNgn, formatDate } from '@/lib/status';
 import Link from 'next/link';
 import { QuoteStatus } from '@amana/core';
 
@@ -161,10 +161,10 @@ export default function VendorQuotesPage() {
                     <RequestStatusBadge status={quote.status} />
                   </td>
                   <td data-label="Valid Until" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {new Date(quote.validUntil).toLocaleDateString()}
+                    {formatDate(quote.validUntil)}
                   </td>
                   <td data-label="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {new Date(quote.createdAt).toLocaleDateString()}
+                    {formatDate(quote.createdAt)}
                   </td>
                   <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <Link href={`/vendor/quotes/${quote.id}`} className="text-primary hover:underline mr-4">

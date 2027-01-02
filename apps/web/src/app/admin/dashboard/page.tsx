@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/stat-card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { adminApi, type AdminQuote, type AdminRequest, type AdminStats } from '@/lib/admin-api';
-import { categoryLabel, formatNgn, requestRef } from '@/lib/status';
+import { categoryLabel, formatNgn, requestRef, formatDate, requestTitle } from '@/lib/status';
 import { LoadState } from '@/components/ui/load-state';
 
 export default function AdminDashboardPage() {
@@ -85,7 +85,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Recent Requests and Quotes */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="space-y-6">
         {/* Recent Requests */}
         <Card className="p-6">
           <h2 className="text-xl font-semibold mb-4">Recent Requests</h2>
@@ -129,14 +129,14 @@ export default function AdminDashboardPage() {
           <h2 className="text-xl font-semibold mb-4">Recent Quotes</h2>
           <div className="space-y-4">
             {recentQuotes.map((quote) => (
-              <div key={quote.id} className="flex justify-between items-center p-4 border rounded-lg">
-                <div>
-                  <p className="font-medium">{quote.request.description}</p>
+              <div key={quote.id} className="flex justify-between items-center gap-4 p-4 border border-gray-200 rounded-lg">
+                <div className="min-w-0">
+                  <p className="font-medium">{requestTitle(quote.request.description)}</p>
                   <p className="text-sm text-gray-500">Vendor: {quote.vendor?.legalName ?? 'N/A'}</p>
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 text-right">
                   <p className="font-semibold">{formatNgn(quote.totalAmount)}</p>
-                  <p className="text-sm text-gray-500">Expires: {new Date(quote.validUntil).toLocaleDateString()}</p>
+                  <p className="text-sm text-gray-500">Expires: {formatDate(quote.validUntil)}</p>
                 </div>
               </div>
             ))}

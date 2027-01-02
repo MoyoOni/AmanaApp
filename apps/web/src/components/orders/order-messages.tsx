@@ -10,6 +10,7 @@ import { LoadState } from '@/components/ui/load-state';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
 import { ordersApi } from '@/lib/orders-api';
+import { formatDateTime } from '@/lib/status';
 
 const CHECK_EVERY_MS = 30_000;
 
@@ -50,7 +51,7 @@ export function OrderMessages({ orderId, viewer }: { orderId: string; viewer: 'b
                   <p className="text-xs font-medium">{isOwn ? 'You' : message.isFromBuyer ? 'Buyer' : 'Amana'}</p>
                   <p className="whitespace-pre-line break-words">{message.body}</p>
                   <p className={`mt-1 text-xs ${isOwn ? 'text-white/80' : 'text-gray-600'}`}>
-                    {new Date(message.createdAt).toLocaleString('en-NG')}
+                    {formatDateTime(message.createdAt)}
                   </p>
                 </div>
               </li>

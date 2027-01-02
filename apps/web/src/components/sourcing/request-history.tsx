@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import type { SourcingRequest } from '@/lib/sourcing-api';
-import { orderRef, readableCode } from '@/lib/status';
+import { orderRef, readableCode, formatDateTime } from '@/lib/status';
 
-const formatDateTime = (date: string) => new Date(date).toLocaleString('en-NG');
 
 export function RequestHistory({ request }: { request: SourcingRequest }) {
   return (

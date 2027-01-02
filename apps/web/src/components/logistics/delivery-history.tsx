@@ -1,5 +1,5 @@
 import type { ShipmentTrackingEntry } from '@/lib/logistics-api';
-import { readableCode } from '@/lib/status';
+import { readableCode, formatDateTime } from '@/lib/status';
 
 export function DeliveryHistory({ entries }: { entries: ShipmentTrackingEntry[] }) {
   return (
@@ -9,7 +9,7 @@ export function DeliveryHistory({ entries }: { entries: ShipmentTrackingEntry[] 
           <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-primary" aria-hidden="true" />
           <span>
             {readableCode(entry.status)}
-            <span className="block text-xs text-gray-500">{new Date(entry.createdAt).toLocaleString('en-NG')}</span>
+            <span className="block text-xs text-gray-500">{formatDateTime(entry.createdAt)}</span>
           </span>
         </li>
       ))}

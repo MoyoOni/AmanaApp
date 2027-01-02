@@ -11,7 +11,7 @@ import { requestsApi } from '@/lib/queries';
 import { RequestStatusBadge } from '@/components/ui/status';
 import Link from 'next/link';
 import { roleHome } from '@/lib/role-home';
-import { formatBudget, categoryLabel, requestTitle, urgencyLabel } from '@/lib/status';
+import { formatBudget, categoryLabel, requestTitle, urgencyLabel, formatDate } from '@/lib/status';
 import type { RequestDetail } from '@/types';
 
 export default function DashboardPage() {
@@ -132,7 +132,7 @@ export default function DashboardPage() {
                       {formatBudget(request.budgetMin, request.budgetMax)}
                     </td>
                     <td data-label="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(request.createdAt).toLocaleDateString()}
+                      {formatDate(request.createdAt)}
                     </td>
                   </tr>
                 ))}
