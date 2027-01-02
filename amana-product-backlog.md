@@ -177,7 +177,7 @@ Operations, legal and customer-readiness items stay in `amana-launch-readiness.m
 |---|---|---|---|---|---|---|---|
 | ENG-01 | 🔴 P0 | L | **Hosting setup** | The deploy steps point to an `infra/` folder that does not exist. There are no Docker files for the apps. | Staging runs from code in the repository. | Launch E1–E5 | ⬜ |
 | ENG-02 | 🔴 P0 | M | **Automatic test of the full buying flow** | The only end-to-end test never runs and checks steps that do not exist. | Request to payout is tested on every change. | QA 2.3, Launch E16, E21 | ⬜ |
-| ENG-03 | 🟠 P1 | L | **Raise test coverage** | API tests cover about 27% of lines. Disputes, requests, bundles, reports and users have none; the web app has no tests. | At least 80% on critical services, enforced in CI. | QA 2.1, Launch E17 | ⬜ |
+| ENG-03 | 🟠 P1 | L | **Raise test coverage** | API tests cover about 40% of lines. Disputes and the money reports have none; the web app has no tests. | At least 80% on critical services, enforced in CI. | QA 2.1, Launch E17 | ⬜ |
 | ENG-04 | 🟠 P1 | S | **Switch on error tracking** | Sentry is installed but never started. | A test error appears in Sentry. | Launch E36 | ⬜ |
 | ENG-05 | 🟠 P1 | S | **Make rollback real** | The rollback job prints "completed successfully" without doing anything. | A rehearsed rollback works in under 15 minutes. | Launch E12 | ⬜ |
 | ENG-06 | 🟠 P1 | S | **Choose one admin app** | `apps/admin` is a placeholder; the working admin pages are in `apps/web`. | One app remains (D-10). | Architecture | ⬜ |
