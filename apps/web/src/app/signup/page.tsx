@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@amana/ui';
 import { Label } from '@/components/ui/label';
+import { errorMessage } from '@/lib/api';
 import { authApi } from '@/lib/queries';
 import { useAuthStore } from '@/store/auth';
 
@@ -63,10 +64,8 @@ export default function SignupPage() {
     } catch (error: unknown) {
       console.error('Signup failed:', error);
       
-      const errResponse = (error as Record<string, unknown>)?.response as Record<string, unknown> | undefined;
-      const errData = errResponse?.data as Record<string, string> | undefined;
-      const message = errData?.message || (error instanceof Error ? error.message : 'Signup failed. Please try again.');
-      
+      const message = errorMessage(error, 'Signup failed. Please try again.');
+
       setError('root', { message });
       toast.error(message);
     } finally {
@@ -117,7 +116,7 @@ export default function SignupPage() {
               id="phone"
               type="tel"
               {...register('phone')}
-              placeholder="+234 801 234 5678"
+              placeholder="0801 234 5678"
               autoComplete="tel"
             />
             {errors.phone && (
