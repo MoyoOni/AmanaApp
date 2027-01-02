@@ -4,6 +4,7 @@ import { ORDER_STATUS_TRANSITIONS, QUOTE_APPROVAL_REQUEST_STATUSES } from '@aman
 import { OrderStatus, Prisma, QuoteStatus, RequestStatus, UserRole } from '@prisma/client';
 
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
+import { earliestValidDate } from '../quotes/quote-validity';
 
 @Injectable()
 export class OrdersService {
@@ -22,10 +23,6 @@ export class OrdersService {
       throw new BadRequestException('This quote does not have an assigned vendor');
     }
 
-    // Vendors pick a date, stored as its first moment, and the quote is valid through that day
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-
     return this.prisma.$transaction(async (tx) => {
       // Conditional updates, so that two approvals at the same time cannot both succeed
       const request = await tx.request.updateMany({
@@ -41,7 +38,7 @@ export class OrdersService {
         where: {
           id: quote.id,
           status: QuoteStatus.SENT,
-          validUntil: { gte: today },
+          validUntil: { gte: earliestValidDate() },
           totalAmount: quote.totalAmount,
           vendor: { status: { notIn: BLOCKED_VENDOR_STATUSES } },
         },

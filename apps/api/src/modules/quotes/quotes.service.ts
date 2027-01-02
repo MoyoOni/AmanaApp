@@ -1,7 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { OPEN_QUOTE_STATUSES } from '@amana/core';
 import { PrismaService } from '../../db/prisma.service';
 import { Prisma, QuoteStatus, RequestStatus } from '@prisma/client';
+import { earliestValidDate } from './quote-validity';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 
 // The largest amount the database column can hold
@@ -42,7 +44,19 @@ function priceLineItems(items: LineItemInput[]) {
 
 @Injectable()
 export class QuotesService {
+  private readonly logger = new Logger(QuotesService.name);
+
   constructor(private readonly prisma: PrismaService) {}
+
+  // Hourly, so that one missed run does not leave quotes open for another day
+  @Cron(CronExpression.EVERY_HOUR)
+  async expireOverdueQuotes() {
+    const { count } = await this.prisma.quote.updateMany({
+      where: { status: QuoteStatus.SENT, validUntil: { lt: earliestValidDate() } },
+      data: { status: QuoteStatus.EXPIRED },
+    });
+    if (count > 0) this.logger.log(`Expired ${count} quotes`);
+  }
 
   async createForVendor(userId: string, data: {
     requestId: string;

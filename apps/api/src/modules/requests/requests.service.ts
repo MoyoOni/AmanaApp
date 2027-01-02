@@ -81,7 +81,7 @@ export class RequestsService {
           where: {
             OR: [
               { status: 'APPROVED' },
-              { status: 'SENT', NOT: { vendor: { status: { in: BLOCKED_VENDOR_STATUSES } } } },
+              { status: { in: ['SENT', 'EXPIRED'] }, NOT: { vendor: { status: { in: BLOCKED_VENDOR_STATUSES } } } },
             ],
           },
           include: { lineItems: true, vendor: BUYER_VENDOR_VIEW },

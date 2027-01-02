@@ -15,7 +15,7 @@ describe('QuotesService', () => {
     $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
     vendor: { findUnique: jest.fn() },
     request: { findUnique: jest.fn(), updateMany: jest.fn() },
-    quote: { create: jest.fn(), findFirst: jest.fn(), findMany: jest.fn() },
+    quote: { create: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
   };
   const item = { description: 'Cement', quantity: 2, unit: 'bag', unitPrice: 500 };
   const data = { requestId: 'req-1', validUntil: new Date(), lineItems: [item] };
@@ -53,6 +53,19 @@ describe('QuotesService', () => {
     expect(prisma.quote.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { vendor: { userId: 'user-1' } } }),
     );
+  });
+
+  it('should expire sent quotes only after their last day', async () => {
+    jest.useFakeTimers({ now: new Date('2027-03-10T15:00:00Z') });
+    prisma.quote.updateMany.mockResolvedValue({ count: 1 });
+
+    await service.expireOverdueQuotes();
+    jest.useRealTimers();
+
+    expect(prisma.quote.updateMany).toHaveBeenCalledWith({
+      where: { status: 'SENT', validUntil: { lt: new Date('2027-03-10T00:00:00Z') } },
+      data: { status: 'EXPIRED' },
+    });
   });
 
   describe('amounts', () => {

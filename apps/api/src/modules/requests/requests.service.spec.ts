@@ -94,7 +94,7 @@ describe('RequestsService', () => {
     expect(where).toEqual({ id: 'req-1', buyerId: 'buyer-1' });
     expect(include.quotes.where.OR).toEqual([
       { status: 'APPROVED' },
-      { status: 'SENT', NOT: { vendor: { status: { in: ['SUSPENDED', 'DEACTIVATED'] } } } },
+      { status: { in: ['SENT', 'EXPIRED'] }, NOT: { vendor: { status: { in: ['SUSPENDED', 'DEACTIVATED'] } } } },
     ]);
   });
 });
