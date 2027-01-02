@@ -3,11 +3,15 @@ import { UserRole } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
+import { NotificationsService } from '../notifications/notifications.service';
 
 // One conversation per order, between the buyer and Amana. Vendors are never part of it.
 @Injectable()
 export class MessagesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async list(orderId: string, user: AuthUser) {
     const buyerId = await this.getBuyerId(orderId, user);
@@ -24,8 +28,14 @@ export class MessagesService {
 
   async send(orderId: string, user: AuthUser, body: string) {
     const buyerId = await this.getBuyerId(orderId, user);
-    const message = await this.prisma.message.create({ data: { orderId, senderId: user.id, body } });
-    return { id: message.id, body, createdAt: message.createdAt, isFromBuyer: user.id === buyerId };
+    const isFromBuyer = user.id === buyerId;
+    // One notice is enough until the other side has read the conversation
+    const unread = await this.prisma.message.count({ where: { orderId, readAt: null, senderId: isFromBuyer ? buyerId : { not: buyerId } } });
+    const message = await this.prisma.$transaction(async (tx) => {
+      if (unread === 0) await this.notifications.tellAboutOrder(tx, orderId, isFromBuyer ? { staff: 'BUYER_WROTE' } : { buyer: 'ORDER_REPLY' });
+      return tx.message.create({ data: { orderId, senderId: user.id, body } });
+    });
+    return { id: message.id, body, createdAt: message.createdAt, isFromBuyer };
   }
 
   private async getBuyerId(orderId: string, user: AuthUser) {

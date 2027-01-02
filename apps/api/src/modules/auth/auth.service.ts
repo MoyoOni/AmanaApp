@@ -15,15 +15,18 @@ import { generateSecret, generateURI, verify as otpVerify } from 'otplib';
 import { toDataURL } from 'qrcode';
 import { v4 as uuidv4 } from 'uuid';
 
+import { webAppUrl } from '../../common/web-app-url';
 import { PrismaService } from '../../db/prisma.service';
 import { RedisService } from '../../db/redis.service';
 import { ACCOUNT_ACCESS_SELECT, assertAccountAccess } from './account-access';
+import { MessageSender } from '../notifications/message-sender.service';
 import type { JwtPayload, AuthUser } from './strategies/jwt.strategy';
 import type { SignupDto } from './dto/signup.dto';
 import type { LoginDto } from './dto/login.dto';
 
 const BCRYPT_ROUNDS = 10;
 const RESET_TOKEN_TTL_SECONDS = 30 * 60; // 30 minutes
+const RESET_EMAIL_PAUSE_SECONDS = 60;
 const MFA_PENDING_TTL_SECONDS = 5 * 60; // 5 minutes
 const isMfaMandatory = (role: UserRole) => role === UserRole.ADMIN || role === UserRole.FINANCE;
 
@@ -36,6 +39,7 @@ export class AuthService {
     private readonly redis: RedisService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly sender: MessageSender,
   ) {}
 
   // ─── Signup ───────────────────────────────────────────────────────────────
@@ -351,25 +355,41 @@ export class AuthService {
   // ─── Password reset ───────────────────────────────────────────────────────
 
   async forgotPassword(email: string) {
+    // Not awaited, and the reply is always the same: neither its words nor its speed may reveal who has an account
+    void this.sendResetLink(email).catch((error: unknown) => {
+      this.logger.error(`A password reset email was not sent: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    });
+    return { message: 'If that email is registered, a reset link has been sent.' };
+  }
+
+  private async sendResetLink(email: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
-    // Always respond the same way — do not reveal whether email exists
-    if (!user) return { message: 'If that email is registered, a reset link has been sent.' };
+    if (!user || !user.isActive) return;
+    // Keeps a stranger from filling someone's inbox
+    if (await this.redis.get(`pwd:reset-sent:${user.id}`)) return;
+    await this.redis.setex(`pwd:reset-sent:${user.id}`, RESET_EMAIL_PAUSE_SECONDS, '1');
 
     const token = uuidv4();
     await this.redis.setex(`pwd:reset:${token}`, RESET_TOKEN_TTL_SECONDS, user.id);
+    const link = `${webAppUrl()}/reset-password?token=${token}`;
 
-    // TODO: send email via NotificationsService once email integration is live
-    // For now, log in non-production only
-    if (this.config.get('NODE_ENV') !== 'production') {
-      this.logger.warn(`[DEV ONLY] Password reset token for ${email}: ${token}`);
+    if (this.sender.canSendEmail()) {
+      await this.sender.sendEmail({
+        to: user.email,
+        subject: 'Reset your Amana password',
+        text: `Hello,\n\nOpen this link to choose a new password. It works once, for 30 minutes:\n\n${link}\n\nIf you did not ask for this, you can ignore this email. Your password stays the same.\n\nAmana`,
+        key: token,
+      });
+    } else if (this.config.get('NODE_ENV') === 'production') {
+      this.logger.error('A password reset was asked for, but no email service is set up');
+    } else {
+      this.logger.warn(`[DEV ONLY] Password reset link for ${email}: ${link}`);
     }
-
-    return { message: 'If that email is registered, a reset link has been sent.' };
   }
 
   async resetPassword(token: string, newPassword: string) {
     const userId = await this.redis.get(`pwd:reset:${token}`);
-    if (!userId) throw new BadRequestException('Reset token is invalid or has expired');
+    if (!userId) throw new BadRequestException('This link has expired or was already used.');
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });

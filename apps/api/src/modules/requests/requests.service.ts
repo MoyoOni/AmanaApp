@@ -4,6 +4,7 @@ import { Prisma, ProcurementCategory, QuoteStatus, RequestStatus, RequestUrgency
 
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
+import { NotificationsService } from '../notifications/notifications.service';
 import type { CreateRequestDto } from './dto/create-request.dto';
 import type { SaveDraftDto, UpdateDraftDto } from './dto/save-draft.dto';
 import type { UpdateRequestDto } from './dto/update-request.dto';
@@ -26,13 +27,20 @@ const isAlreadySaved = (error: unknown) => error instanceof Prisma.PrismaClientK
 
 @Injectable()
 export class RequestsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async create(buyerId: string, dto: CreateRequestDto) {
     await this.assertBundleOffered(dto.bundleId);
     try {
-      return await this.prisma.request.create({
-        data: { id: dto.id, ...requestFields(dto), buyerId, bundleId: dto.bundleId, status: RequestStatus.SUBMITTED },
+      return await this.prisma.$transaction(async (tx) => {
+        const request = await tx.request.create({
+          data: { id: dto.id, ...requestFields(dto), buyerId, bundleId: dto.bundleId, status: RequestStatus.SUBMITTED },
+        });
+        await this.notifications.tellAboutRequest(tx, request.id, { staff: 'REQUEST_SUBMITTED' });
+        return request;
       });
     } catch (error) {
       if (dto.id && isAlreadySaved(error)) return this.update(dto.id, buyerId, dto);
@@ -67,7 +75,9 @@ export class RequestsService {
       // Reply times are counted from createdAt, so time spent as a draft must not count
       data: { ...requestFields(dto), status: RequestStatus.SUBMITTED, createdAt: new Date() },
     });
-    if (submitted.count === 0) {
+    if (submitted.count > 0) {
+      await this.prisma.$transaction((tx) => this.notifications.tellAboutRequest(tx, id, { staff: 'REQUEST_SUBMITTED' }));
+    } else {
       const edited = await this.prisma.request.updateMany({
         where: { id, buyerId, status: RequestStatus.SUBMITTED },
         data: requestFields(dto),
@@ -96,6 +106,7 @@ export class RequestsService {
         await tx.statusChange.create({
           data: { requestId: id, actorId: buyerId, fromStatus: request.status, toStatus: RequestStatus.CANCELLED },
         });
+        await this.notifications.tellAboutRequest(tx, id, { staff: 'REQUEST_CANCELLED' });
       }
       return cancelled.count;
     });
@@ -114,6 +125,7 @@ export class RequestsService {
         await tx.statusChange.create({
           data: { requestId: id, quoteId, actorId: buyerId, fromStatus: QuoteStatus.SENT, toStatus: QuoteStatus.REJECTED },
         });
+        await this.notifications.tellAboutRequest(tx, id, { staff: 'QUOTE_REJECTED' });
       }
       return rejected.count;
     });

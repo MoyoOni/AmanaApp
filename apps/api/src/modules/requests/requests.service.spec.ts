@@ -3,10 +3,12 @@ import { Test } from '@nestjs/testing';
 import { Prisma, ProcurementCategory } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 import { RequestsService } from './requests.service';
 
 describe('RequestsService', () => {
+  const notifications = { tellAboutOrder: jest.fn(), tellAboutRequest: jest.fn() };
   const prisma = {
     $transaction: (run: (client: unknown) => Promise<unknown>) => run(prisma),
     statusChange: { create: jest.fn() },
@@ -27,12 +29,13 @@ describe('RequestsService', () => {
   beforeEach(async () => {
     jest.resetAllMocks();
     const moduleRef = await Test.createTestingModule({
-      providers: [RequestsService, { provide: PrismaService, useValue: prisma }],
+      providers: [RequestsService, { provide: PrismaService, useValue: prisma }, { provide: NotificationsService, useValue: notifications }],
     }).compile();
     service = moduleRef.get(RequestsService);
   });
 
   it('should link the bundle a request is based on', async () => {
+    prisma.request.create.mockResolvedValue({ id: 'req-1' });
     prisma.bundle.count.mockResolvedValue(1);
 
     await service.create('buyer-1', dto);

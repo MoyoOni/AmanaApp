@@ -428,9 +428,16 @@ model Notification {
   payload   Json
   status    NotificationStatus  @default(PENDING)
   sentAt    DateTime?
+  // Only for email and SMS: how often sending was tried, and when it may be tried again
+  attempts  Int                 @default(0)
+  sendAfter DateTime            @default(now())
+  // Only for messages in the app
+  readAt    DateTime?
   createdAt DateTime            @default(now())
   user      User                @relation(fields: [userId], references: [id])
 
+  @@index([userId, channel, createdAt])
+  @@index([status, sendAfter])
   @@map("notifications")
 }
 

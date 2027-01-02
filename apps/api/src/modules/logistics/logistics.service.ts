@@ -2,12 +2,24 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { UNPAID_ORDER_STATUSES } from '@amana/core';
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
 import { OrderStatus, ShipmentStatus, UserRole } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
+
+const BUYER_EVENTS = {
+  [ShipmentStatus.IN_TRANSIT]: 'ORDER_DISPATCHED',
+  [ShipmentStatus.FAILED]: 'DELIVERY_ATTEMPTED',
+  [ShipmentStatus.DELIVERED]: 'DELIVERY_COMPLETED',
+  [ShipmentStatus.PENDING_PICKUP]: undefined,
+  [ShipmentStatus.RESCHEDULED]: undefined,
+} as const satisfies Record<ShipmentStatus, string | undefined>;
 
 const isUnpaid = (status: OrderStatus) => UNPAID_ORDER_STATUSES.some((unpaid) => unpaid === status);
 
 @Injectable()
 export class LogisticsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async isOrderOfVendor(orderId: string, vendorId: string, userId: string) {
     const owned = await this.prisma.order.count({
@@ -122,6 +134,8 @@ export class LogisticsService {
         });
         if (count > 0) {
           await tx.shipmentEvent.create({ data: { shipmentId: id, status: data.status, actorId } });
+          const { orderId } = await tx.shipment.findUniqueOrThrow({ where: { id }, select: { orderId: true } });
+          await this.notifications.tellAboutOrder(tx, orderId, { buyer: BUYER_EVENTS[data.status] });
         }
       }
 

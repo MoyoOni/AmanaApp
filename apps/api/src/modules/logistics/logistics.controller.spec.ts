@@ -3,11 +3,13 @@ import { Test } from '@nestjs/testing';
 import { ShipmentStatus, UserRole } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 import { LogisticsController } from './logistics.controller';
 import { LogisticsService } from './logistics.service';
 
 describe('LogisticsController vendor access', () => {
+  const notifications = { tellAboutOrder: jest.fn(), tellAboutRequest: jest.fn() };
   const prisma = {
     order: { count: jest.fn(), findUnique: jest.fn() },
     shipment: {
@@ -31,7 +33,7 @@ describe('LogisticsController vendor access', () => {
     prisma.shipment.findUniqueOrThrow.mockResolvedValue({ order: { status: 'PAID' } });
     const moduleRef = await Test.createTestingModule({
       controllers: [LogisticsController],
-      providers: [LogisticsService, { provide: PrismaService, useValue: prisma }],
+      providers: [LogisticsService, { provide: PrismaService, useValue: prisma }, { provide: NotificationsService, useValue: notifications }],
     }).compile();
     controller = moduleRef.get(LogisticsController);
   });

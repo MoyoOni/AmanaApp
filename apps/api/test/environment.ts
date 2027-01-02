@@ -8,5 +8,9 @@ Object.assign(process.env, {
   JWT_SECRET: 'only-for-the-end-to-end-test-and-never-deployed',
   JWT_REFRESH_SECRET: 'also-only-for-the-end-to-end-test-and-never-deployed',
   PAYSTACK_SECRET_KEY: 'sk_test_end_to_end',
+  RESEND_API_KEY: 're_end_to_end',
+  EMAIL_FROM: 'Amana <updates@e2e.test>',
+  // No SMS, whatever the API's own .env file says
+  TERMII_API_KEY: '',
   ALLOWED_ORIGINS: 'http://localhost:3000',
 });

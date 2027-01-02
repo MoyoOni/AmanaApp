@@ -11,6 +11,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
 import { PrismaService } from '../src/db/prisma.service';
+import { MessageSender } from '../src/modules/notifications/message-sender.service';
 import { StorageService } from '../src/modules/files/storage.service';
 
 const PASSWORD = 'a-long-password';
@@ -193,6 +194,48 @@ describe('One order, from sign-up to payout', () => {
     await pay().expect(400);
     expect(await orderStatus()).toBe('CLOSED');
     await call('admin', 'patch', `/admin/orders/${orderId}/status`, { status: 'REFUNDED' }).expect(400);
+  });
+
+  it('has told each person what they need to know, in the app and by email', async () => {
+    const titles = async (person: Person) =>
+      (await call(person, 'get', '/notifications').expect(200)).body.map(({ title }: { title: string }) => title.replace(/(AM|RQ)-\d+/, '#')).reverse();
+    expect(await titles('buyer')).toEqual([
+      'Quotes for request # are ready', 'We have received your payment for order #', 'Order # has been delivered', 'A refund for order # has been sent',
+    ]);
+    expect(await titles('vendor')).toEqual([
+      'You are invited to quote on request #', 'Your quote was approved as order #', 'Order # has been paid',
+      'We have approved the delivery of order #', 'Your payment for order # has been sent',
+    ]);
+    expect(await titles('admin')).toEqual(['#: New request', '#: A vendor sent a quote']);
+
+    await call('buyer', 'get', '/notifications/unread-count').expect(200, { count: 4 });
+    await call('buyer', 'post', '/notifications/read').expect(200);
+    await call('buyer', 'get', '/notifications/unread-count').expect(200, { count: 0 });
+    await call('vendor', 'get', '/notifications/unread-count').expect(200, { count: 5 });
+    await call(null, 'get', '/notifications').expect(401);
+
+    paystack.request.mockReturnValue(of({ data: { id: 'email-1' } }));
+    await app.get(MessageSender).sendPending();
+    expect(await prisma.notification.groupBy({ by: ['channel', 'status'], _count: true, where: { channel: { not: 'IN_APP' } } })).toEqual([
+      { channel: 'EMAIL', status: 'SENT', _count: 9 },
+    ]);
+  });
+
+  it('lets someone who forgot their password choose a new one, once', async () => {
+    paystack.request.mockClear();
+    const reply = { message: 'If that email is registered, a reset link has been sent.' };
+    await call(null, 'post', '/auth/forgot-password', { email: 'nobody@e2e.test' }).expect(200, reply);
+    await call(null, 'post', '/auth/forgot-password', { email: 'buyer@e2e.test' }).expect(200, reply);
+    for (let i = 0; i < 50 && paystack.request.mock.calls.length === 0; i++) await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(paystack.request).toHaveBeenCalledTimes(1);
+    const { to, text } = paystack.request.mock.calls[0][0].data;
+    expect(to).toBe('buyer@e2e.test');
+    const token = /reset-password\?token=(\S+)/.exec(text)?.[1];
+
+    await call(null, 'post', '/auth/reset-password', { token, newPassword: 'another-long-password' }).expect(200);
+    await call(null, 'post', '/auth/reset-password', { token, newPassword: 'a-third-long-password' }).expect(400);
+    await call(null, 'post', '/auth/login', { email: 'buyer@e2e.test', password: PASSWORD }).expect(401);
+    await call(null, 'post', '/auth/login', { email: 'buyer@e2e.test', password: 'another-long-password' }).expect(200);
   });
 
   describe('when the buyer changes their mind', () => {

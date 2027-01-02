@@ -3,13 +3,16 @@ import { Test } from '@nestjs/testing';
 import { UserRole } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 import { MessagesService } from './messages.service';
 
 describe('MessagesService', () => {
+  const notifications = { tellAboutOrder: jest.fn(), tellAboutRequest: jest.fn() };
   const prisma = {
     order: { findFirst: jest.fn() },
-    message: { create: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
+    $transaction: (run: (client: unknown) => unknown) => run(prisma),
+    message: { count: jest.fn(), create: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
   };
   const buyer = { id: 'buyer-1', email: 'buyer@test.ng', role: UserRole.BUYER };
   const staff = { id: 'staff-1', email: 'staff@test.ng', role: UserRole.ADMIN };
@@ -18,7 +21,7 @@ describe('MessagesService', () => {
   beforeEach(async () => {
     jest.resetAllMocks();
     const moduleRef = await Test.createTestingModule({
-      providers: [MessagesService, { provide: PrismaService, useValue: prisma }],
+      providers: [MessagesService, { provide: PrismaService, useValue: prisma }, { provide: NotificationsService, useValue: notifications }],
     }).compile();
     service = moduleRef.get(MessagesService);
   });
@@ -52,5 +55,21 @@ describe('MessagesService', () => {
       { not: 'buyer-1' },
       'buyer-1',
     ]);
+  });
+
+  it('should tell the other side once, until they have read the conversation', async () => {
+    prisma.order.findFirst.mockResolvedValue({ buyerId: 'buyer-1' });
+    prisma.message.create.mockResolvedValue({ id: 'msg-1', createdAt: new Date() });
+    prisma.message.count.mockResolvedValueOnce(0).mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+
+    await service.send('ord-1', staff, 'Hello');
+    await service.send('ord-1', staff, 'Are you there?');
+    await service.send('ord-1', buyer, 'Yes');
+
+    expect(notifications.tellAboutOrder.mock.calls.map(([, id, events]) => [id, events])).toEqual([
+      ['ord-1', { buyer: 'ORDER_REPLY' }],
+      ['ord-1', { staff: 'BUYER_WROTE' }],
+    ]);
+    expect(prisma.message.count).toHaveBeenLastCalledWith({ where: { orderId: 'ord-1', readAt: null, senderId: 'buyer-1' } });
   });
 });

@@ -1,10 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../db/prisma.service';
 import { DisputeStatus, DisputeType, DisputeSeverity, Prisma, UserRole } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class DisputesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  private async tellBothSides(orderId: string, from: DisputeStatus, to: DisputeStatus) {
+    const isSettled = (status: DisputeStatus) => status === DisputeStatus.RESOLVED || status === DisputeStatus.CLOSED;
+    // Closing a dispute that was already resolved is not news
+    if (from === to || (isSettled(from) && isSettled(to))) return;
+    const event = isSettled(to) ? 'DISPUTE_RESOLVED' : 'DISPUTE_UPDATED';
+    await this.prisma.$transaction((tx) => this.notifications.tellAboutOrder(tx, orderId, { buyer: event, vendor: event }));
+  }
 
   // The other party may have raised the dispute, so their contact details stay with staff
   private raisedByFields(role: UserRole) {
@@ -20,7 +32,7 @@ export class DisputesService {
     description: string;
     evidenceUrls?: string[];
   }, role: UserRole) {
-    return this.prisma.dispute.create({
+    const dispute = await this.prisma.dispute.create({
       data: {
         orderId: data.orderId,
         raisedById: data.raisedById,
@@ -36,6 +48,10 @@ export class DisputesService {
         raisedBy: { select: this.raisedByFields(role) },
       },
     });
+    await this.prisma.$transaction((tx) =>
+      this.notifications.tellAboutOrder(tx, data.orderId, { buyer: 'DISPUTE_OPENED', vendor: 'DISPUTE_OPENED', staff: 'DISPUTE_OPENED' }),
+    );
+    return dispute;
   }
 
   async findAllDisputes(params: {
@@ -151,6 +167,7 @@ export class DisputesService {
       });
     }
 
+    await this.tellBothSides(dispute.orderId, dispute.status, updatedDispute.status);
     return updatedDispute;
   }
 
@@ -190,6 +207,7 @@ export class DisputesService {
       },
     });
 
+    await this.tellBothSides(dispute.orderId, dispute.status, updatedDispute.status);
     return updatedDispute;
   }
 
@@ -232,6 +250,7 @@ export class DisputesService {
       },
     });
 
+    await this.tellBothSides(dispute.orderId, dispute.status, updatedDispute.status);
     return updatedDispute;
   }
 
@@ -274,6 +293,7 @@ export class DisputesService {
       },
     });
 
+    await this.tellBothSides(dispute.orderId, dispute.status, updatedDispute.status);
     return updatedDispute;
   }
 

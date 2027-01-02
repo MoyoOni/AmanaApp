@@ -3,12 +3,14 @@ import { Test } from '@nestjs/testing';
 import { OrderStatus, UserRole } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { IntegrationsService } from '../integrations/integrations.service';
 
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 
 describe('OrdersController vendor access', () => {
+  const notifications = { tellAboutOrder: jest.fn(), tellAboutRequest: jest.fn() };
   const prisma = {
     order: { count: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
     orderEvent: { create: jest.fn() },
@@ -24,6 +26,7 @@ describe('OrdersController vendor access', () => {
       providers: [
         OrdersService,
         { provide: PrismaService, useValue: prisma },
+        { provide: NotificationsService, useValue: notifications },
         { provide: IntegrationsService, useValue: {} },
       ],
     }).compile();

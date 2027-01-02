@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ClipboardList, FileText, House, ShoppingBag, Truck, User } from 'lucide-react';
 import { PortalShell } from '@/components/layout/portal-shell';
 import { useAuthStore } from '@/store/auth';
@@ -18,6 +18,7 @@ const vendorNavItems = [
 
 export function VendorLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, isHydrated, isAuthenticated } = useAuthStore();
   const isVendor = user?.role === UserRole.VENDOR;
   // After a reload the user is still being fetched, so their role is not known yet
@@ -25,10 +26,13 @@ export function VendorLayout({ children }: { children: React.ReactNode }) {
 
   // Redirect non-vendor users away from vendor pages
   useEffect(() => {
-    if (isRoleKnown && !isVendor) {
+    if (isHydrated && !isAuthenticated) {
+      // Emails link straight to an order
+      router.push(`/login?callbackUrl=${encodeURIComponent(pathname + window.location.search)}`);
+    } else if (isRoleKnown && !isVendor) {
       router.push('/dashboard'); // Redirect to buyer dashboard if not vendor
     }
-  }, [isVendor, isRoleKnown, router]);
+  }, [isVendor, isRoleKnown, isHydrated, isAuthenticated, pathname, router]);
 
   // Show loading state while checking auth status
   if (!isRoleKnown || !isVendor) {

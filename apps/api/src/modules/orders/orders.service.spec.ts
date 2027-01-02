@@ -3,9 +3,11 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 import { IntegrationsService } from '../integrations/integrations.service';
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { OrderStatus, QuoteStatus, RequestStatus } from '@prisma/client';
 
 describe('OrdersService', () => {
+  const notifications = { tellAboutOrder: jest.fn(), tellAboutRequest: jest.fn() };
   let ordersService: OrdersService;
   const tx = {
     request: { updateMany: jest.fn(), update: jest.fn() },
@@ -27,6 +29,7 @@ describe('OrdersService', () => {
       providers: [
         OrdersService,
         { provide: PrismaService, useValue: prisma },
+        { provide: NotificationsService, useValue: notifications },
         { provide: IntegrationsService, useValue: integrations },
       ],
     }).compile();

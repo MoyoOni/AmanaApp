@@ -14,6 +14,7 @@ import { z } from 'zod';
 
 import { lockOrder, PrismaService } from '../../db/prisma.service';
 
+import { NotificationsService } from '../notifications/notifications.service';
 import { IntegrationsService } from './integrations.service';
 
 const PAYSTACK_REFUNDS = 'https://api.paystack.co/refund';
@@ -61,6 +62,7 @@ export class RefundsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly integrations: IntegrationsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async requestRefund({ paymentId, amount, reason }: { paymentId: string; amount: number; reason: string }, requestedById: string) {
@@ -214,6 +216,7 @@ export class RefundsService {
         this.logger.error(`Refund ${id} failed at Paystack. Finance must try again.`);
         return;
       }
+      if (status === RefundStatus.PROCESSED) await this.notifications.tellAboutOrder(tx, payment.orderId, { buyer: 'REFUND_SENT' });
 
       const payments = await tx.payment.findMany({
         where: { orderId: payment.orderId, status: { in: HELD_STATUSES } },
@@ -253,5 +256,8 @@ export class RefundsService {
         metadata: { previousStatus: order.status, newStatus, refundId },
       },
     });
+    if (newStatus === OrderStatus.CANCELLED) {
+      await this.notifications.tellAboutOrder(tx, orderId, { buyer: 'ORDER_CANCELLED', vendor: 'ORDER_STOPPED' });
+    }
   }
 }

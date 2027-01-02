@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { cn } from '@amana/ui';
 
+import { UpdatesLink } from '@/components/updates/updates-link';
 import { LinkButton } from '@/components/ui/link-button';
 import { useAuthStore } from '@/store/auth';
 
@@ -28,7 +29,10 @@ export function BuyerPage({ title, intro, back, action, isHome = false, children
         <div className="mx-auto max-w-5xl px-5 pb-6 pt-4 lg:px-10 lg:pb-10 lg:pt-10">
           <div className="mb-5 flex items-center justify-between gap-4 lg:hidden">
             <span className="font-display text-[1.75rem] font-extrabold uppercase leading-none">Amana</span>
-            <span className="truncate text-sm text-white/85">{user?.name}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm text-white/85">{user?.name}</span>
+              <UpdatesLink isBell />
+            </div>
           </div>
           {back && (
             <Link href={back.href} className="mb-1 inline-flex min-h-11 items-center gap-2 text-white/85 hover:text-white hover:underline">

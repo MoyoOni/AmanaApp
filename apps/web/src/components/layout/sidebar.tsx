@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CircleHelp } from 'lucide-react';
 import { cn } from '@amana/ui';
+import { UpdatesLink } from '@/components/updates/updates-link';
 import { useAuthStore } from '@/store/auth';
 import { useLogout } from '@/lib/use-logout';
 import { UserRole } from '@amana/core';
@@ -225,6 +226,7 @@ export function Sidebar({ navItems = defaultNavItems, isOpen = false, onClose }:
               </Link>
             );
           })}
+          <UpdatesLink onClick={onClose} />
         </nav>
 
         {/* User footer */}

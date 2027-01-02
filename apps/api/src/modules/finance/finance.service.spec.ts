@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceService } from './finance.service';
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { ProcurementCategory, OrderStatus, Order, Prisma, Refund } from '@prisma/client';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
@@ -23,6 +24,7 @@ describe('FinanceService', () => {
             refund: { findMany: jest.fn() },
           },
         },
+        { provide: NotificationsService, useValue: { tellAboutOrder: jest.fn() } },
       ],
     }).compile();
 

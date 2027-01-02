@@ -26,6 +26,10 @@ export const authApi = {
   logout: (refreshToken: string) =>
     api.post('/auth/logout', { refreshToken }),
 
+  forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
+
+  resetPassword: (token: string, newPassword: string) => api.post('/auth/reset-password', { token, newPassword }),
+
   startMfa: () => api.get<{ secret: string; qrCodeDataUrl: string }>('/auth/mfa/setup').then((r) => r.data),
 
   confirmMfa: (code: string) => api.post('/auth/mfa/setup/verify', { code }),

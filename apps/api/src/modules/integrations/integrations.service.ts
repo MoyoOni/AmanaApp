@@ -16,6 +16,8 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { z } from 'zod';
 
+import { webAppUrl } from '../../common/web-app-url';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PaymentMethod, type StartPaymentDto } from './dto/start-payment.dto';
 
 const KOBO_PER_NAIRA = 100;
@@ -55,7 +57,8 @@ export class IntegrationsService implements OnModuleInit {
 
   constructor(
     private prisma: PrismaService,
-    private httpService: HttpService
+    private httpService: HttpService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   onModuleInit() {
@@ -83,11 +86,6 @@ export class IntegrationsService implements OnModuleInit {
       paymentGateways: ['paystack'],
       messaging: ['whatsapp', 'sms'],
     };
-  }
-
-  // The first allowed origin is the buyer app
-  private webAppUrl() {
-    return (process.env.ALLOWED_ORIGINS?.split(',')[0]?.trim() || 'http://localhost:3000').replace(/\/$/, '');
   }
 
   // Paystack signs the exact bytes it sends with the account's secret key
@@ -157,7 +155,7 @@ export class IntegrationsService implements OnModuleInit {
               channels: PAYSTACK_CHANNELS[paymentMethod],
               reference,
               metadata: { orderId },
-              callback_url: `${this.webAppUrl()}/dashboard/orders/${orderId}/pay`,
+              callback_url: `${webAppUrl()}/dashboard/orders/${orderId}/pay`,
             },
           },
           process.env.PAYSTACK_SECRET_KEY,
@@ -249,6 +247,7 @@ export class IntegrationsService implements OnModuleInit {
       if (order.count === 0) {
         // The money is real, so it stays recorded: the order was paid twice, or cancelled before the payment arrived
         this.logger.error(`Payment ${data.reference} arrived for an order that was not waiting for it. Finance must check it.`);
+        await this.notifications.tellAboutOrder(tx, payment.orderId, { staff: 'UNEXPECTED_PAYMENT' });
         return { status: 'success' };
       }
 
@@ -260,6 +259,7 @@ export class IntegrationsService implements OnModuleInit {
           metadata: { newStatus: OrderStatus.PAID, paymentId: payment.id },
         },
       });
+      await this.notifications.tellAboutOrder(tx, payment.orderId, { buyer: 'PAYMENT_RECEIVED', vendor: 'ORDER_PAID' });
       return { status: 'success' };
     });
   }

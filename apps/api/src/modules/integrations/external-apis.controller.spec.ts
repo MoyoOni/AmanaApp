@@ -10,6 +10,7 @@ import { of, throwError } from 'rxjs';
 import request from 'supertest';
 
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { IS_PUBLIC_KEY } from '../auth/decorators/public.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 
@@ -18,6 +19,7 @@ import { IntegrationsService } from './integrations.service';
 import { RefundsService } from './refunds.service';
 
 describe('Paystack payments', () => {
+  const notifications = { tellAboutOrder: jest.fn(), tellAboutRequest: jest.fn() };
   const orderId = '0b1f2f2e-7a3b-4f0e-9d53-2f6b0b7f3a11';
   const secret = 'sk_test_example';
   const prisma = {
@@ -45,6 +47,7 @@ describe('Paystack payments', () => {
         IntegrationsService,
         RefundsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: NotificationsService, useValue: notifications },
         { provide: HttpService, useValue: http },
         { provide: APP_GUARD, useValue: signIn },
         { provide: APP_GUARD, useClass: RolesGuard },

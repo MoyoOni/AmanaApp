@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import { DELIVERY_PROOF_TYPES, orderStatusesByHand, QUOTE_STAFF_STEPS, REQUEST_STAFF_STEPS, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
+import { EVENTS_FOR_ORDER_STATUS, NotificationsService } from '../notifications/notifications.service';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 import type { ListOrdersDto, ListQuotesDto, ListRequestsDto, ListVendorsDto } from './dto/list-query.dto';
 import {
@@ -10,7 +11,10 @@ import {
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async getDashboardStats() {
     const [totalRequests, pendingQuotes, activeVendors, totalOrders] = await Promise.all([
@@ -275,6 +279,8 @@ export class AdminService {
           metadata: { previousStatus: order.status, newStatus: updatedOrder.status },
         },
       });
+      const events = EVENTS_FOR_ORDER_STATUS[newStatus];
+      if (events) await this.notifications.tellAboutOrder(tx, orderId, events);
       return updatedOrder;
     });
   }
@@ -296,7 +302,7 @@ export class AdminService {
         throw new BadRequestException('Choose photos or signed delivery notes from the documents of this order');
       }
 
-      await tx.shipment.updateMany({
+      const arrived = await tx.shipment.updateMany({
         where: { orderId, status: ShipmentStatus.DELIVERED },
         data: { verifiedAt: new Date(), verifiedBy: actorId },
       });
@@ -307,6 +313,11 @@ export class AdminService {
           event: `ORDER_STATUS_CHANGED_TO_${OrderStatus.DELIVERED}`,
           metadata: { previousStatus: OrderStatus.IN_FULFILMENT, newStatus: OrderStatus.DELIVERED, fileIds },
         },
+      });
+      await this.notifications.tellAboutOrder(tx, orderId, {
+        // The buyer already heard about a delivery that was tracked
+        buyer: arrived.count === 0 ? 'DELIVERY_COMPLETED' : undefined,
+        vendor: 'DELIVERY_APPROVED',
       });
       return tx.order.update({ where: { id: orderId }, data: { request: { update: { status: RequestStatus.DELIVERED } } } });
     });

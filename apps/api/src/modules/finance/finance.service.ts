@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { keptAmount } from '@amana/core';
 import { lockOrder, lockVendor, PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { OrderStatus, PaymentStatus, Prisma, RefundStatus, RequestStatus } from '@prisma/client';
 
 const DELIVERED_EVENT = `ORDER_STATUS_CHANGED_TO_${OrderStatus.DELIVERED}`;
@@ -69,7 +70,10 @@ function findPayoutProblem(order: PayoutOrder): string | null {
 
 @Injectable()
 export class FinanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /**
    * F3: Amana's fee. The same for every category for now (D-04).
@@ -180,6 +184,7 @@ export class FinanceService {
             metadata: { previousStatus: OrderStatus.DELIVERED, newStatus: OrderStatus.CLOSED, payoutId: payout.id },
           },
         });
+        await this.notifications.tellAboutOrder(tx, orderId, { vendor: 'VENDOR_PAID' });
         return payout;
       });
     } catch (error) {

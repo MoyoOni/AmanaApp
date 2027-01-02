@@ -1,16 +1,18 @@
 import { Test } from '@nestjs/testing';
 
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 import { SourcingService } from './sourcing.service';
 
 describe('SourcingService', () => {
+  const notifications = { tellAboutOrder: jest.fn(), tellAboutRequest: jest.fn() };
   const tx = {
     statusChange: { create: jest.fn() },
     requestItem: { deleteMany: jest.fn(), createMany: jest.fn() },
     request: { updateMany: jest.fn(), findUniqueOrThrow: jest.fn(), update: jest.fn() },
     vendor: { count: jest.fn() },
-    rFQ: { upsert: jest.fn() },
+    rFQ: { upsert: jest.fn(), findMany: jest.fn() },
     quote: { updateMany: jest.fn(), count: jest.fn(), update: jest.fn() },
   };
   const prisma = {
@@ -26,10 +28,12 @@ describe('SourcingService', () => {
     jest.resetAllMocks();
     jest.useFakeTimers({ now: new Date('2027-03-10T15:00:00Z') });
     tx.request.updateMany.mockResolvedValue({ count: 1 });
+    tx.rFQ.findMany.mockResolvedValue([]);
+    tx.quote.updateMany.mockResolvedValue({ count: 1 });
     tx.request.findUniqueOrThrow.mockResolvedValue({ category: 'AV_SOUND', status: 'SUBMITTED' });
     prisma.request.findFirst.mockResolvedValue({ id: 'req-1', category: 'AV_SOUND', deliveryCity: 'Lagos', deliveryLga: 'Ikeja', rfqs: [], quotes: [] });
     const moduleRef = await Test.createTestingModule({
-      providers: [SourcingService, { provide: PrismaService, useValue: prisma }],
+      providers: [SourcingService, { provide: PrismaService, useValue: prisma }, { provide: NotificationsService, useValue: notifications }],
     }).compile();
     service = moduleRef.get(SourcingService);
   });

@@ -4,6 +4,7 @@ import { QUOTE_APPROVAL_REQUEST_STATUSES, REQUEST_REVIEW_STATUSES } from '@amana
 
 import { PrismaService } from '../../db/prisma.service';
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
+import { NotificationsService } from '../notifications/notifications.service';
 import { earliestValidDate, isAfterDay } from '../quotes/quote-validity';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 import type { InviteVendorsDto, ReviewRequestDto, ShareQuotesDto } from './dto/sourcing.dto';
@@ -13,7 +14,10 @@ const TIER_ORDER: VendorTier[] = [VendorTier.GOLD, VendorTier.SILVER, VendorTier
 // From the vendor list to the quotes the buyer sees (Runbook 3.2)
 @Injectable()
 export class SourcingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async getRequest(id: string) {
     const request = await this.prisma.request.findFirst({
@@ -136,6 +140,7 @@ export class SourcingService {
         throw new BadRequestException('Only approved vendors who serve this category and have a login can be invited');
       }
 
+      const invited = await tx.rFQ.findMany({ where: { requestId, vendorId: { in: vendorIds } }, select: { vendorId: true } });
       // Inviting again moves the deadline
       for (const vendorId of vendorIds) {
         await tx.rFQ.upsert({
@@ -144,6 +149,9 @@ export class SourcingService {
           update: { deadline, notes },
         });
       }
+      await this.notifications.tellAboutRequest(tx, requestId, {
+        invitedVendorIds: vendorIds.filter((id) => !invited.some(({ vendorId }) => vendorId === id)),
+      });
       if (status === RequestStatus.SUBMITTED || status === RequestStatus.UNDER_REVIEW) {
         await this.moveRequest(tx, requestId, status, RequestStatus.SOURCING, actorId);
       }
@@ -172,7 +180,8 @@ export class SourcingService {
       if ((await tx.quote.count({ where: shareable })) !== quoteIds.length) {
         throw new BadRequestException('One of these quotes has expired or is no longer available');
       }
-      await tx.quote.updateMany({ where: { ...shareable, sharedAt: null }, data: { sharedAt: new Date() } });
+      const added = await tx.quote.updateMany({ where: { ...shareable, sharedAt: null }, data: { sharedAt: new Date() } });
+      if (added.count > 0) await this.notifications.tellAboutRequest(tx, requestId, { buyer: 'QUOTES_READY' });
       if (recommendedId) await tx.quote.update({ where: { id: recommendedId }, data: { isRecommended: true } });
       if (status !== RequestStatus.QUOTED) await this.moveRequest(tx, requestId, status, RequestStatus.QUOTED, actorId);
     });

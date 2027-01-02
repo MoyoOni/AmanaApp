@@ -3,6 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { OPEN_QUOTE_STATUSES, QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { PrismaService } from '../../db/prisma.service';
 import { Prisma, QuoteStatus, RequestStatus, VendorStatus } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { earliestValidDate } from './quote-validity';
 
 // The largest amount the database column can hold
@@ -47,7 +48,10 @@ function priceLineItems(items: LineItemInput[]) {
 export class QuotesService {
   private readonly logger = new Logger(QuotesService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   // Hourly, so that one missed run does not leave quotes open for another day
   @Cron(CronExpression.EVERY_HOUR)
@@ -96,7 +100,10 @@ export class QuotesService {
       },
     });
 
-    if (!data.isDraft) await this.markResponded(this.prisma, rfq.id);
+    if (!data.isDraft) {
+      await this.markResponded(this.prisma, rfq.id);
+      await this.prisma.$transaction((tx) => this.notifications.tellAboutRequest(tx, data.requestId, { staff: 'QUOTE_RECEIVED' }));
+    }
 
     return quote;
   }
@@ -252,6 +259,7 @@ export class QuotesService {
         data: { requestId: quote.requestId, quoteId: id, actorId: userId, fromStatus: quote.status, toStatus: QuoteStatus.SENT },
       });
       await this.markResponded(tx, rfq.id);
+      if (quote.status === QuoteStatus.DRAFT) await this.notifications.tellAboutRequest(tx, quote.requestId, { staff: 'QUOTE_RECEIVED' });
       return tx.quote.findUnique({ where: { id } });
     });
   }

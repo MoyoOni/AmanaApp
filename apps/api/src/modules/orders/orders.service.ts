@@ -5,6 +5,7 @@ import { OrderStatus, Prisma, QuoteStatus, RefundStatus, RequestStatus, UserRole
 
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
 import { IntegrationsService } from '../integrations/integrations.service';
+import { EVENTS_FOR_ORDER_STATUS, NotificationsService } from '../notifications/notifications.service';
 import { earliestValidDate } from '../quotes/quote-validity';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class OrdersService {
   constructor(
     private prisma: PrismaService,
     private readonly integrations: IntegrationsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async createFromQuote(quoteId: string, buyerId: string) {
@@ -53,7 +55,7 @@ export class OrdersService {
         throw new BadRequestException('This quote has expired or is no longer available');
       }
 
-      return tx.order.create({
+      const order = await tx.order.create({
         data: {
           requestId: quote.requestId,
           quoteId: quote.id,
@@ -73,6 +75,8 @@ export class OrdersService {
           buyer: { select: { id: true, name: true, email: true } },
         },
       });
+      await this.notifications.tellAboutOrder(tx, order.id, { vendor: 'QUOTE_APPROVED' });
+      return order;
     });
   }
 
@@ -225,6 +229,9 @@ export class OrdersService {
       },
     });
 
+    const events = EVENTS_FOR_ORDER_STATUS[newStatus];
+    if (events) await this.prisma.$transaction((tx) => this.notifications.tellAboutOrder(tx, id, events));
+
     return updatedOrder;
   }
 
@@ -252,6 +259,7 @@ export class OrdersService {
           metadata: { previousStatus: order.status, newStatus: OrderStatus.CANCELLED },
         },
       });
+      await this.notifications.tellAboutOrder(tx, id, { vendor: 'ORDER_STOPPED' });
       return { id, status: OrderStatus.CANCELLED };
     });
   }

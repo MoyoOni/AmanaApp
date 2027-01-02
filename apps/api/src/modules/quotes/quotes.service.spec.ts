@@ -2,10 +2,12 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 import { QuotesService } from './quotes.service';
 
 describe('QuotesService', () => {
+  const notifications = { tellAboutOrder: jest.fn(), tellAboutRequest: jest.fn() };
   const tx = {
     quote: { updateMany: jest.fn(), findUnique: jest.fn() },
     quoteLineItem: { deleteMany: jest.fn(), createMany: jest.fn() },
@@ -26,7 +28,7 @@ describe('QuotesService', () => {
   beforeEach(async () => {
     jest.resetAllMocks();
     const moduleRef = await Test.createTestingModule({
-      providers: [QuotesService, { provide: PrismaService, useValue: prisma }],
+      providers: [QuotesService, { provide: PrismaService, useValue: prisma }, { provide: NotificationsService, useValue: notifications }],
     }).compile();
     service = moduleRef.get(QuotesService);
   });

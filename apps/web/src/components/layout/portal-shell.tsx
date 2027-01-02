@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { Menu } from 'lucide-react';
+import { UpdatesLink } from '@/components/updates/updates-link';
 import { Sidebar, type NavItem } from './sidebar';
 
 interface PortalShellProps {
@@ -43,7 +44,8 @@ export function PortalShell({ navItems, title, children }: PortalShellProps) {
           >
             <Menu className="h-6 w-6" aria-hidden="true" />
           </button>
-          <p className="font-display text-2xl font-extrabold">{title}</p>
+          <p className="flex-1 font-display text-2xl font-extrabold">{title}</p>
+          <UpdatesLink isBell />
         </div>
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-surface">

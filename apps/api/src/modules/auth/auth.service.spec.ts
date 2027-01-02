@@ -6,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 
 import { AuthService } from './auth.service';
 import { PrismaService } from '../../db/prisma.service';
+import { MessageSender } from '../notifications/message-sender.service';
 import { RedisService } from '../../db/redis.service';
 import { UserRole } from '@prisma/client';
 
@@ -69,6 +70,8 @@ const jwtMock = {
   verify: jest.fn(),
 };
 
+const senderMock = { canSendEmail: jest.fn(), sendEmail: jest.fn() };
+
 const configMock = {
   getOrThrow: jest.fn((key: string) => {
     const map: Record<string, string> = {
@@ -93,6 +96,7 @@ describe('AuthService', () => {
         { provide: RedisService, useValue: redisMock },
         { provide: JwtService, useValue: jwtMock },
         { provide: ConfigService, useValue: configMock },
+        { provide: MessageSender, useValue: senderMock },
       ],
     }).compile();
 
@@ -333,12 +337,50 @@ describe('AuthService', () => {
       redisMock.setex.mockResolvedValue('OK');
 
       await service.forgotPassword('ada@example.ng');
+      await new Promise(setImmediate);
 
       expect(redisMock.setex).toHaveBeenCalledWith(
         expect.stringMatching(/^pwd:reset:/),
         1800,
         mockUser.id,
       );
+    });
+
+    describe('with an email service', () => {
+      const ask = async () => {
+        const reply = await service.forgotPassword('ada@example.ng');
+        // The email goes out after the reply
+        await new Promise(setImmediate);
+        return reply;
+      };
+
+      beforeEach(() => {
+        prismaMock.user.findUnique.mockResolvedValue(mockUser);
+        redisMock.get.mockResolvedValue(null);
+        senderMock.canSendEmail.mockReturnValue(true);
+        senderMock.sendEmail.mockResolvedValue(undefined);
+      });
+
+      it('emails a link with the saved token', async () => {
+        await ask();
+        const key = redisMock.setex.mock.calls.map(([name]) => String(name)).find((name) => name.startsWith('pwd:reset:'));
+        expect(senderMock.sendEmail).toHaveBeenCalledWith(
+          expect.objectContaining({ to: mockUser.email, text: expect.stringContaining(`/reset-password?token=${key?.replace('pwd:reset:', '')}`) }),
+        );
+      });
+
+      it('gives the same reply when sending fails', async () => {
+        senderMock.sendEmail.mockRejectedValue(new Error('down'));
+        expect((await ask()).message).toContain('If that email');
+      });
+
+      it('sends nothing to a switched-off account, or twice within a minute', async () => {
+        prismaMock.user.findUnique.mockResolvedValueOnce({ ...mockUser, isActive: false });
+        await ask();
+        redisMock.get.mockResolvedValueOnce('1');
+        await ask();
+        expect(senderMock.sendEmail).not.toHaveBeenCalled();
+      });
     });
   });
 });

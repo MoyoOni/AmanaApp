@@ -3,6 +3,7 @@ import { AxiosError, type AxiosResponse } from 'axios';
 
 import type { PrismaService } from '../../db/prisma.service';
 
+import type { NotificationsService } from '../notifications/notifications.service';
 import type { IntegrationsService } from './integrations.service';
 import { RefundsService } from './refunds.service';
 
@@ -20,9 +21,11 @@ describe('RefundsService', () => {
     auditLog: { create: jest.fn() },
   };
   const call = jest.fn();
+  const tellAboutOrder = jest.fn();
   const service = new RefundsService(
     prisma as unknown as PrismaService,
     { makeExternalApiCall: call } as unknown as IntegrationsService,
+    { tellAboutOrder } as unknown as NotificationsService,
   );
   const savedKey = process.env.PAYSTACK_SECRET_KEY;
   const payment = {

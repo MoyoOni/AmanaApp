@@ -2,10 +2,12 @@ import { Test } from '@nestjs/testing';
 import { OrderStatus, UserRole, VendorStatus } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 import { AdminService } from './admin.service';
 
 describe('AdminService', () => {
+  const notifications = { tellAboutOrder: jest.fn(), tellAboutRequest: jest.fn() };
   const tx = {
     order: { findUniqueOrThrow: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     attachment: { updateMany: jest.fn() },
@@ -38,6 +40,7 @@ describe('AdminService', () => {
           provide: PrismaService,
           useValue: prisma,
         },
+        { provide: NotificationsService, useValue: notifications },
       ],
     }).compile();
     service = moduleRef.get(AdminService);
@@ -220,6 +223,7 @@ describe('AdminService', () => {
     beforeEach(() => {
       tx.order.updateMany.mockResolvedValue({ count: 1 });
       tx.attachment.updateMany.mockResolvedValue({ count: 2 });
+      tx.shipment.updateMany.mockResolvedValue({ count: 0 });
     });
 
     it('should mark the proof, move the order and request to Delivered, and record who approved it', async () => {
@@ -234,6 +238,17 @@ describe('AdminService', () => {
         data: expect.objectContaining({ actorId: 'admin-1', event: 'ORDER_STATUS_CHANGED_TO_DELIVERED' }),
       });
       expect(tx.order.update).toHaveBeenCalledWith({ where: { id: 'ord-1' }, data: { request: { update: { status: 'DELIVERED' } } } });
+    });
+
+    it('should tell the buyer only when no tracked delivery already did', async () => {
+      await service.approveDelivery('ord-1', ['f-1', 'f-2'], 'admin-1');
+      tx.shipment.updateMany.mockResolvedValue({ count: 1 });
+      await service.approveDelivery('ord-1', ['f-1', 'f-2'], 'admin-1');
+
+      expect(notifications.tellAboutOrder.mock.calls.map(([, , events]) => events)).toEqual([
+        { buyer: 'DELIVERY_COMPLETED', vendor: 'DELIVERY_APPROVED' },
+        { buyer: undefined, vendor: 'DELIVERY_APPROVED' },
+      ]);
     });
 
     it('should refuse an order that is not in fulfilment', async () => {

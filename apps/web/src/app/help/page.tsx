@@ -39,6 +39,10 @@ const SECTIONS = [
         answer: 'Please do not pay again. Your order changes to Paid when Paystack confirms the payment to us. If it takes long, write to us from your order page.',
       },
       {
+        question: 'How will I know when something changes?',
+        answer: 'Open Updates, the bell at the top of the page on a phone. The number beside it shows what is new.',
+      },
+      {
         question: 'How do I reach Amana about an order?',
         answer: 'Open the order and write under “Messages with Amana”. Our team replies there.',
       },
