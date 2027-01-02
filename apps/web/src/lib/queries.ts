@@ -50,4 +50,6 @@ export const requestsApi = {
   list: () => api.get<RequestDetail[]>('/requests').then((r) => r.data),
 
   get: (id: string) => api.get<RequestDetail>(`/requests/${id}`).then((r) => r.data),
+
+  approveQuote: (quoteId: string) => api.post(`/orders/from-quote/${quoteId}`),
 };

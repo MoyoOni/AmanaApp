@@ -26,12 +26,7 @@ export class OrdersController {
     @CurrentUser() user: AuthUser,
     @Param('quoteId') quoteId: string,
   ) {
-    try {
-      return await this.ordersService.createFromQuote(quoteId, user.id);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(message);
-    }
+    return this.ordersService.createFromQuote(quoteId, user.id);
   }
 
   @Get()

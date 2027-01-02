@@ -1,101 +1,92 @@
 import { Test } from '@nestjs/testing';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 import { PrismaService } from '../../db/prisma.service';
-import { Order, OrderStatus, Quote } from '@prisma/client';
+import { OrderStatus, QuoteStatus, RequestStatus } from '@prisma/client';
 
 describe('OrdersService', () => {
   let ordersService: OrdersService;
-  let prismaService: PrismaService;
+  const tx = {
+    request: { updateMany: jest.fn() },
+    quote: { updateMany: jest.fn() },
+    order: { create: jest.fn() },
+  };
+  const prisma = {
+    quote: { findFirst: jest.fn() },
+    $transaction: jest.fn((run: (client: typeof tx) => unknown) => run(tx)),
+  };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     const moduleRef = await Test.createTestingModule({
-      providers: [
-        OrdersService,
-        {
-          provide: PrismaService,
-          useValue: {
-            order: {
-              create: jest.fn(),
-              findMany: jest.fn(),
-              findUnique: jest.fn(),
-              update: jest.fn(),
-            },
-            quote: {
-              findUnique: jest.fn(),
-            },
-            orderEvent: {
-              create: jest.fn(),
-            },
-          },
-        },
-      ],
+      providers: [OrdersService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     ordersService = moduleRef.get(OrdersService);
-    prismaService = moduleRef.get(PrismaService);
   });
 
   describe('createFromQuote', () => {
-    it('should create an order from a quote', async () => {
-      const mockQuote = {
-        id: 'quote-id',
-        requestId: 'request-id',
-        vendorId: 'vendor-id',
-        totalAmount: 1000,
-        currency: 'NGN',
-        request: { id: 'request-id' },
-        vendor: { id: 'vendor-id' },
-      };
+    const quote = {
+      id: 'quote-id',
+      requestId: 'request-id',
+      vendorId: 'vendor-id',
+      totalAmount: 1000,
+      currency: 'NGN',
+    };
 
-      const mockOrder = {
-        id: 'order-id',
-        requestId: 'request-id',
-        quoteId: 'quote-id',
-        buyerId: 'buyer-id',
-        totalAmount: 1000,
-        currency: 'NGN',
-        status: OrderStatus.CONFIRMED,
-        request: { id: 'request-id' },
-        quote: {
-          vendor: { id: 'vendor-id' },
-          lineItems: [],
-        },
-        buyer: { id: 'buyer-id' },
-      };
+    beforeEach(() => {
+      prisma.quote.findFirst.mockResolvedValue(quote);
+      tx.request.updateMany.mockResolvedValue({ count: 1 });
+      tx.quote.updateMany.mockResolvedValue({ count: 1 });
+      tx.order.create.mockResolvedValue({ id: 'order-id' });
+    });
 
-      jest.spyOn(prismaService.quote, 'findUnique').mockResolvedValue(mockQuote as unknown as Quote);
-      jest.spyOn(prismaService.order, 'create').mockResolvedValue(mockOrder as unknown as Order);
+    it('should approve the quote and request and create the order', async () => {
+      await expect(ordersService.createFromQuote('quote-id', 'buyer-id')).resolves.toEqual({ id: 'order-id' });
 
-      const result = await ordersService.createFromQuote('quote-id', 'buyer-id');
-
-      expect(result).toEqual(mockOrder);
-      expect(prismaService.quote.findUnique).toHaveBeenCalledWith({
-        where: { id: 'quote-id' },
-        include: {
-          request: true,
-          vendor: true,
-        },
+      expect(tx.request.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: RequestStatus.APPROVED } }),
+      );
+      expect(tx.quote.updateMany).toHaveBeenCalledWith({
+        where: expect.objectContaining({ id: 'quote-id', status: QuoteStatus.SENT, totalAmount: 1000 }),
+        data: { status: QuoteStatus.APPROVED },
       });
-      expect(prismaService.order.create).toHaveBeenCalledWith({
-        data: {
-          requestId: 'request-id',
-          quoteId: 'quote-id',
-          buyerId: 'buyer-id',
-          totalAmount: 1000,
-          currency: 'NGN',
-          status: OrderStatus.CONFIRMED,
-        },
-        include: {
-          request: true,
-          quote: {
-            include: {
-              vendor: { select: { id: true, legalName: true } },
-              lineItems: true,
-            },
+      expect(tx.order.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            requestId: 'request-id',
+            quoteId: 'quote-id',
+            buyerId: 'buyer-id',
+            totalAmount: 1000,
+            currency: 'NGN',
+            status: OrderStatus.CONFIRMED,
           },
-          buyer: { select: { id: true, name: true, email: true } },
-        },
+        }),
+      );
+    });
+
+    it("should not find a quote on another buyer's request", async () => {
+      prisma.quote.findFirst.mockResolvedValue(null);
+
+      await expect(ordersService.createFromQuote('quote-id', 'other-buyer')).rejects.toThrow(NotFoundException);
+      expect(prisma.quote.findFirst).toHaveBeenCalledWith({
+        where: { id: 'quote-id', request: { buyerId: 'other-buyer' } },
       });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should refuse when the request is already decided', async () => {
+      tx.request.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(ordersService.createFromQuote('quote-id', 'buyer-id')).rejects.toThrow(BadRequestException);
+      expect(tx.order.create).not.toHaveBeenCalled();
+    });
+
+    it('should refuse when the quote is expired, changed or not sent', async () => {
+      tx.quote.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(ordersService.createFromQuote('quote-id', 'buyer-id')).rejects.toThrow(BadRequestException);
+      expect(tx.order.create).not.toHaveBeenCalled();
     });
   });
 });

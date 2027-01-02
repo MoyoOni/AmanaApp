@@ -45,6 +45,14 @@ export enum OrderStatus {
   REFUNDED = 'REFUNDED',
 }
 
+// A buyer approves one quote per request, so a request that is already decided takes no more approvals
+export const QUOTE_APPROVAL_REQUEST_STATUSES = [
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'SOURCING',
+  'QUOTED',
+] as const satisfies readonly (keyof typeof RequestStatus)[];
+
 // The only steps an order can take. Delivery allows a payout, so steps must not be skipped.
 export const ORDER_STATUS_TRANSITIONS = {
   CONFIRMED: ['PENDING_PAYMENT', 'CANCELLED'],

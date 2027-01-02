@@ -1,53 +1,74 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
-import { ORDER_STATUS_TRANSITIONS } from '@amana/core';
-import { OrderStatus, Prisma, UserRole } from '@prisma/client';
+import { ORDER_STATUS_TRANSITIONS, QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
+import { OrderStatus, Prisma, QuoteStatus, RequestStatus, UserRole } from '@prisma/client';
 
 @Injectable()
 export class OrdersService {
   constructor(private prisma: PrismaService) {}
 
   async createFromQuote(quoteId: string, buyerId: string) {
-    // Get the quote to base the order on
-    const quote = await this.prisma.quote.findUnique({
-      where: { id: quoteId },
-      include: {
-        request: true,
-        vendor: true,
-      },
+    const quote = await this.prisma.quote.findFirst({
+      where: { id: quoteId, request: { buyerId } },
     });
 
     if (!quote) {
-      throw new Error(`Quote ${quoteId} not found`);
+      throw new NotFoundException('Quote not found');
     }
 
     if (!quote.vendorId) {
-      throw new Error(`Quote ${quoteId} does not have an assigned vendor`);
+      throw new BadRequestException('This quote does not have an assigned vendor');
     }
 
-    // Create the order based on the quote
-    const order = await this.prisma.order.create({
-      data: {
-        requestId: quote.requestId,
-        quoteId: quote.id,
-        buyerId: buyerId,
-        totalAmount: quote.totalAmount,
-        currency: quote.currency,
-        status: OrderStatus.CONFIRMED,
-      },
-      include: {
-        request: true,
-        quote: {
-          include: {
-            vendor: BUYER_VENDOR_VIEW,
-            lineItems: true,
-          },
-        },
-        buyer: { select: { id: true, name: true, email: true } },
-      },
-    });
+    // Vendors pick a date, stored as its first moment, and the quote is valid through that day
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
 
-    return order;
+    return this.prisma.$transaction(async (tx) => {
+      // Conditional updates, so that two approvals at the same time cannot both succeed
+      const request = await tx.request.updateMany({
+        where: { id: quote.requestId, status: { in: [...QUOTE_APPROVAL_REQUEST_STATUSES] } },
+        data: { status: RequestStatus.APPROVED },
+      });
+      if (request.count === 0) {
+        throw new BadRequestException('A quote can no longer be approved for this request');
+      }
+
+      // The total must still be the one that goes on the order
+      const approved = await tx.quote.updateMany({
+        where: {
+          id: quote.id,
+          status: QuoteStatus.SENT,
+          validUntil: { gte: today },
+          totalAmount: quote.totalAmount,
+        },
+        data: { status: QuoteStatus.APPROVED },
+      });
+      if (approved.count === 0) {
+        throw new BadRequestException('This quote has expired or can no longer be approved');
+      }
+
+      return tx.order.create({
+        data: {
+          requestId: quote.requestId,
+          quoteId: quote.id,
+          buyerId: buyerId,
+          totalAmount: quote.totalAmount,
+          currency: quote.currency,
+          status: OrderStatus.CONFIRMED,
+        },
+        include: {
+          request: true,
+          quote: {
+            include: {
+              vendor: BUYER_VENDOR_VIEW,
+              lineItems: true,
+            },
+          },
+          buyer: { select: { id: true, name: true, email: true } },
+        },
+      });
+    });
   }
 
   async findAll(filters?: {

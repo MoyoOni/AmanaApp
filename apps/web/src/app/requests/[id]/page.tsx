@@ -5,7 +5,11 @@ import { useParams } from 'next/navigation';
 import { useAuthStore } from '@/store/auth';
 import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { toast } from 'sonner';
+import { Button } from '@amana/ui';
+import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { requestsApi } from '@/lib/queries';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { formatNgn, categoryLabel, urgencyLabel } from '@/lib/status';
@@ -30,6 +34,27 @@ export default function RequestDetailPage() {
       refetch();
     }
   }, [isHydrated, isAuthenticated, id, refetch]);
+
+  const approveQuote = useMutation({
+    mutationFn: requestsApi.approveQuote,
+    onSuccess: () => toast.success('Quote approved. Your order has been created.'),
+    onError: (error) => {
+      const message = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
+      toast.error(message ?? 'The quote could not be approved. Please try again.');
+    },
+    onSettled: () => refetch(),
+  });
+
+  const handleApprove = (quote: { id: string; totalAmount: number }) => {
+    if (!window.confirm(`Approve this quote for ${formatNgn(quote.totalAmount)}? This creates your order.`)) return;
+    approveQuote.mutate(quote.id);
+  };
+
+  const canApprove = (quote: { status: string; validUntil: string | Date }) =>
+    quote.status === 'SENT' &&
+    QUOTE_APPROVAL_REQUEST_STATUSES.some((status) => status === request?.status) &&
+    // Valid through the whole of its last day, as the API checks it
+    new Date(quote.validUntil).getTime() >= new Date().setUTCHours(0, 0, 0, 0);
 
   if (!isHydrated) {
     return (
@@ -162,6 +187,13 @@ export default function RequestDetailPage() {
                     <div className="mt-3 text-sm text-gray-600">
                       Valid until: {new Date(quote.validUntil).toLocaleDateString()}
                     </div>
+                    {canApprove(quote) && (
+                      <div className="mt-3 flex justify-end">
+                        <Button onClick={() => handleApprove(quote)} disabled={approveQuote.isPending}>
+                          Approve Quote
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
