@@ -12,7 +12,7 @@ export function DashboardLayout({ title, children }: DashboardLayoutProps) {
   return (
     <>
       <Header title={title} />
-      <main className="p-6">{children}</main>
+      <div className="p-6">{children}</div>
     </>
   );
 }
