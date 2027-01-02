@@ -1,56 +1,239 @@
 # Amana Nigeria – Product Development Backlog & Roadmap
 
-**Version:** 1.2 (Visual Accessibility Update)  
-**Date:** May 2026  
+**Version:** 2.0 (Checked against the code)  
+**Date:** 2 January 2027  
 **Owner:** Product Lead (Ilu)  
-**Stakeholders:** Founders, Engineering, Operations, Finance
+**Stakeholders:** Founders, Engineering, Design, Operations, Finance
 
 ---
 
-## 📊 Priority & Status Legend
+## 1. Where we stand
 
-| Priority Symbol | Meaning | | Status Symbol | Meaning |
-|---|---|---|---|---|
-| 🔴 **P0** | **Critical:** Core product fails without this | | ✅ | **Complete** |
-| 🟠 **P1** | **Important:** High business value | | 🔄 | **In Progress** |
-| 🟡 **P2** | **Valuable:** Good to have, incremental value | | ⬜ | **Not Started** |
-| 🟢 **P3** | **Nice to Have:** Future enhancement | | 🚫 | **Blocked** |
+Version 1.2 marked every feature complete. In January 2027 we compared the business documents, the code and the screens, and that is not the case. Of 91 features:
 
-```text
-Product Backlog Completion: [████████████████████] 100%
+| Status | Features | Meaning |
+|---|---|---|
+| ✅ Works | 3 | Usable on screen today |
+| 🔄 Partly | 53 | Some of it exists, but it cannot be relied on yet |
+| ⬜ Not built | 35 | Nothing a user can use |
 
-🔴 Critical Phases (P0):   6 / 6 complete
-🟠 Important Phases (P1):  3 / 3 complete
-🟡 Valuable Phases (P2):   4 / 4 complete
-🟢 Nice-to-Have (P3):      2 / 2 complete
-```
+**What works:** sign-up, creating a request, a vendor creating a quote, a buyer approving it, the order being created, staff moving orders through their steps, delivery status, and bundle management.
+
+**What stops the first real order:** the buyer cannot pay, nobody can release money to the vendor, files cannot be uploaded, and nobody is notified.
+
+**What is unsafe today:** tasks AM-001 to AM-011. Finish these before any real user or money.
 
 ---
 
-## 1. Overview
+## 2. How to use this backlog
 
-This document captures the prioritized product development backlog for Amana Nigeria, organized in phases with clear acceptance criteria and success metrics. The product roadmap balances user value, technical complexity, and business impact.
+- Work from the top of section 4. Each task has an ID; use it in branch names, commits and pull requests.
+- **Priority:** 🔴 P0 before any real user or money · 🟠 P1 needed for the MVP · 🟡 P2 soon after · 🟢 P3 later.
+- **Size:** S small · M medium · L large; split an L before starting it.
+- **Status:** ⬜ not started · 🔄 in progress · ✅ done · 🚫 blocked.
+- **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
+- Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-The product development approach is **incremental and iterative**, with early focus on core procurement workflows, then expansion to financing, logistics, and advanced vendor management features.
+**Open tasks:** 29 P0 · 35 P1 · 18 P2 · 1 P3
 
 ---
 
-## 2. Product Phases & Features
+## 3. Decisions we need
+
+The documents disagree or say nothing on these points. The recommendation is a starting point, not a decision.
+
+| ID | Question | What we found | Recommendation | Who decides | Blocks |
+|---|---|---|---|---|---|
+| D-01 | **Do vendor quotes go straight to the buyer, or does Amana choose 1–3 first?** | BRD and PRD say Amana curates. DRD says vendors send to buyers. The code sends directly. | Amana curates. It is the core promise. | Product | AM-032 |
+| D-02 | **Can vendors see all matching requests, or only ones assigned to them?** | BRD 4.4 says matching requests; DRD 2.4 says assigned ones. | Assigned only, for the MVP. | Product, Ops | AM-004, AM-030 |
+| D-03 | **When does an order exist: at approval or after payment?** | PRD says at approval. The Runbook says after payment. | At approval, as built now. Work starts only after payment. | Product, Finance | AM-020 |
+| D-04 | **What are the fees, and who sees them?** | Code uses construction 3%, AV 7%, solar 5% + ₦25,000, other 5%. No document confirms these. Fit-out is unclear: 5% or 6%. | Finance confirms a rate table. | Finance | AM-020, AM-047, AM-052 |
+| D-05 | **Do we confirm phone numbers at sign-up?** | The architecture says a code is sent; the PRD does not require it; the code does not. | Yes, once SMS works. | Product | AM-040, AM-044 |
+| D-06 | **When is escrow released, and in how many parts?** | BRD says by milestones. No milestones are defined. | One release after verified delivery for the MVP. | Finance, Legal | AM-021 |
+| D-07 | **Is UnityFund part of this release?** | BRD and PRD say later. Part of it is already live in the API. | Later. Switch it off now. | Founders, Legal | AM-006 |
+| D-08 | **Are agents part of the first launch?** | BRD says early, in a few areas. Their API is unsafe and there are no screens. | After the first online orders work. | Founders, Ops | AM-005, AM-053 |
+| D-09 | **What may Finance do that Admin may not, and the reverse?** | No document says. | Finance: payments and payouts. Admin: vendors, requests and quotes. | Product, Finance | AM-015 |
+| D-10 | **Which admin app do we keep?** | There are two; only the one in `apps/web` works. | Keep `apps/web`, remove `apps/admin`. | Engineering | ENG-06 |
+| D-11 | **What are the dispute time limits?** | 72 hours, 7 days and 14 days all appear. | First reply in 4 hours, resolved in 7 days. | Ops | AM-035 |
+| D-12 | **Which categories open first?** | The PRD limits the MVP to construction, AV, solar and fit-outs. The app offers all seven. | Hide the others until vendors are ready. | Founders, Ops | AM-030 |
+
+---
+
+## 4. Work in order
+
+### Suggested first batch
+
+1. AM-001 Fix staff sign-in
+2. UX-01 Restore button and badge styling
+3. AM-002 and AM-003 Lock approved quotes and check amounts
+4. AM-009 Remove access when an account is switched off
+5. AM-006 and AM-005 Switch off investing and unsafe cash collection (D-07, D-08)
+6. UX-02 and UX-03 Phone menus, and the right home page for each role
+7. AM-025 and AM-023 Full quote details and the buyer Orders page
+
+Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
+
+### Milestone 1: Make it safe
+
+| ID | Priority | Size | Task | Why | Done when | Source | Status |
+|---|---|---|---|---|---|---|---|
+| AM-001 | 🔴 P0 | S | **Fix staff sign-in after two-factor setup** | The sign-in screen sends the code to `/auth/mfa/complete`, which does not exist (404). Admin and Finance staff can sign in once, then never again. | Staff can sign out and back in with a code. | PRD 3.1 | ⬜ |
+| AM-002 | 🔴 P0 | S | **Lock a quote once it is approved** | A vendor can change an approved quote (₦900,000 to ₦1 in our test) or re-send it, which sets it back to Sent. | Approved, rejected, expired and cancelled quotes cannot be edited, sent or moved back. | PRD 3.6 | ⬜ |
+| AM-003 | 🔴 P0 | S | **Check quote amounts on the server** | The API accepted a total of −₦100, and a total of ₦5 for items worth ₦500. | The server works out the total from the items and refuses zero or negative amounts. | PRD 3.6 | ⬜ |
+| AM-004 | 🔴 P0 | M | **Only approved, assigned vendors can quote** | A suspended vendor could quote, on a request never assigned to them, in a category they do not serve. | The API checks vendor status and assignment. Needs D-02 and AM-030. | BRD 4.1, DRD 2.4 | ⬜ |
+| AM-005 | 🔴 P0 | M | **Make agent cash collection safe, or switch it off** | Collecting ₦50 marked a cancelled ₦900,000 order as Paid. The daily limit is ignored: ₦5m passed a ₦1,000 limit. | Limit enforced, part-payments tracked, order steps followed, history recorded. Switch the route off until then (D-08). | PRD 3.12 | ⬜ |
+| AM-006 | 🔴 P0 | S | **Switch off UnityFund investing** | Any signed-in user can record an active investment with a promised return, without paying. The BRD and PRD place this after the MVP. | The investing route is unavailable until D-07 is decided. | BRD 6.2, PRD 5 | ⬜ |
+| AM-007 | 🔴 P0 | S | **Secure the payment start route** | Any signed-in user can start a payment for any order, and the browser chooses the amount. | Only the order's buyer can pay, and the server sets the amount. | PRD 3.7 | ⬜ |
+| AM-008 | 🔴 P0 | M | **Secure the payment confirmation route** | It requires a login, so Paystack cannot reach it. It also skips the signature check when no signature is sent. | Paystack can reach it, unsigned or wrongly signed messages are refused, and repeats are ignored. | PRD 3.7, Launch E19–E20 | ⬜ |
+| AM-009 | 🔴 P0 | S | **Remove access when an account is switched off** | A deactivated user can keep renewing their session. Suspending a vendor does not remove portal access. | Deactivated users are signed out at the next renewal; suspended vendors cannot act. | PRD 3.5 | ⬜ |
+| AM-010 | 🔴 P0 | M | **Check incoming data on every route** | Orders, disputes, deliveries, bundles, payments, agents and funding accept unchecked data. | Every route that accepts data refuses missing, wrong or unexpected fields. | Architecture 7.2 | ⬜ |
+| AM-011 | 🔴 P0 | S | **Require approval before production deploys** | Merging to `main` goes to staging, then production, with no approval step in the workflow. | A named person must approve each production deploy. Needs DevOps. | Launch E11 | ⬜ |
+| AM-012 | 🟠 P1 | S | **Remove the "call any web address" admin route** | Staff accounts can make the server call any address, including internal ones. | Route removed. | Architecture 7.2 | ⬜ |
+| AM-013 | 🟠 P1 | M | **Step rules for request and quote statuses** | Staff can set any request or quote to any status, including Approved without creating an order. | Only valid next steps are offered and accepted, with history. | PRD 3.4 | ⬜ |
+| AM-014 | 🟠 P1 | M | **Keep buyers and vendors from swapping contact details** | Free-text fields can carry phone numbers and emails, which bypasses Amana. | Contact details in notes and descriptions are flagged or hidden. | BRD 6.3 | ⬜ |
+| AM-015 | 🟠 P1 | S | **Set exact permissions for Finance** | Finance can approve vendors and change orders, the same as Admin. The documents do not say if that is intended. | Permissions match the decision in D-09. | PRD 3.1 | ⬜ |
+| AM-016 | 🟠 P1 | M | **Update packages with known security problems** | The production audit shows 69 high and 49 moderate advisories. | No high advisories left without a written reason. | Launch E28 | ⬜ |
+
+### Milestone 2: One complete order, from request to payout
+
+| ID | Priority | Size | Task | Why | Done when | Source | Status |
+|---|---|---|---|---|---|---|---|
+| AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment is not saved and does not move the order. | Buyer sees a summary with fees and the escrow message, pays, and the order becomes Paid. Needs AM-007, AM-008, D-03, D-04. | PRD 3.6–3.7 | ⬜ |
+| AM-021 | 🔴 P0 | L | **Escrow release and vendor payout** | Finance can prepare a payout, but nothing releases, sends or records it. | Finance releases after verified delivery; payment records and history are saved. Needs D-06. | PRD 3.7, Runbook 3.4 | ⬜ |
+| AM-022 | 🔴 P0 | M | **Record refunds** | The refund route calls the payment provider but never updates the payment or order. | Full and partial refunds update both, with a limit on the total refunded. | PRD 3.7 | ⬜ |
+| AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | ⬜ |
+| AM-024 | 🔴 P0 | M | **Vendor Orders page** | Vendors cannot see their orders, so the menu link is hidden. | Vendor sees orders and updates fulfilment without buyer contact details. | PRD 3.4, 6 | ⬜ |
+| AM-025 | 🔴 P0 | S | **Show the full quote before approval** | Buyers see only the total and expiry date. | Vendor business name, items, delivery window, terms and notes are shown. | PRD 3.6 | ⬜ |
+| AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | ⬜ |
+| AM-027 | 🔴 P0 | L | **File uploads** | There is no upload anywhere. Dispute evidence sent to the API is silently dropped. | PDF, image and spreadsheet upload on requests, disputes, deliveries and vendor documents, with size and type limits. | PRD 3.2, 3.9 | ⬜ |
+| AM-028 | 🔴 P0 | M | **Vendor request list** | To quote, a vendor must type in a request ID that the app never shows them. | Vendor opens an assigned request and quotes from it. Needs AM-030. | DRD 2.4 | ⬜ |
+| AM-029 | 🔴 P0 | M | **Vendor quote pages** | View and Edit lead to "page not found", and Send does nothing. | Vendors can view, edit, send and cancel a quote, and save a draft. | DRD 2.4 | ⬜ |
+| AM-030 | 🔴 P0 | L | **Invite vendors to quote (RFQ)** | The database has a table for this, but no code uses it. | Staff pick vetted vendors by category and region, set a deadline and see responses. | PRD 3.4, Runbook 3.2 | ⬜ |
+| AM-031 | 🔴 P0 | L | **Request review workspace** | Staff can only change a status; View does nothing. Requests have no structured list of items. | Staff turn a request into items and quantities, use a checklist, add notes and see files. | PRD 3.4, DRD 2.3 | ⬜ |
+| AM-032 | 🟠 P1 | M | **Quote curation** | Vendor quotes go straight to the buyer. Staff cannot compare, annotate or recommend. | Staff choose which 1–3 quotes the buyer sees and mark one as recommended. Needs D-01. | BRD 4.1, PRD 3.4 | ⬜ |
+| AM-033 | 🟠 P1 | S | **Keep request status in step with its order** | A request stays Approved after its order is delivered or closed. | Request status follows the order. | PRD 3.2 | ⬜ |
+| AM-034 | 🟠 P1 | M | **Delivery verification** | A delivery marked Delivered does not update the order, and there is no approval screen. | Staff review proof and approve; only then can funds be released. | PRD 3.9, BRD 4.1 | ⬜ |
+| AM-035 | 🟠 P1 | M | **Raise a dispute in the app** | Buyers and vendors have no dispute screen. A new dispute does not mark the order Disputed. | Buyer or vendor raises one with evidence, and the order and payout are held. | PRD 3.4, Runbook 3.5 | ⬜ |
+| AM-036 | 🟠 P1 | S | **Let vendors open disputes on their orders** | A dispute raised by the buyer appears in the vendor list but cannot be opened. | Vendor can read and respond to disputes on their own orders. | Runbook 3.5 | ⬜ |
+| AM-037 | 🟠 P1 | S | **Expire old quotes** | Nothing ever sets a quote to Expired. | A daily job expires them. | Architecture 4.2 | ⬜ |
+| AM-038 | 🟠 P1 | M | **Invoices and receipts** | Neither exists. | Buyer and Finance can download both for an order. Wording needs Legal and Finance. | PRD 3.9 | ⬜ |
+| AM-039 | 🟠 P1 | S | **Delivery history** | Tracking shows only the current status; past steps are not saved. | Each change is saved with a time and shown in order. | PRD 3.8 | ⬜ |
+| AM-040 | 🔴 P0 | L | **Notifications by email, SMS and in the app** | The notifications module is empty. Nobody is told about quotes, payments or deliveries. | The events in PRD 3.10 reach the right person. | PRD 3.10, BRD 4.4 | ⬜ |
+| AM-041 | 🔴 P0 | M | **Password reset** | There is no screen, and the email is never sent. | A user can reset a forgotten password without help. Needs AM-040 for email. | PRD 3.1 | ⬜ |
+| AM-042 | 🟠 P1 | M | **Messages between buyer and Amana** | The database has a table, but no code uses it. | One conversation per order, with no direct buyer–vendor contact. | PRD 3.10 | ⬜ |
+| AM-043 | 🟠 P1 | M | **Edit and draft requests** | Edit Request leads to "page not found", and drafts cannot be saved. | Buyers can save a draft and edit until review starts. | PRD 3.2 | ⬜ |
+| AM-044 | 🟠 P1 | S | **Fix phone numbers at sign-up** | The form suggests `+234 801 234 5678`, which the API refuses because of the spaces. | Common Nigerian formats work and are saved one way. | PRD 3.1 | ⬜ |
+| AM-045 | 🟠 P1 | S | **Make "Use This Bundle" work** | The button opens an empty request form. | The form is filled in and the bundle is linked to the request. | PRD 3.3, DRD 2.2 | ⬜ |
+| AM-046 | 🟠 P1 | L | **Vendor application, profile and vetting** | The API can register a vendor, but there is no screen, document step or vetting checklist. | A vendor applies, adds bank details and documents, and staff vet them. | PRD 3.5, Runbook 3.6 | ⬜ |
+| AM-047 | 🟠 P1 | S | **Correct the fit-out commission** | The 6% rate is stored under `OFFICE_FITOUT`, but the category is `RETAIL_FITOUT`, so 5% is charged. | Rate matches D-04. | PRD 3.7 | ⬜ |
+
+### Milestone 3: Grow
+
+| ID | Priority | Size | Task | Why | Done when | Source | Status |
+|---|---|---|---|---|---|---|---|
+| AM-050 | 🟡 P2 | M | **Correct vendor performance and tiers** | On-time rate is really the share of orders now marked Delivered; closed orders count against the vendor. Tiers are set by hand. | Rates use promised and actual dates; tiers follow agreed thresholds. | PRD 3.5 | ⬜ |
+| AM-051 | 🟡 P2 | M | **Working reports and CSV export** | Run Report, Generate Report and Export Data do nothing. GMV includes cancelled orders. | Reports use the chosen dates, exports download, and GMV has an agreed definition. | PRD 3.11 | ⬜ |
+| AM-052 | 🟡 P2 | M | **Fee settings** | Commission rates are written in the code. | Finance can change rates by category, with history. | PRD 3.7 | ⬜ |
+| AM-053 | 🟡 P2 | L | **Agent screens** | Agents have no screens. | New Request, Collect Payment and View Projects, with SMS receipts. Needs AM-005. | PRD 3.12, DRD 2.5 | ⬜ |
+| AM-054 | 🟡 P2 | L | **Work offline** | There is no offline message, saved form or sync. | A request filled in offline is sent when the connection returns. | PRD 3.2, DRD 2.1 | ⬜ |
+| AM-055 | 🟡 P2 | M | **Bundle pages by tier** | No detail page, item list, add-ons or Basic/Standard/Pro layout. | Matches DRD 2.2. | PRD 3.3, DRD 2.2 | ⬜ |
+| AM-056 | 🟡 P2 | M | **Link bundles to vendors and regions** | Not in the data model. | Staff can set a vendor pool per bundle. | PRD 3.3 | ⬜ |
+| AM-057 | 🟡 P2 | S | **Two-factor settings for buyers and vendors** | The Manage link on the profile leads to "page not found". | Users can turn it on and off. | PRD 3.1 | ⬜ |
+| AM-058 | 🟡 P2 | M | **Map pin for delivery** | The fields exist, but there is no map. | Buyer can drop a pin. | PRD 3.2 | ⬜ |
+| AM-059 | 🟢 P3 | L | **Advanced and partner features** | Financing, insurance, predictive analytics, SDKs, partner API and WhatsApp are marked complete but are not built. | Planned only after the MVP works end to end. | BRD 6.2 | ⬜ |
+
+### Design and user experience
+
+| ID | Priority | Size | Task | Why | Done when | Source | Status |
+|---|---|---|---|---|---|---|---|
+| UX-01 | 🔴 P0 | S | **Restore button and badge styling** | The web app does not load styles used only by shared components. Small buttons are 20px tall, and some status badges have no background. | Buttons and badges look as designed on every page. | DRD 4.4 | ⬜ |
+| UX-02 | 🔴 P0 | M | **Menu on phones for vendors and staff** | Below laptop size the sidebar disappears and nothing replaces it. Buyers do have a phone menu. | Every role can reach every section on a phone. | DRD 1, 3 | ⬜ |
+| UX-03 | 🔴 P0 | S | **Send each role to its own home after sign-in** | Everyone lands on the buyer dashboard, including vendors and staff. | Vendors reach the vendor portal and staff the admin area. | DRD 3 | ⬜ |
+| UX-04 | 🟠 P1 | S | **Remove or finish dead buttons and links** | View, Export Data, Add Vendor, Run Report, Generate Report, Send and Manage. | Nothing on screen does nothing. | DRD 1 | ⬜ |
+| UX-05 | 🟠 P1 | S | **Replace made-up figures** | The vendor dashboard shows two invented quotes. | Real numbers, or an honest empty state. | DRD 2.4 | ⬜ |
+| UX-06 | 🟠 P1 | M | **Home page that explains and reassures** | No Sign In link, no explanation of how Amana works, and no contact. | Visitors understand the service, can sign in and can reach support. | DRD 2.1 | ⬜ |
+| UX-07 | 🟠 P1 | S | **Trust messages where decisions are made** | Escrow and vetting are not mentioned at quote approval or on bundles. | DRD 5.1 wording appears on approval, payment and bundle pages. | PRD 4, DRD 5.1 | ⬜ |
+| UX-08 | 🟠 P1 | M | **Step-by-step request form** | One long form, with no progress, review or confirmation page. | Four steps, a review, then a confirmation with ID and expected reply time. | DRD 2.1 | ⬜ |
+| UX-09 | 🟠 P1 | M | **Lists that fit a phone** | Tables are cut off, hiding price and status. | Key details show as cards on phones. | DRD 1 | ⬜ |
+| UX-10 | 🟠 P1 | S | **Tell people when something fails** | Most admin pages show an empty list when loading fails, and failed changes show nothing. | Every failure shows a clear message and a retry. | DRD 5.2 | ⬜ |
+| UX-11 | 🟠 P1 | S | **Confirm status changes** | Requests, quotes and disputes change at one click. Orders and vendors ask first. | All status changes ask first. | DRD 1 | ⬜ |
+| UX-12 | 🟠 P1 | S | **Support and FAQ page** | No support contact anywhere in the app. | Page linked from every menu. | DRD 3.1, Launch C2–C3 | ⬜ |
+| UX-13 | 🟡 P2 | S | **Plain words instead of codes** | Screens show codes such as IN_FULFILMENT, and IDs such as 9c900714. | Readable statuses and short references, such as AM-1042. | DRD 1 | ⬜ |
+| UX-14 | 🟡 P2 | S | **Keep the menu on every page** | It disappears on the new request, request detail and profile pages. | Same menu throughout. | DRD 3.1 | ⬜ |
+| UX-15 | 🟡 P2 | S | **Accessibility basics** | Many filters have no label, tap targets are as small as 17px, and some pages have two main headings. | Labels on all fields and tap targets of at least 44px. | DRD 6 | ⬜ |
+| UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | ⬜ |
+| UX-17 | 🟡 P2 | S | **App icons** | The install icons do not exist, so the app cannot be installed properly on Android. | App installs with the Amana icon. | Launch E22 | ⬜ |
+| UX-18 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | ⬜ |
+
+### Engineering and launch
+
+Operations, legal and customer-readiness items stay in `amana-launch-readiness.md`.
+
+| ID | Priority | Size | Task | Why | Done when | Source | Status |
+|---|---|---|---|---|---|---|---|
+| ENG-01 | 🔴 P0 | L | **Hosting setup** | The deploy steps point to an `infra/` folder that does not exist. There are no Docker files for the apps. | Staging runs from code in the repository. | Launch E1–E5 | ⬜ |
+| ENG-02 | 🔴 P0 | M | **Automatic test of the full buying flow** | The only end-to-end test never runs and checks steps that do not exist. | Request to payout is tested on every change. | QA 2.3, Launch E16, E21 | ⬜ |
+| ENG-03 | 🟠 P1 | L | **Raise test coverage** | API tests cover about 27% of lines. Disputes, requests, bundles, reports and users have none; the web app has no tests. | At least 80% on critical services, enforced in CI. | QA 2.1, Launch E17 | ⬜ |
+| ENG-04 | 🟠 P1 | S | **Switch on error tracking** | Sentry is installed but never started. | A test error appears in Sentry. | Launch E36 | ⬜ |
+| ENG-05 | 🟠 P1 | S | **Make rollback real** | The rollback job prints "completed successfully" without doing anything. | A rehearsed rollback works in under 15 minutes. | Launch E12 | ⬜ |
+| ENG-06 | 🟠 P1 | S | **Choose one admin app** | `apps/admin` is a placeholder; the working admin pages are in `apps/web`. | One app remains (D-10). | Architecture | ⬜ |
+| ENG-07 | 🟠 P1 | M | **Complete the activity log** | Request, quote and delivery changes are not logged. Role changes save "TODO" as the IP address. | Every critical action records who, what and when. | BRD 5.3 | ⬜ |
+| ENG-08 | 🟡 P2 | S | **Load long lists in pages** | Most lists load every record at once. | Lists are paged. | Architecture 9 | ⬜ |
+| ENG-09 | 🟡 P2 | S | **Remove unused code** | Vendor scoring, recommendations and investor payouts are never called. | Code is used or removed. | — | ⬜ |
+| ENG-10 | 🟠 P1 | S | **Correct the launch checklist** | Items marked done are not: E17, E19, E36, C1 and F4. | Checklist matches reality. Needs each owner. | Launch | ⬜ |
+| ENG-11 | 🟡 P2 | S | **Update the architecture document** | It disagrees with the code on versions, sign-in tokens, infrastructure tools and how two-factor works. | Document and code agree. | Architecture | ⬜ |
+
+---
+
+## 5. Recommendations and suggestions
+
+| Type | Idea | Why |
+|---|---|---|
+| Do first | **Finish one complete order before adding features** | Request → quote → approval → payment → delivery → payout. Every gap in that chain blocks revenue. |
+| Do first | **Pilot with 3–5 known buyers in Lagos, in one category** | It tests the process with real people while volumes are small enough to fix by hand. |
+| Do first | **Get Legal and Finance advice on holding escrow before taking real money** | Launch items L3, L4 and L7 are not started, and the answer may change the payment design. |
+| Recommended | **Treat a task as done only when someone has used it on screen** | The old backlog showed 100% because code existed, not because the feature worked. |
+| Recommended | **Review this backlog weekly with product, design, engineering and operations** | Decisions in section 3 block more work than coding does. |
+| Recommended | **Test the request and approval screens with five real buyers** | The QA plan asks for this, and it is cheapest before the payment screens are built. |
+| Suggestion | **Send updates and quote links through WhatsApp** | The BRD says buyers already work there. SMS stays as the backup. |
+| Suggestion | **Show a 24-hour countdown on each new request for staff** | It supports the promised first-quote time and shows late requests early. |
+| Suggestion | **Let buyers reorder a past request in one step** | Supports the 40% repeat purchase goal. |
+| Suggestion | **Save delivery addresses** | Contractors order to the same sites again and again. |
+| Suggestion | **Show vendor tier and on-time rate beside each quote** | A strong trust signal in Runbook 3.2, once AM-050 makes the numbers right. |
+| Suggestion | **Ask for a rating after delivery** | Gives the satisfaction score the BRD tracks, which nothing collects today. |
+
+---
+
+## 6. Recently finished
+
+- Buyers can approve a quote, with ownership, expiry and one-per-request checks.
+- Admins must follow the order steps.
+- View-only Finance page with payments and totals.
+- Vendors see only their own records; buyers see only a vendor's business name; bank details are hidden.
+- Payouts are blocked when bank details are incomplete or the order was disputed.
+- All ten admin pages load real data; the vendor and buyer layouts are fixed.
+- Checks run on every pull request, including database changes.
+
+---
+
+## 7. Product phases: status of every feature
+
+Objectives, criteria and targets are unchanged from version 1.2. Only the status has been corrected.
 
 ### Phase 1: Buyer Request Intake
 > **Objective:** Enable buyers to submit procurement requests via PWA with basic documentation upload and structured inputs.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🔴 **P0** | User registration and authentication (email/phone + OTP/MFA) | ✅ |
-| 🔴 **P0** | Request creation workflow (category, description, location, budget, timeline) | ✅ |
-| 🔴 **P0** | Document upload (BOQs, sketches, PDFs, images, WhatsApp exports) | ✅ |
-| 🔴 **P0** | Draft-save and submit capability | ✅ |
-| 🔴 **P0** | Request status tracking (submitted → under review → sourcing → ...) | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🔴 **P0** | User registration and authentication (email/phone + OTP/MFA) | 🔄 | Email and password only; AM-001, AM-044, D-05 |
+| 🔴 **P0** | Request creation workflow (category, description, location, budget, timeline) | 🔄 | One basic form; AM-043, UX-08 |
+| 🔴 **P0** | Document upload (BOQs, sketches, PDFs, images, WhatsApp exports) | ⬜ | AM-027 |
+| 🔴 **P0** | Draft-save and submit capability | 🔄 | Submit works, drafts do not; AM-043 |
+| 🔴 **P0** | Request status tracking (submitted → under review → sourcing → ...) | 🔄 | Shown, but stops at Approved; AM-033 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Users can register/authenticate securely; requests persist and are visible to ops.
+- 🎯 **Criteria:** Users can register/authenticate securely; requests persist and are visible to ops.
 - 📊 **Metrics:** Time to create request < 5 mins; > 95% successful submissions; > 60% user conversion.
 
 ---
@@ -59,17 +242,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Secure user authentication with multi-factor authentication, account management, and role-based access.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🔴 **P0** | Registration (email/phone + OTP verification) | ✅ |
-| 🔴 **P0** | Login/logout with session management | ✅ |
-| 🔴 **P0** | Password reset and account recovery | ✅ |
-| 🔴 **P0** | Multi-factor authentication (SMS-based OTP) | ✅ |
-| 🔴 **P0** | Profile management (details, preferences, notifications) | ✅ |
-| 🔴 **P0** | Role assignment (Buyer, Vendor, Admin, Agent) | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🔴 **P0** | Registration (email/phone + OTP verification) | 🔄 | No code sent to confirm phone; D-05 |
+| 🔴 **P0** | Login/logout with session management | 🔄 | AM-001, AM-009 |
+| 🔴 **P0** | Password reset and account recovery | ⬜ | AM-041 |
+| 🔴 **P0** | Multi-factor authentication (SMS-based OTP) | 🔄 | Authenticator app, not SMS; AM-001, AM-057 |
+| 🔴 **P0** | Profile management (details, preferences, notifications) | 🔄 | View only; AM-046, AM-057 |
+| 🔴 **P0** | Role assignment (Buyer, Vendor, Admin, Agent) | 🔄 | API only, no screen; AM-015 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Secure auth standards met; MFA toggleable; user roles strictly respected.
+- 🎯 **Criteria:** Secure auth standards met; MFA toggleable; user roles strictly respected.
 - 📊 **Metrics:** > 90% successful registration; > 95% login rate; > 40% high-value users enable MFA.
 
 ---
@@ -78,17 +261,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Responsive PWA for buyers to manage requests, view quotes, approve orders, and track fulfillment.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🔴 **P0** | Request submission and management dashboard | ✅ |
-| 🔴 **P0** | Quote viewing and approval workflow | ✅ |
-| 🔴 **P0** | Order tracking (payment, fulfillment, delivery) | ✅ |
-| 🔴 **P0** | Notification center and alerts | ✅ |
-| 🔴 **P0** | Document center (BOQs, invoices, warranties) | ✅ |
-| 🔴 **P0** | Support and feedback channels | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🔴 **P0** | Request submission and management dashboard | 🔄 | AM-043 |
+| 🔴 **P0** | Quote viewing and approval workflow | 🔄 | Approve works; AM-025, AM-026 |
+| 🔴 **P0** | Order tracking (payment, fulfillment, delivery) | ⬜ | AM-023 |
+| 🔴 **P0** | Notification center and alerts | ⬜ | AM-040 |
+| 🔴 **P0** | Document center (BOQs, invoices, warranties) | ⬜ | AM-027, AM-038 |
+| 🔴 **P0** | Support and feedback channels | ⬜ | UX-12, AM-042 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** PWA works offline on 80% of devices; critical workflows function without degradation.
+- 🎯 **Criteria:** PWA works offline on 80% of devices; critical workflows function without degradation.
 - 📊 **Metrics:** > 70% PWA adoption; > 3 mins avg session; > 20% offline functionality usage.
 
 ---
@@ -97,19 +280,19 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Comprehensive admin tools to manage requests, vendors, quotes, orders, and platform operations.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🔴 **P0** | Request management dashboard (review, assign, escalate) | ✅ |
-| 🔴 **P0** | Vendor onboarding and approval workflow | ✅ |
-| 🔴 **P0** | Quote curation and approval | ✅ |
-| 🔴 **P0** | Order tracking and fulfillment oversight | ✅ |
-| 🔴 **P0** | Dispute management and resolution | ✅ |
-| 🔴 **P0** | Financial reconciliation and escrow management | ✅ |
-| 🔴 **P0** | Reporting and analytics (GMV, orders, disputes, vendor performance) | ✅ |
-| 🔴 **P0** | Bulk operations and CSV export | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🔴 **P0** | Request management dashboard (review, assign, escalate) | 🔄 | Status changes only; AM-031 |
+| 🔴 **P0** | Vendor onboarding and approval workflow | 🔄 | Status changes only; AM-046 |
+| 🔴 **P0** | Quote curation and approval | 🔄 | Status changes only; AM-032 |
+| 🔴 **P0** | Order tracking and fulfillment oversight | 🔄 | AM-034 |
+| 🔴 **P0** | Dispute management and resolution | 🔄 | Status changes only; AM-035 |
+| 🔴 **P0** | Financial reconciliation and escrow management | 🔄 | View totals and payments; AM-021, AM-022 |
+| 🔴 **P0** | Reporting and analytics (GMV, orders, disputes, vendor performance) | 🔄 | Summary counts only; AM-051 |
+| 🔴 **P0** | Bulk operations and CSV export | 🔄 | One Finance export in the API, no screen; AM-051 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Admins manage 100+ concurrent requests; quote-to-approval < 24h; dispute resolution < 72h.
+- 🎯 **Criteria:** Admins manage 100+ concurrent requests; quote-to-approval < 24h; dispute resolution < 72h.
 - 📊 **Metrics:** Admin review < 5 mins; > 90% processed within SLA; Vendor approval < 48 hours.
 
 ---
@@ -118,17 +301,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Dedicated vendor portal for quote management, order fulfillment, and performance tracking.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🔴 **P0** | Vendor registration and verification | ✅ |
-| 🔴 **P0** | Quote creation and management (per assigned requests) | ✅ |
-| 🔴 **P0** | Line-item pricing and specification | ✅ |
-| 🔴 **P0** | Quote submission and revision workflow | ✅ |
-| 🔴 **P0** | Order fulfillment tracking | ✅ |
-| 🔴 **P0** | Performance dashboard (conversion rates, ratings, payment history) | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🔴 **P0** | Vendor registration and verification | 🔄 | API only; AM-046 |
+| 🔴 **P0** | Quote creation and management (per assigned requests) | 🔄 | Create works; AM-028, AM-029 |
+| 🔴 **P0** | Line-item pricing and specification | 🔄 | Works; the server does not check totals; AM-003 |
+| 🔴 **P0** | Quote submission and revision workflow | 🔄 | AM-002, AM-029 |
+| 🔴 **P0** | Order fulfillment tracking | 🔄 | Deliveries only; AM-024 |
+| 🔴 **P0** | Performance dashboard (conversion rates, ratings, payment history) | ⬜ | AM-050, UX-05 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Vendors can verify details, create/submit structured quotes, and track performance.
+- 🎯 **Criteria:** Vendors can verify details, create/submit structured quotes, and track performance.
 - 📊 **Metrics:** Quote response rate > 70%; quote-to-order conversion > 40%; vendor retention > 80%.
 
 ---
@@ -137,17 +320,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Structured quote management and order fulfillment workflows with escrow integration.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🔴 **P0** | Quote creation from requests (vendor side) | ✅ |
-| 🔴 **P0** | Quote comparison and selection (buyer side) | ✅ |
-| 🔴 **P0** | Order confirmation and payment processing | ✅ |
-| 🔴 **P0** | Escrow hold and release mechanisms | ✅ |
-| 🔴 **P0** | Delivery tracking and acceptance | ✅ |
-| 🔴 **P0** | Invoice generation and payment reconciliation | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🔴 **P0** | Quote creation from requests (vendor side) | 🔄 | AM-004, AM-028 |
+| 🔴 **P0** | Quote comparison and selection (buyer side) | 🔄 | Select works, no comparison; AM-025 |
+| 🔴 **P0** | Order confirmation and payment processing | 🔄 | Order works, payment does not; AM-020 |
+| 🔴 **P0** | Escrow hold and release mechanisms | ⬜ | AM-021 |
+| 🔴 **P0** | Delivery tracking and acceptance | 🔄 | Tracking works, acceptance does not; AM-034, AM-039 |
+| 🔴 **P0** | Invoice generation and payment reconciliation | ⬜ | AM-038 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Quotes are comparable apples-to-apples; escrow mechanisms protect both parties.
+- 🎯 **Criteria:** Quotes are comparable apples-to-apples; escrow mechanisms protect both parties.
 - 📊 **Metrics:** Quote comparison completion > 85%; On-time delivery > 90%; Payment success > 98%.
 
 ---
@@ -156,17 +339,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Pre-configured procurement bundles for common use cases (church AV, solar kits, office fit-outs).
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🟠 **P1** | Bundle creation tools for ops team | ✅ |
-| 🟠 **P1** | Category-specific bundle templates & customization | ✅ |
-| 🟠 **P1** | Price range and specification standards | ✅ |
-| 🟠 **P1** | Vendor assignment for bundle fulfillment | ✅ |
-| 🟠 **P1** | Marketing and promotion tools for bundles | ✅ |
-| 🟠 **P1** | Buyer browsing and selection interface | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🟠 **P1** | Bundle creation tools for ops team | ✅ | Create, edit and remove work |
+| 🟠 **P1** | Category-specific bundle templates & customization | ⬜ | AM-055 |
+| 🟠 **P1** | Price range and specification standards | 🔄 | Price range only; AM-055 |
+| 🟠 **P1** | Vendor assignment for bundle fulfillment | ⬜ | AM-056 |
+| 🟠 **P1** | Marketing and promotion tools for bundles | ⬜ | AM-059 |
+| 🟠 **P1** | Buyer browsing and selection interface | 🔄 | Browse works, select does not; AM-045 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Bundles reduce procurement time by 50%; Bundle satisfaction rate > 90%.
+- 🎯 **Criteria:** Bundles reduce procurement time by 50%; Bundle satisfaction rate > 90%.
 - 📊 **Metrics:** Time to bundle selection < 2 minutes; Modification rate < 20%; Repeat purchases > 40%.
 
 ---
@@ -175,17 +358,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Integrated logistics management for order delivery, tracking, and acceptance.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🟠 **P1** | Delivery scheduling, routing, and 3PL integration | ✅ |
-| 🟠 **P1** | Real-time shipment tracking & timeline history | ✅ |
-| 🟠 **P1** | Digital proof of delivery (photos, signatures) | ✅ |
-| 🟠 **P1** | Exception handling (delays, damages, shortages) | ✅ |
-| 🟠 **P1** | Return and exchange management | ✅ |
-| 🟠 **P1** | Shipment status management & role-based tracking | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🟠 **P1** | Delivery scheduling, routing, and 3PL integration | ⬜ | AM-059 |
+| 🟠 **P1** | Real-time shipment tracking & timeline history | 🔄 | Current status only; AM-039 |
+| 🟠 **P1** | Digital proof of delivery (photos, signatures) | ⬜ | AM-027, AM-034 |
+| 🟠 **P1** | Exception handling (delays, damages, shortages) | 🔄 | Failed and Rescheduled statuses only; AM-035 |
+| 🟠 **P1** | Return and exchange management | ⬜ | AM-059 |
+| 🟠 **P1** | Shipment status management & role-based tracking | ✅ | Works for each role |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Verifiable delivery tracking on all orders; exceptions flagged systematically.
+- 🎯 **Criteria:** Verifiable delivery tracking on all orders; exceptions flagged systematically.
 - 📊 **Metrics:** On-time delivery > 90%; Exception rate < 5%; Satisfaction score > 4.0/5.0.
 
 ---
@@ -194,17 +377,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Advanced financial tools for escrow management, payment splitting, and financing options.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🟠 **P1** | Multi-party escrow accounts & milestone releases | ✅ |
-| 🟠 **P1** | Financing application and approval | ✅ |
-| 🟠 **P1** | Insurance integration for high-value orders | ✅ |
-| 🟠 **P1** | Automated reconciliation, reporting, and balance tracking | ✅ |
-| 🟠 **P1** | Chargeback and refund processing capabilities | ✅ |
-| 🟠 **P1** | Payment splitting functionality | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🟠 **P1** | Multi-party escrow accounts & milestone releases | ⬜ | AM-021, D-06 |
+| 🟠 **P1** | Financing application and approval | ⬜ | AM-059 |
+| 🟠 **P1** | Insurance integration for high-value orders | ⬜ | AM-059 |
+| 🟠 **P1** | Automated reconciliation, reporting, and balance tracking | 🔄 | Totals and one export; AM-051 |
+| 🟠 **P1** | Chargeback and refund processing capabilities | 🔄 | Provider call only; AM-022 |
+| 🟠 **P1** | Payment splitting functionality | 🔄 | Split is calculated, never paid; AM-021 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Financial transactions are secure/compliant; escrow releases strictly follow conditions.
+- 🎯 **Criteria:** Financial transactions are secure/compliant; escrow releases strictly follow conditions.
 - 📊 **Metrics:** Transaction success > 99%; Time to release < 2 hours; Financial dispute rate < 2%.
 
 ---
@@ -213,17 +396,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Structured process for handling disputes between buyers, vendors, and Amana.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🟡 **P2** | Dispute initiation, severity classification, and documentation | ✅ |
-| 🟡 **P2** | Evidence submission and review | ✅ |
-| 🟡 **P2** | Mediation, escalation, and resolution workflows | ✅ |
-| 🟡 **P2** | Legal and compliance integration | ✅ |
-| 🟡 **P2** | Dispute status tracking (open → investigation → resolved → closed) | ✅ |
-| 🟡 **P2** | Dispute analytics, reporting, and prevention insights | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🟡 **P2** | Dispute initiation, severity classification, and documentation | 🔄 | API only; AM-035 |
+| 🟡 **P2** | Evidence submission and review | ⬜ | AM-027 |
+| 🟡 **P2** | Mediation, escalation, and resolution workflows | 🔄 | Statuses only; AM-035 |
+| 🟡 **P2** | Legal and compliance integration | ⬜ | AM-059 |
+| 🟡 **P2** | Dispute status tracking (open → investigation → resolved → closed) | ✅ | Works for staff |
+| 🟡 **P2** | Dispute analytics, reporting, and prevention insights | 🔄 | Counts on screen, analysis in the API only; AM-051 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Disputes resolved within SLA timelines; outcomes are fair and consistent.
+- 🎯 **Criteria:** Disputes resolved within SLA timelines; outcomes are fair and consistent.
 - 📊 **Metrics:** Resolution time < 7 days; Satisfaction with resolution > 80%; Recurring disputes < 10%.
 
 ---
@@ -232,17 +415,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Comprehensive business intelligence for internal teams and key customers.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🟡 **P2** | Customizable dashboards with key metrics for different roles | ✅ |
-| 🟡 **P2** | Advanced filtering, drill-down, and date ranges | ✅ |
-| 🟡 **P2** | Scheduled report generation and distribution | ✅ |
-| 🟡 **P2** | Benchmarking, predictive analytics, and market insights | ✅ |
-| 🟡 **P2** | Request, order, revenue, and dispute trend reporting | ✅ |
-| 🟡 **P2** | API access for key enterprise customers | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🟡 **P2** | Customizable dashboards with key metrics for different roles | ⬜ | AM-051 |
+| 🟡 **P2** | Advanced filtering, drill-down, and date ranges | 🔄 | In the API, not on screen; AM-051 |
+| 🟡 **P2** | Scheduled report generation and distribution | ⬜ | AM-051 |
+| 🟡 **P2** | Benchmarking, predictive analytics, and market insights | ⬜ | AM-059 |
+| 🟡 **P2** | Request, order, revenue, and dispute trend reporting | 🔄 | In the API, not on screen; AM-051 |
+| 🟡 **P2** | API access for key enterprise customers | ⬜ | AM-059 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** All key business metrics are visible/actionable; reports distribute reliably.
+- 🎯 **Criteria:** All key business metrics are visible/actionable; reports distribute reliably.
 - 📊 **Metrics:** Report accuracy > 99%; Delivery success > 98%; User engagement > 50%.
 
 ---
@@ -251,17 +434,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Tools for field agents to assist buyers with request creation and order tracking.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🟡 **P2** | Agent-specific application, registration, and profile management | ✅ |
-| 🟡 **P2** | Offline request capture and sync | ✅ |
-| 🟡 **P2** | Cash collection and payment verification | ✅ |
-| 🟡 **P2** | Authorization, RBAC, and audit logging for all activities | ✅ |
-| 🟡 **P2** | Commission tracking, payouts, and performance management | ✅ |
-| 🟡 **P2** | Customer handoff and relationship continuity | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🟡 **P2** | Agent-specific application, registration, and profile management | 🔄 | API only; AM-053 |
+| 🟡 **P2** | Offline request capture and sync | 🔄 | API only; AM-053, AM-054 |
+| 🟡 **P2** | Cash collection and payment verification | 🔄 | Unsafe; AM-005 |
+| 🟡 **P2** | Authorization, RBAC, and audit logging for all activities | 🔄 | AM-005, ENG-07 |
+| 🟡 **P2** | Commission tracking, payouts, and performance management | ⬜ | AM-053 |
+| 🟡 **P2** | Customer handoff and relationship continuity | ⬜ | AM-053 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Agents can operate offline and sync; cash securely logged; strict audit logging active.
+- 🎯 **Criteria:** Agents can operate offline and sync; cash securely logged; strict audit logging active.
 - 📊 **Metrics:** Agent-generated conversion > 70%; Agent retention > 85%; Efficiency > 10 requests/day.
 
 ---
@@ -270,17 +453,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Sophisticated vendor onboarding, evaluation, and management tools.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🟡 **P2** | Automated vendor onboarding and compliance tracking | ✅ |
-| 🟡 **P2** | Continuous performance evaluation and tier management | ✅ |
-| 🟡 **P2** | Advanced vendor metrics, analytics, and top vendor rankings | ✅ |
-| 🟡 **P2** | Smart vendor recommendation system | ✅ |
-| 🟡 **P2** | Performance incentive programs | ✅ |
-| 🟡 **P2** | Vendor communication and collaboration tools | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🟡 **P2** | Automated vendor onboarding and compliance tracking | ⬜ | AM-046 |
+| 🟡 **P2** | Continuous performance evaluation and tier management | 🔄 | Formula is wrong and unused; AM-050 |
+| 🟡 **P2** | Advanced vendor metrics, analytics, and top vendor rankings | 🔄 | Code is unused; AM-050, ENG-09 |
+| 🟡 **P2** | Smart vendor recommendation system | 🔄 | Code is unused; ENG-09 |
+| 🟡 **P2** | Performance incentive programs | ⬜ | AM-059 |
+| 🟡 **P2** | Vendor communication and collaboration tools | ⬜ | AM-059 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Consistent performance measurement; underperformers managed; intelligent recommendations.
+- 🎯 **Criteria:** Consistent performance measurement; underperformers managed; intelligent recommendations.
 - 📊 **Metrics:** Onboarding time < 24 hours; Rating coverage 100%; Intervention improvement > 60%.
 
 ---
@@ -289,17 +472,17 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Public APIs for third-party integrations with ERP, accounting, and supply chain systems.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🟢 **P3** | RESTful APIs with OAuth 2.0, API keys, and Sandbox testing | ✅ |
-| 🟢 **P3** | Webhooks processing, signature validation, and event notifications | ✅ |
-| 🟢 **P3** | Payment gateway integrations (Paystack, Flutterwave) | ✅ |
-| 🟢 **P3** | WhatsApp Business, SMS, and Shipping provider integrations | ✅ |
-| 🟢 **P3** | Rate limiting and usage analytics | ✅ |
-| 🟢 **P3** | SDKs for popular development platforms | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🟢 **P3** | RESTful APIs with OAuth 2.0, API keys, and Sandbox testing | ⬜ | AM-059 |
+| 🟢 **P3** | Webhooks processing, signature validation, and event notifications | 🔄 | AM-008 |
+| 🟢 **P3** | Payment gateway integrations (Paystack, Flutterwave) | 🔄 | Payments start but are never saved; AM-007, AM-020 |
+| 🟢 **P3** | WhatsApp Business, SMS, and Shipping provider integrations | ⬜ | AM-040, AM-059 |
+| 🟢 **P3** | Rate limiting and usage analytics | 🔄 | Rate limits work, no usage analytics |
+| 🟢 **P3** | SDKs for popular development platforms | ⬜ | AM-059 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Security standards met; webhooks correctly validated; external integrations function reliably.
+- 🎯 **Criteria:** Security standards met; webhooks correctly validated; external integrations function reliably.
 - 📊 **Metrics:** API response time < 500ms; API uptime > 99.5%; Developer satisfaction > 4.0/5.0.
 
 ---
@@ -308,22 +491,22 @@ The product development approach is **incremental and iterative**, with early fo
 > **Objective:** Integration with diaspora capital platform for funding community projects.
 
 **📋 Features**
-| Priority | Feature | Status |
-|----------|---------|--------|
-| 🟢 **P3** | Funding pool creation, capital request approval, and management | ✅ |
-| 🟢 **P3** | Investment tracking, balance monitoring, and risk assessment | ✅ |
-| 🟢 **P3** | Project milestone-based fund allocation and disbursement | ✅ |
-| 🟢 **P3** | Capital layer funding directly routing to procurement orders | ✅ |
-| 🟢 **P3** | Investment return calculations and investor payout processing | ✅ |
-| 🟢 **P3** | Investor reporting and strict compliance with capital regulations | ✅ |
+| Priority | Feature | Status | What exists, and the tasks that finish it |
+|----------|---------|--------|---|
+| 🟢 **P3** | Funding pool creation, capital request approval, and management | 🔄 | API only; D-07 |
+| 🟢 **P3** | Investment tracking, balance monitoring, and risk assessment | 🔄 | Unsafe; AM-006 |
+| 🟢 **P3** | Project milestone-based fund allocation and disbursement | ⬜ | D-07 |
+| 🟢 **P3** | Capital layer funding directly routing to procurement orders | ⬜ | D-07 |
+| 🟢 **P3** | Investment return calculations and investor payout processing | 🔄 | Calculated, never paid; D-07 |
+| 🟢 **P3** | Investor reporting and strict compliance with capital regulations | ⬜ | D-07 |
 
 **🎯 Acceptance Criteria & Metrics**
-- ✅ **Criteria:** Strict capital compliance; funding aligns to milestones; accurate investor reporting.
+- 🎯 **Criteria:** Strict capital compliance; funding aligns to milestones; accurate investor reporting.
 - 📊 **Metrics:** Deployment success > 90%; Project completion > 85%; Investor return rate > 80%.
 
 ---
 
-## 3. Prioritization Rationale
+## 8. Prioritization Rationale
 
 Prioritization follows the formula: **Priority = (Impact × Reach) / Effort**
 
@@ -338,40 +521,40 @@ Prioritization follows the formula: **Priority = (Impact × Reach) / Effort**
 
 ---
 
-## 4. Success Metrics & KPIs
+## 9. Success Metrics & KPIs
 
 **📈 Overall Business Metrics**
-| Type | Metric |
+| Measured today? | Metric |
 |---|---|
-| ✅ | Monthly Gross Merchandise Value (GMV) |
-| ✅ | Number of active buyers and vendors |
-| ✅ | Repeat purchase rate |
-| ✅ | Average order value (AOV) |
-| ✅ | Customer acquisition cost (CAC) vs lifetime value (LTV) |
+| 🔄 | Monthly Gross Merchandise Value (GMV) |
+| 🔄 | Number of active buyers and vendors |
+| ⬜ | Repeat purchase rate |
+| ⬜ | Average order value (AOV) |
+| ⬜ | Customer acquisition cost (CAC) vs lifetime value (LTV) |
 
 **⚙️ Operational Metrics**
-| Type | Metric |
+| Measured today? | Metric |
 |---|---|
-| ✅ | Request-to-fulfillment cycle time |
-| ✅ | Quote response rate and conversion |
-| ✅ | On-time delivery rate |
-| ✅ | Dispute rate and resolution time |
-| ✅ | Platform uptime and performance |
+| ⬜ | Request-to-fulfillment cycle time |
+| 🔄 | Quote response rate and conversion |
+| 🔄 | On-time delivery rate |
+| 🔄 | Dispute rate and resolution time |
+| ⬜ | Platform uptime and performance |
 
 **⭐ Quality Metrics**
-| Type | Metric |
+| Measured today? | Metric |
 |---|---|
-| ✅ | Customer satisfaction (CSAT/NPS) |
-| ✅ | Vendor satisfaction and retention |
-| ✅ | Quality ratings for delivered orders |
-| ✅ | Escrow and payment security incidents |
-| ✅ | User-reported bugs and issues |
+| ⬜ | Customer satisfaction (CSAT/NPS) |
+| ⬜ | Vendor satisfaction and retention |
+| ⬜ | Quality ratings for delivered orders |
+| ⬜ | Escrow and payment security incidents |
+| ⬜ | User-reported bugs and issues |
 
 > *These metrics are reviewed weekly by the product team and monthly by leadership.*
 
 ---
 
-## 5. Dependencies & Assumptions
+## 10. Dependencies & Assumptions
 
 **🔧 Technical Dependencies**
 - 🌐 Stable internet connectivity in target areas
