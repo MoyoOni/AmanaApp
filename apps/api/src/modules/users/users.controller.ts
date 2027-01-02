@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, Param, Body, Ip, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { IsEnum } from 'class-validator';
@@ -46,14 +46,15 @@ export class UsersController {
     @Param('id') targetId: string,
     @Body() dto: UpdateRoleDto,
     @CurrentUser() actor: AuthUser,
+    @Ip() ip: string,
   ) {
-    return this.usersService.updateRole(actor.id, targetId, dto.role, actor);
+    return this.usersService.updateRole(actor.id, targetId, dto.role, actor, ip);
   }
 
   @Patch(':id/deactivate')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Deactivate a user account (Admin only)' })
-  deactivate(@Param('id') targetId: string, @CurrentUser() actor: AuthUser) {
-    return this.usersService.deactivate(targetId, actor);
+  deactivate(@Param('id') targetId: string, @CurrentUser() actor: AuthUser, @Ip() ip: string) {
+    return this.usersService.deactivate(targetId, actor, ip);
   }
 }
