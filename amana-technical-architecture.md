@@ -71,11 +71,11 @@ The system is a **modular monolith**: one NestJS API, divided into modules by bu
 - **Installable app:** `next-pwa`, in production builds only. The request form and My Requests open without a connection. A request or draft made offline stays in the browser's local storage and is sent when the connection returns. Pages and code are stored on the device; API answers are not
 
 #### Repository
-- **Workspace:** pnpm monorepo with `apps/web`, `apps/api`, `apps/admin`, and `packages/core`, `packages/ui` and `packages/config`
-- **Staff pages:** in `apps/web` under `/admin`. `apps/admin` is a placeholder; which one to keep is decision D-10
+- **Workspace:** pnpm monorepo with `apps/web`, `apps/api`, and `packages/core`, `packages/ui` and `packages/config`
+- **Staff pages:** in `apps/web` under `/admin`. The separate placeholder app was removed (D-10)
 
 #### Infrastructure
-- **Local:** `docker-compose.yml` runs PostgreSQL, Redis and MinIO
+- **Local:** `docker-compose.yml` runs PostgreSQL, Redis and SeaweedFS (S3-compatible file storage)
 - **CI/CD:** GitHub Actions (section 8.2)
 - **Hosting:** **Planned** (ENG-01): AWS ECS/Fargate behind an Application Load Balancer, with CloudFront, S3 and CloudWatch. The repository has no infrastructure code and no Docker files for the apps
 

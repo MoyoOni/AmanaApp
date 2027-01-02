@@ -66,7 +66,6 @@ Copy the example env files before starting:
 ```bash
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
-cp apps/admin/.env.example apps/admin/.env.local
 ```
 
 ### Backend (`apps/api/.env`)
@@ -107,25 +106,22 @@ cp apps/admin/.env.example apps/admin/.env.local
 
 ## 4. Local Development with Docker
 
-All backing services (PostgreSQL, Redis, MinIO for S3) can be started with Docker Compose:
+All backing services (PostgreSQL, Redis, SeaweedFS for files) can be started with Docker Compose:
 
 ```bash
-# Start all services (DB, Redis, MinIO)
+# Start all services (DB, Redis, file storage)
 docker compose up -d
 
 # Verify services are running
 docker compose ps
 ```
 
-> Docker can no longer download the MinIO images (ENG-12). Until they are replaced, file uploads answer "Files are not available right now". Start the rest with `docker compose up -d postgres redis`.
-
 ### Default ports
 | Service | Port | Local URL |
 |---------|------|-----------|
 | PostgreSQL | 5432 | `postgresql://postgres:postgres@localhost:5432/amana_dev` |
 | Redis | 6379 | `redis://localhost:6379` |
-| MinIO (S3) | 9000 | `http://localhost:9000` |
-| MinIO Console | 9001 | `http://localhost:9001` (admin/admin) |
+| File storage (S3-compatible) | 9000 | `http://localhost:9000` |
 
 ---
 
@@ -149,12 +145,11 @@ pnpm --filter api db:reset
 ## 6. Running the Apps
 
 ```bash
-# Run everything (PWA + Admin + API) concurrently
+# Run everything (web and API) concurrently
 pnpm dev
 
 # Run individual apps
 pnpm --filter web dev       # http://localhost:3000
-pnpm --filter admin dev     # http://localhost:3002
 pnpm --filter api dev       # http://localhost:3001
 ```
 
@@ -162,7 +157,7 @@ pnpm --filter api dev       # http://localhost:3001
 | App | URL | Notes |
 |-----|-----|-------|
 | Buyer PWA | http://localhost:3000 | Buyer/Agent flows |
-| Admin UI | http://localhost:3002 | Requires Admin/Finance role |
+| Admin pages | http://localhost:3000/admin/dashboard | Requires Admin/Finance role |
 | API | http://localhost:3001 | REST API |
 | API Health | http://localhost:3001/api/v1/health | Health check |
 | API Docs | http://localhost:3001/api/docs | Swagger/OpenAPI (dev only) |
