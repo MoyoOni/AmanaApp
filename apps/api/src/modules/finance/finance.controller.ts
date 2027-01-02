@@ -13,8 +13,8 @@ export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 
   @Get('fee-structure/:category')
-  getCategoryFeeStructure(@Param('category') category: string) {
-    return this.financeService.getFeeStructure(category);
+  getCategoryFeeStructure() {
+    return this.financeService.getFeeStructure();
   }
 
   @Get('payments')

@@ -34,24 +34,14 @@ describe('FinanceService', () => {
   });
 
   describe('calculateOrderFees', () => {
-    it('should correctly calculate construction fees (3%)', () => {
-      const result = service.calculateOrderFees(100000, ProcurementCategory.CONSTRUCTION);
-      expect(result.grossAmount).toBe(100000);
-      expect(result.amanaFee).toBe(3000); // 3%
-      expect(result.netVendorPayout).toBe(97000);
-    });
-
-    it('should correctly calculate solar power fees (5% + 25k flat site inspection)', () => {
-      const result = service.calculateOrderFees(1000000, ProcurementCategory.SOLAR_POWER);
-      expect(result.grossAmount).toBe(1000000);
-      expect(result.amanaFee).toBe(75000); // 5% of 1M (50k) + 25k flat fee
-      expect(result.netVendorPayout).toBe(925000);
-    });
-
-    it('should charge 5% on fit-outs, taken from the vendor payout', () => {
-      const result = service.calculateOrderFees(100000, ProcurementCategory.RETAIL_FITOUT);
-      expect(result.amanaFee).toBe(5000);
-      expect(result.netVendorPayout).toBe(95000);
+    it('should take 5% from the vendor payout, with no fixed charge', () => {
+      expect(service.calculateOrderFees(1000000)).toEqual({
+        grossAmount: 1000000,
+        amanaFee: 50000,
+        netVendorPayout: 950000,
+        commissionPercentage: '5.0%',
+        flatFeeNgn: 0,
+      });
     });
   });
 
@@ -71,7 +61,6 @@ describe('FinanceService', () => {
         id: 'ord-1',
         status: OrderStatus.DELIVERED,
         totalAmount: 500000,
-        request: { category: ProcurementCategory.AV_SOUND },
         quote: {
           vendorId: 'ven-1',
           vendor: { bankName: 'GTB', bankAccountNo: '1234567890', bankAccountName: 'Test Vendor' },
@@ -98,7 +87,7 @@ describe('FinanceService', () => {
 
       expect(result.status).toBe('READY_FOR_SETTLEMENT');
       expect(result.vendorId).toBe('ven-1');
-      expect(result.payoutBreakdown.amanaFee).toBe(35000); // 7% margin for AV_SOUND
+      expect(result.payoutBreakdown.amanaFee).toBe(25000);
       expect(result.vendorBankDetails.accountNo).toBe('1234567890');
     });
 
@@ -140,7 +129,7 @@ describe('FinanceService', () => {
       const csv = await service.generateReconciliationCsv(new Date('2026-05-01'), new Date('2026-05-31'));
 
       expect(csv.split('\n')[1]).toBe(
-        'ord-1,2026-05-01T00:00:00.000Z,CONSTRUCTION,"Test Vendor Ltd",100000,3000,97000,CLOSED',
+        'ord-1,2026-05-01T00:00:00.000Z,CONSTRUCTION,"Test Vendor Ltd",100000,5000,95000,CLOSED',
       );
     });
   });

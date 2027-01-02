@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
-import { OrderStatus, PaymentStatus, ProcurementCategory } from '@prisma/client';
+import { OrderStatus, PaymentStatus } from '@prisma/client';
 
 @Injectable()
 export class FinanceService {
@@ -9,37 +9,17 @@ export class FinanceService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * F3: Fee and commission structure configured per category.
-   * Amana takes different margins based on the friction and volume of the category.
+   * F3: Amana's fee. The same for every category for now (D-04).
    */
-  getFeeStructure(category: string | ProcurementCategory) {
-    let commissionPercentage = 0.05; // 5% Default Baseline
-    let flatFeeNgn = 0;
-
-    switch (category) {
-      case 'CONSTRUCTION':
-        // High volume, lower margin
-        commissionPercentage = 0.03;
-        break;
-      case 'AV_SOUND':
-        // Specialized, higher margin
-        commissionPercentage = 0.07;
-        break;
-      case 'SOLAR_POWER':
-        // High ticket, standard margin + fixed site inspection fee
-        commissionPercentage = 0.05;
-        flatFeeNgn = 25000;
-        break;
-    }
-
-    return { commissionPercentage, flatFeeNgn };
+  getFeeStructure() {
+    return { commissionPercentage: 0.05, flatFeeNgn: 0 };
   }
 
   /**
    * Calculates the exact split between Amana's revenue and the Vendor's net payout.
    */
-  calculateOrderFees(grossAmount: number, category: string | ProcurementCategory) {
-    const { commissionPercentage, flatFeeNgn } = this.getFeeStructure(category);
+  calculateOrderFees(grossAmount: number) {
+    const { commissionPercentage, flatFeeNgn } = this.getFeeStructure();
     
     const amanaFee = (grossAmount * commissionPercentage) + flatFeeNgn;
     const netVendorPayout = grossAmount - amanaFee;
@@ -61,7 +41,6 @@ export class FinanceService {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: {
-        request: true,
         quote: { include: { vendor: { omit: WITH_BANK_DETAILS } } },
         disputes: { select: { id: true }, take: 1 },
         // An order can be marked DISPUTED without a Dispute record
@@ -85,8 +64,7 @@ export class FinanceService {
       throw new BadRequestException('This order has been disputed. Finance must review the payout manually.');
     }
 
-    const category = order.request?.category || 'UNKNOWN';
-    const breakdown = this.calculateOrderFees(order.totalAmount, category);
+    const breakdown = this.calculateOrderFees(order.totalAmount);
     const { vendor, vendorId } = order.quote;
 
     if (!vendor?.bankName || !vendor.bankAccountNo || !vendor.bankAccountName) {
@@ -148,7 +126,7 @@ export class FinanceService {
     for (const order of orders) {
       const category = order.request?.category || 'UNKNOWN';
       const vendorName = order.quote.vendor?.legalName ? `"${order.quote.vendor.legalName}"` : 'Unknown';
-      const breakdown = this.calculateOrderFees(order.totalAmount, category);
+      const breakdown = this.calculateOrderFees(order.totalAmount);
       
       csv += `${order.id},${order.createdAt.toISOString()},${category},${vendorName},${breakdown.grossAmount},${breakdown.amanaFee},${breakdown.netVendorPayout},${order.status}\n`;
     }
