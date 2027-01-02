@@ -7,7 +7,9 @@ import { AdminService } from './admin.service';
 
 describe('AdminService', () => {
   const tx = {
-    order: { findUniqueOrThrow: jest.fn(), update: jest.fn() },
+    order: { findUniqueOrThrow: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+    attachment: { updateMany: jest.fn() },
+    shipment: { updateMany: jest.fn() },
     orderEvent: { create: jest.fn() },
     vendor: { update: jest.fn() },
     user: { updateMany: jest.fn() },
@@ -176,6 +178,9 @@ describe('AdminService', () => {
       [OrderStatus.DISPUTED, 'DELIVERED'],
       [OrderStatus.CANCELLED, 'PAID'],
       [OrderStatus.DELIVERED, 'NOPE'],
+      // These two have their own steps, with proof of delivery and the payment to the vendor
+      [OrderStatus.IN_FULFILMENT, 'DELIVERED'],
+      [OrderStatus.DELIVERED, 'CLOSED'],
     ])('should not let an admin move an order from %s to %s', async (from, to) => {
       tx.order.findUniqueOrThrow.mockResolvedValue({ id: 'ord-1', status: from });
 
@@ -188,14 +193,14 @@ describe('AdminService', () => {
       tx.order.findUniqueOrThrow.mockResolvedValue({ id: 'ord-1', status: OrderStatus.DELIVERED });
       tx.order.update.mockRejectedValue(new Error('update failed'));
 
-      await expect(service.updateOrderStatus('ord-1', 'CLOSED', 'admin-1')).rejects.toThrow('update failed');
+      await expect(service.updateOrderStatus('ord-1', 'DISPUTED', 'admin-1')).rejects.toThrow('update failed');
       expect(tx.orderEvent.create).not.toHaveBeenCalled();
     });
   });
 
   it.each([
     ['PAID', 'IN_FULFILMENT', 'FULFILMENT'],
-    ['DELIVERED', 'CLOSED', 'CLOSED'],
+    ['DISPUTED', 'CLOSED', 'CLOSED'],
     ['CONFIRMED', 'PENDING_PAYMENT', undefined],
   ])('should move the request along when the order goes from %s to %s', async (from, to, requestStatus) => {
     tx.order.findUniqueOrThrow.mockResolvedValue({ id: 'ord-1', status: from });
@@ -206,6 +211,39 @@ describe('AdminService', () => {
     expect(tx.order.update).toHaveBeenCalledWith({
       where: { id: 'ord-1' },
       data: { status: to, request: { update: { status: requestStatus } } },
+    });
+  });
+
+  describe('approveDelivery', () => {
+    beforeEach(() => {
+      tx.order.updateMany.mockResolvedValue({ count: 1 });
+      tx.attachment.updateMany.mockResolvedValue({ count: 2 });
+    });
+
+    it('should mark the proof, move the order and request to Delivered, and record who approved it', async () => {
+      await service.approveDelivery('ord-1', ['f-1', 'f-2'], 'admin-1');
+
+      expect(tx.order.updateMany).toHaveBeenCalledWith({ where: { id: 'ord-1', status: 'IN_FULFILMENT' }, data: { status: 'DELIVERED' } });
+      expect(tx.attachment.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['f-1', 'f-2'] }, orderId: 'ord-1', fileType: { in: ['application/pdf', 'image/jpeg', 'image/png'] } },
+        data: { isDeliveryProof: true },
+      });
+      expect(tx.orderEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ actorId: 'admin-1', event: 'ORDER_STATUS_CHANGED_TO_DELIVERED' }),
+      });
+      expect(tx.order.update).toHaveBeenCalledWith({ where: { id: 'ord-1' }, data: { request: { update: { status: 'DELIVERED' } } } });
+    });
+
+    it('should refuse an order that is not in fulfilment', async () => {
+      tx.order.updateMany.mockResolvedValue({ count: 0 });
+      await expect(service.approveDelivery('ord-1', ['f-1'], 'admin-1')).rejects.toThrow('in fulfilment');
+      expect(tx.orderEvent.create).not.toHaveBeenCalled();
+    });
+
+    it('should refuse proof from another order, or a file that is not a photo or note', async () => {
+      tx.attachment.updateMany.mockResolvedValue({ count: 1 });
+      await expect(service.approveDelivery('ord-1', ['f-1', 'f-2'], 'admin-1')).rejects.toThrow('from the documents of this order');
+      expect(tx.orderEvent.create).not.toHaveBeenCalled();
     });
   });
 

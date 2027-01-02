@@ -29,6 +29,7 @@ model User {
   investments   Investment[]
   vendorProfile Vendor?
   statusChanges StatusChange[]
+  payouts       Payout[]
 
   @@map("users")
 }
@@ -68,6 +69,7 @@ model Vendor {
   updatedAt       DateTime              @updatedAt
   quotes          Quote[]
   rfqs            RFQ[]
+  payouts         Payout[]
   shipments       Shipment[]
   documents       VendorDocument[]
   user            User?                 @relation(fields: [userId], references: [id])
@@ -142,22 +144,26 @@ enum RequestCheck {
 }
 
 model Attachment {
-  id          String    @id @default(uuid())
-  requestId   String?
-  orderId     String?
-  shipmentId  String?
-  disputeId   String?
-  fileUrl     String
-  fileType    String
-  fileName    String
-  sizeBytes   Int
-  description String?
-  uploadedBy  String
-  createdAt   DateTime  @default(now())
-  dispute     Dispute?  @relation(fields: [disputeId], references: [id])
-  order       Order?    @relation(fields: [orderId], references: [id])
-  request     Request?  @relation(fields: [requestId], references: [id])
-  shipment    Shipment? @relation(fields: [shipmentId], references: [id])
+  id                String    @id @default(uuid())
+  requestId         String?
+  orderId           String?
+  shipmentId        String?
+  disputeId         String?
+  fileUrl           String
+  fileType          String
+  fileName          String
+  sizeBytes         Int
+  description       String?
+  uploadedBy        String
+  // Staff chose to show this request file to the vendors they invited
+  sharedWithVendors Boolean   @default(false)
+  // Staff accepted this order document as proof of delivery
+  isDeliveryProof   Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  dispute           Dispute?  @relation(fields: [disputeId], references: [id])
+  order             Order?    @relation(fields: [orderId], references: [id])
+  request           Request?  @relation(fields: [requestId], references: [id])
+  shipment          Shipment? @relation(fields: [shipmentId], references: [id])
 
   @@map("attachments")
 }
@@ -238,9 +244,32 @@ model Order {
   quote       Quote        @relation(fields: [quoteId], references: [id])
   request     Request      @relation(fields: [requestId], references: [id])
   payments    Payment[]
+  payout      Payout?
   shipments   Shipment[]
 
   @@map("orders")
+}
+
+// A bank transfer Finance made to the vendor. One per order, so it cannot be recorded twice.
+model Payout {
+  id              String   @id @default(uuid())
+  orderId         String   @unique
+  vendorId        String
+  amount          Int
+  fee             Int
+  currency        String   @default("NGN")
+  reference       String   @unique
+  // The account at the time: the vendor may change theirs later
+  bankName        String
+  bankAccountNo   String
+  bankAccountName String
+  releasedById    String
+  createdAt       DateTime @default(now())
+  order           Order    @relation(fields: [orderId], references: [id])
+  vendor          Vendor   @relation(fields: [vendorId], references: [id])
+  releasedBy      User     @relation(fields: [releasedById], references: [id])
+
+  @@map("payouts")
 }
 
 // History of a request and its quotes. Once there is an order, OrderEvent takes over.

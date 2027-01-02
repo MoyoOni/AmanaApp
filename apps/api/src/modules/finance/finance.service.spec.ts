@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceService } from './finance.service';
 import { PrismaService } from '../../db/prisma.service';
-import { ProcurementCategory, OrderStatus, Order } from '@prisma/client';
-import { NotFoundException } from '@nestjs/common';
+import { ProcurementCategory, OrderStatus, Order, Prisma } from '@prisma/client';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 describe('FinanceService', () => {
   let service: FinanceService;
@@ -43,6 +43,11 @@ describe('FinanceService', () => {
         flatFeeNgn: 0,
       });
     });
+
+    it('should split odd amounts into whole naira without losing any', () => {
+      const { amanaFee, netVendorPayout } = service.calculateOrderFees(1999999);
+      expect([amanaFee, netVendorPayout]).toEqual([100000, 1899999]);
+    });
   });
 
   it('should total escrow payments by status and currency', async () => {
@@ -55,61 +60,106 @@ describe('FinanceService', () => {
     expect(groupBy).toHaveBeenCalledWith(expect.objectContaining({ where: { type: 'ESCROW' } }));
   });
 
-  describe('prepareVendorPayout', () => {
-    const mockOrder = (overrides: Record<string, unknown> = {}) =>
-      jest.spyOn(prisma.order, 'findUnique').mockResolvedValue({
-        id: 'ord-1',
-        status: OrderStatus.DELIVERED,
-        totalAmount: 500000,
-        quote: {
-          vendorId: 'ven-1',
-          vendor: { bankName: 'GTB', bankAccountNo: '1234567890', bankAccountName: 'Test Vendor' },
-        },
-        disputes: [],
-        events: [],
-        ...overrides,
-      } as unknown as Order);
+  describe('paying the vendor', () => {
+    const delivered = { event: 'ORDER_STATUS_CHANGED_TO_DELIVERED', actorId: 'admin-1' };
+    const vendor = { id: 'ven-1', legalName: 'Test Vendor', bankName: 'GTB', bankAccountNo: '1234567890', bankAccountName: 'Test Vendor' };
+    const order = {
+      id: 'ord-1',
+      number: 1001,
+      requestId: 'req-1',
+      status: OrderStatus.DELIVERED,
+      totalAmount: 500000,
+      currency: 'NGN',
+      quote: { vendor },
+      disputes: [],
+      events: [delivered],
+      payments: [{ id: 'pay-1', amount: 500000 }],
+    };
+    const tx = {
+      order: { findUnique: jest.fn(), updateMany: jest.fn() },
+      payout: { create: jest.fn() },
+      payment: { updateMany: jest.fn() },
+      request: { update: jest.fn() },
+      orderEvent: { create: jest.fn() },
+    };
+    const release = (releasedBy = 'finance-1') => service.releasePayout('ord-1', 'GTB-REF-1', releasedBy);
 
-    const payable: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.CLOSED];
-
-    it.each(Object.values(OrderStatus).filter((status) => !payable.includes(status)))(
-      'should reject an order that is %s',
-      async (status) => {
-        mockOrder({ status });
-        await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow('after delivery verification');
-      },
-    );
-
-    it.each(payable)('should prepare payout data accurately for a %s order', async (status) => {
-      mockOrder({ status });
-
-      const result = await service.prepareVendorPayout('ord-1');
-
-      expect(result.status).toBe('READY_FOR_SETTLEMENT');
-      expect(result.vendorId).toBe('ven-1');
-      expect(result.payoutBreakdown.amanaFee).toBe(25000);
-      expect(result.vendorBankDetails.accountNo).toBe('1234567890');
+    beforeEach(() => {
+      jest.resetAllMocks();
+      tx.order.findUnique.mockResolvedValue(order);
+      tx.order.updateMany.mockResolvedValue({ count: 1 });
+      tx.payout.create.mockResolvedValue({ id: 'out-1' });
+      Object.assign(prisma, { $transaction: (run: (client: typeof tx) => unknown) => run(tx) });
     });
 
-    it.each(payable)('should block a %s order that has a dispute record', async (status) => {
-      mockOrder({ status, disputes: [{ id: 'dis-1' }] });
-      await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow('has been disputed');
+    it('should record one payment of the total minus 5%, settle the escrow and close the order', async () => {
+      await expect(release()).resolves.toEqual({ id: 'out-1' });
+
+      expect(tx.order.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ord-1', status: 'DELIVERED', disputes: { none: {} } },
+        data: { status: 'CLOSED' },
+      });
+      expect(tx.payout.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          orderId: 'ord-1', amount: 475000, fee: 25000, reference: 'GTB-REF-1', bankAccountNo: '1234567890', releasedById: 'finance-1',
+        }),
+      });
+      expect(tx.payment.updateMany).toHaveBeenCalledWith({ where: { id: { in: ['pay-1'] } }, data: { status: 'SETTLED' } });
+      expect(tx.request.update).toHaveBeenCalledWith({ where: { id: 'req-1' }, data: { status: 'CLOSED' } });
+      expect(tx.orderEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ actorId: 'finance-1', event: 'ORDER_STATUS_CHANGED_TO_CLOSED' }),
+      });
     });
 
-    it('should block an order that was marked DISPUTED without a dispute record', async () => {
-      mockOrder({ status: OrderStatus.CLOSED, events: [{ id: 'evt-1' }] });
-      await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow('has been disputed');
+    it('should not let the person who approved the delivery release the money', async () => {
+      await expect(release('admin-1')).rejects.toThrow(ForbiddenException);
+      expect(tx.payout.create).not.toHaveBeenCalled();
     });
 
-    it.each(['bankName', 'bankAccountNo', 'bankAccountName'])('should block a vendor without %s', async (field) => {
-      const vendor = { bankName: 'GTB', bankAccountNo: '1234567890', bankAccountName: 'Test Vendor', [field]: null };
-      mockOrder({ quote: { vendorId: 'ven-1', vendor } });
-      await expect(service.prepareVendorPayout('ord-1')).rejects.toThrow('no complete bank details');
+    it.each([
+      ...Object.values(OrderStatus)
+        .filter((status) => status !== OrderStatus.DELIVERED)
+        .map((status): [string, object, string] => [`is ${status}`, { status }, 'delivery is approved']),
+      ['has a dispute', { disputes: [{ id: 'dis-1' }] }, 'has been disputed'],
+      ['was marked Disputed', { events: [delivered, { event: 'ORDER_STATUS_CHANGED_TO_DISPUTED', actorId: 'admin-1' }] }, 'has been disputed'],
+      ['has no record of the approval', { events: [] }, 'no record of who approved'],
+      ['is not paid', { payments: [] }, 'does not match'],
+      ['is partly paid', { payments: [{ id: 'pay-1', amount: 499999 }] }, 'does not match'],
+      ['was paid twice', { payments: [...order.payments, { id: 'pay-2', amount: 500000 }] }, 'does not match'],
+      ['has no vendor', { quote: { vendor: null } }, 'no complete bank details'],
+      ...['bankName', 'bankAccountNo', 'bankAccountName'].map((field): [string, object, string] => [
+        `has a vendor without ${field}`, { quote: { vendor: { ...vendor, [field]: null } } }, 'no complete bank details',
+      ]),
+    ])('should refuse an order that %s', async (_case, change, reason) => {
+      tx.order.findUnique.mockResolvedValue({ ...order, ...change });
+      await expect(release()).rejects.toThrow(reason);
+      expect(tx.order.updateMany).not.toHaveBeenCalled();
+      expect(tx.payout.create).not.toHaveBeenCalled();
     });
 
-    it('should throw NotFoundException if the order does not exist', async () => {
-      jest.spyOn(prisma.order, 'findUnique').mockResolvedValue(null);
-      await expect(service.prepareVendorPayout('missing')).rejects.toThrow(NotFoundException);
+    it('should refuse an unknown order', async () => {
+      tx.order.findUnique.mockResolvedValue(null);
+      await expect(release()).rejects.toThrow(NotFoundException);
+    });
+
+    it('should refuse when someone else released it, or a dispute arrived, at the same moment', async () => {
+      tx.order.updateMany.mockResolvedValue({ count: 0 });
+      await expect(release()).rejects.toThrow('delivery is approved');
+      expect(tx.payout.create).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a transfer reference that is already used', async () => {
+      tx.payout.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('Unique', { code: 'P2002', clientVersion: '6' }));
+      await expect(release()).rejects.toThrow('already paid out, or this transfer reference');
+    });
+
+    it('should list what is due, with the reason when it cannot be released yet', async () => {
+      jest.spyOn(prisma.order, 'findMany').mockResolvedValue([order, { ...order, disputes: [{ id: 'dis-1' }] }] as unknown as Order[]);
+
+      const [ready, blocked] = await service.getPayoutsDue();
+
+      expect(ready).toMatchObject({ number: 1001, netVendorPayout: 475000, amanaFee: 25000, approvedById: 'admin-1', problem: null });
+      expect(blocked?.problem).toContain('has been disputed');
     });
   });
 

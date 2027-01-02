@@ -118,6 +118,16 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
         )}
       </Card>
 
+      {order.payout && (
+        <Card className="p-4 sm:p-6">
+          <h2 className="mb-3 text-2xl font-bold">Paid to you</h2>
+          <p className="text-lg font-semibold">{formatNgn(order.payout.amount)}</p>
+          <p className="text-sm text-gray-600 break-words">
+            Sent on {formatDate(order.payout.createdAt)} after Amana&rsquo;s 5% fee. Transfer reference: {order.payout.reference}
+          </p>
+        </Card>
+      )}
+
       <Card className="p-4 sm:p-6">
         <h2 className="mb-3 text-2xl font-bold">Delivery</h2>
         <p className="text-sm text-gray-500 mb-3">

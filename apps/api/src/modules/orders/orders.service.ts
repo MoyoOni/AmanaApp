@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
-import { ORDER_STATUS_TRANSITIONS, REQUEST_STATUS_FOR_ORDER, QUOTE_APPROVAL_REQUEST_STATUSES, UNPAID_ORDER_STATUSES } from '@amana/core';
+import { orderStatusesByHand, REQUEST_STATUS_FOR_ORDER, QUOTE_APPROVAL_REQUEST_STATUSES, UNPAID_ORDER_STATUSES } from '@amana/core';
 import { OrderStatus, Prisma, QuoteStatus, RequestStatus, UserRole } from '@prisma/client';
 
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
@@ -140,6 +140,7 @@ export class OrdersService {
         events: true,
         // They may name people or hold prices that are not for the vendor
         attachments: isVendor ? false : { orderBy: { createdAt: 'asc' } },
+        payout: isBuyer ? false : { select: { amount: true, reference: true, createdAt: true } },
       },
     });
 
@@ -176,7 +177,7 @@ export class OrdersService {
     }
 
     // Validate status transition
-    const validTransitions: readonly OrderStatus[] = ORDER_STATUS_TRANSITIONS[order.status];
+    const validTransitions: readonly OrderStatus[] = orderStatusesByHand(order.status);
     if (!validTransitions.includes(newStatus)) {
       throw new Error(`Invalid status transition from ${order.status} to ${newStatus}`);
     }

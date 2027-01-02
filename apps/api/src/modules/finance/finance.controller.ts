@@ -1,9 +1,12 @@
-import { Controller, Get, Param, Query, UseGuards, Res, BadRequestException, ParseEnumPipe } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards, Res, BadRequestException, ParseEnumPipe } from '@nestjs/common';
 import { Response } from 'express';
 import { FinanceService } from './finance.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import type { AuthUser } from '../auth/strategies/jwt.strategy';
+import { ReleasePayoutDto } from './dto/release-payout.dto';
 import { PaymentStatus, UserRole } from '@prisma/client';
 
 @Controller('finance')
@@ -29,9 +32,15 @@ export class FinanceController {
     return this.financeService.getEscrowTotals();
   }
 
-  @Get('payouts/prepare/:orderId')
-  preparePayout(@Param('orderId') orderId: string) {
-    return this.financeService.prepareVendorPayout(orderId);
+  @Get('payouts/due')
+  getPayoutsDue() {
+    return this.financeService.getPayoutsDue();
+  }
+
+  @Post('payouts/:orderId')
+  @Roles(UserRole.FINANCE)
+  releasePayout(@Param('orderId') orderId: string, @Body() { reference }: ReleasePayoutDto, @CurrentUser() user: AuthUser) {
+    return this.financeService.releasePayout(orderId, reference, user.id);
   }
 
   @Get('export/reconciliation')

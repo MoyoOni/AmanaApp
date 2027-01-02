@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { OrderStatus, UserRole } from '@prisma/client';
 
@@ -62,14 +62,14 @@ describe('OrdersController vendor access', () => {
     expect(prisma.orderEvent.create).not.toHaveBeenCalled();
   });
 
-  it('should still let an admin confirm delivery', async () => {
-    prisma.order.findUnique.mockResolvedValue({ id: 'ord-1', status: OrderStatus.IN_FULFILMENT });
+  it.each([
+    [OrderStatus.IN_FULFILMENT, OrderStatus.DELIVERED],
+    [OrderStatus.DELIVERED, OrderStatus.CLOSED],
+  ])('should not let staff skip the checks between %s and %s', async (from, to) => {
+    prisma.order.findUnique.mockResolvedValue({ id: 'ord-1', status: from });
 
-    await controller.updateOrderStatus(admin, 'ord-1', OrderStatus.DELIVERED);
-
-    expect(prisma.order.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: OrderStatus.DELIVERED, request: { update: { status: 'DELIVERED' } } } }),
-    );
+    await expect(controller.updateOrderStatus(admin, 'ord-1', to)).rejects.toThrow(BadRequestException);
+    expect(prisma.order.update).not.toHaveBeenCalled();
   });
 
   it.each([

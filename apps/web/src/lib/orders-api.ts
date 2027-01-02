@@ -28,6 +28,8 @@ export interface OrderDetail extends Order {
   }[];
   // Left out for vendors
   attachments?: SavedFile[];
+  // Left out for buyers
+  payout?: { amount: number; reference: string; createdAt: string } | null;
 }
 
 export interface OrderMessage {
@@ -49,6 +51,8 @@ export const ordersApi = {
   // The server sets the amount. The buyer pays on Paystack's page and comes back to this app.
   startPayment: (orderId: string) =>
     api.post<{ authorizationUrl: string }>('/integration/initiate-payment', { orderId }).then((r) => r.data),
+
+  approveDelivery: (id: string, fileIds: string[]) => api.post(`/admin/orders/${id}/delivery-approval`, { fileIds }),
 
   startFulfilment: (id: string) => api.patch(`/orders/${id}/status`, { status: 'IN_FULFILMENT' }),
 };

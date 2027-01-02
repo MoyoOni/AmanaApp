@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Param, ParseEnumPipe, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseEnumPipe, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { UserRole } from '@amana/core';
 import { OrderStatus, QuoteStatus, RequestStatus, VendorStatus } from '@prisma/client';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
 import { AdminService } from './admin.service';
+import { ApproveDeliveryDto } from './dto/approve-delivery.dto';
 import { ListOrdersDto, ListQuotesDto, ListRequestsDto, ListVendorsDto } from './dto/list-query.dto';
 
 @Controller('admin')
@@ -88,6 +89,11 @@ export class AdminController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.adminService.updateOrderStatus(id, status, user.id);
+  }
+
+  @Post('orders/:id/delivery-approval')
+  approveDelivery(@Param('id') id: string, @Body() { fileIds }: ApproveDeliveryDto, @CurrentUser() user: AuthUser) {
+    return this.adminService.approveDelivery(id, fileIds, user.id);
   }
 
   @Get('reports/overview')

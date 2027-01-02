@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { RecordFiles } from '@/components/files/record-files';
+import { ApproveDelivery } from '@/components/orders/approve-delivery';
 import { Card } from '@/components/ui/card';
 import { LoadState } from '@/components/ui/load-state';
 import { ordersApi } from '@/lib/orders-api';
@@ -31,9 +32,12 @@ export default function AdminOrderDocumentsPage() {
           files={order.attachments ?? []}
           canAdd
           empty="No documents yet. Add invoices, receipts, delivery notes or photos."
-          addedBy={(file) => (file.uploadedBy === order.buyer.id ? 'Added by the buyer' : 'Added by Amana')}
+          addedBy={(file) =>
+            [file.uploadedBy === order.buyer.id ? 'Added by the buyer' : 'Added by Amana', file.isDeliveryProof && 'Proof of delivery'].filter(Boolean).join(' · ')
+          }
         />
       </Card>
+      {order.status === 'IN_FULFILMENT' && <ApproveDelivery order={order} />}
     </>
   );
 }

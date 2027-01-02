@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { PaymentStatus } from '@amana/core';
+import { PayoutsDue } from '@/components/finance/payouts-due';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { financeApi, type EscrowTotal, type Payment } from '@/lib/finance-api';
@@ -57,8 +58,10 @@ export default function AdminFinancePage() {
     <>
       <div className="mb-6">
         <h1 className="text-4xl font-extrabold leading-none">Finance & Escrow</h1>
-        <p className="mt-2 text-gray-600">View payments and escrow totals</p>
+        <p className="mt-2 text-gray-600">Pay vendors, and view payments and escrow totals</p>
       </div>
+
+      <PayoutsDue onReleased={() => setAttempt((count) => count + 1)} />
 
       <h2 className="text-2xl font-bold mb-4">Escrow payments by status</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

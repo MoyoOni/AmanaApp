@@ -20,7 +20,29 @@ export interface EscrowTotal {
   count: number;
 }
 
+// A delivered order whose vendor has not been paid yet
+export interface PayoutDue {
+  orderId: string;
+  number: number;
+  currency: string;
+  vendorName: string | null;
+  bankDetails: { bankName: string | null; accountNo: string | null; accountName: string | null } | null;
+  grossAmount: number;
+  amanaFee: number;
+  netVendorPayout: number;
+  approvedById: string | null;
+  problem: string | null;
+}
+
 export const financeApi = {
+  getPayoutsDue(): Promise<PayoutDue[]> {
+    return apiClient.get('/finance/payouts/due');
+  },
+
+  releasePayout(orderId: string, reference: string) {
+    return apiClient.post(`/finance/payouts/${orderId}`, { reference });
+  },
+
   // The latest 50 payments
   getRecentPayments(status?: string): Promise<Payment[]> {
     return apiClient.get(`/finance/payments${status ? `?status=${status}` : ''}`);

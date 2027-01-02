@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { adminApi, type AdminOrder } from '@/lib/admin-api';
-import { ORDER_STATUS_TRANSITIONS, OrderStatus, PaymentStatus } from '@amana/core';
+import { orderStatusesByHand, OrderStatus, PaymentStatus } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
 import { Pager } from '@/components/ui/pager';
 import { usePagedList } from '@/lib/use-paged-list';
@@ -127,11 +127,11 @@ export default function AdminOrdersPage() {
                     <div className="flex flex-wrap gap-x-3 gap-y-1">
                       <select aria-label="Change status"
                         value={order.status}
-                        disabled={ORDER_STATUS_TRANSITIONS[order.status].length === 0}
+                        disabled={orderStatusesByHand(order.status).length === 0}
                         onChange={(e) => handleUpdateStatus(order.id, e.target.value as AdminOrder['status'])}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        {[order.status, ...ORDER_STATUS_TRANSITIONS[order.status]].map((status) => (
+                        {[order.status, ...orderStatusesByHand(order.status)].map((status) => (
                           <option key={status} value={status}>
                             {readableCode(status)}
                           </option>
@@ -141,7 +141,7 @@ export default function AdminOrdersPage() {
                         Messages{order.unreadMessages > 0 && ` (${order.unreadMessages} new)`}
                       </Link>
                       <Link href={`/admin/orders/${order.id}/documents`} className="self-center text-primary hover:underline">
-                        Documents
+                        {order.status === 'IN_FULFILMENT' ? 'Approve delivery' : 'Documents'}
                       </Link>
                     </div>
                   </td>

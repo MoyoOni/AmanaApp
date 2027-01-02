@@ -11,4 +11,7 @@ export const UPLOAD_TYPES = {
   txt: 'text/plain',
 } as const;
 
+// A photo, or a scan of a signed delivery note
+export const DELIVERY_PROOF_TYPES: readonly string[] = [UPLOAD_TYPES.pdf, UPLOAD_TYPES.jpg, UPLOAD_TYPES.png];
+
 export const UPLOAD_TYPES_TEXT = 'PDF, JPG, PNG, Excel (.xlsx) or WhatsApp export (.txt)';

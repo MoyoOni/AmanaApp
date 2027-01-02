@@ -1,11 +1,48 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
-import { OrderStatus, PaymentStatus } from '@prisma/client';
+import { OrderStatus, PaymentStatus, Prisma, RequestStatus } from '@prisma/client';
+
+const DELIVERED_EVENT = `ORDER_STATUS_CHANGED_TO_${OrderStatus.DELIVERED}`;
+const DISPUTED_EVENT = `ORDER_STATUS_CHANGED_TO_${OrderStatus.DISPUTED}`;
+
+const PAYOUT_DETAILS = {
+  quote: { select: { vendor: { omit: WITH_BANK_DETAILS } } },
+  disputes: { select: { id: true }, take: 1 },
+  events: {
+    where: { event: { in: [DELIVERED_EVENT, DISPUTED_EVENT] } },
+    select: { event: true, actorId: true },
+    orderBy: { createdAt: 'desc' },
+  },
+  payments: {
+    where: { type: 'ESCROW', status: { in: [PaymentStatus.PAID, PaymentStatus.IN_ESCROW] } },
+    select: { id: true, amount: true },
+  },
+} satisfies Prisma.OrderInclude;
+
+type PayoutOrder = Prisma.OrderGetPayload<{ include: typeof PAYOUT_DETAILS }>;
+
+const NOT_DELIVERED = 'Money can only be released for an order whose delivery is approved';
+const NO_BANK_DETAILS = 'The vendor has no complete bank details';
+
+const findApprover = ({ events }: Pick<PayoutOrder, 'events'>) => events.find(({ event }) => event === DELIVERED_EVENT)?.actorId ?? null;
+
+function findPayoutProblem(order: PayoutOrder): string | null {
+  const { vendor } = order.quote;
+  if (order.status !== OrderStatus.DELIVERED) return NOT_DELIVERED;
+  // An order can be marked DISPUTED without a Dispute record
+  if (order.disputes.length > 0 || order.events.some(({ event }) => event === DISPUTED_EVENT)) {
+    return 'This order has been disputed. Finance must review the payout manually.';
+  }
+  if (!findApprover(order)) return 'There is no record of who approved this delivery';
+  if (order.payments.reduce((sum, { amount }) => sum + amount, 0) !== order.totalAmount) {
+    return 'The money received does not match the order total';
+  }
+  if (!vendor?.bankName || !vendor.bankAccountNo || !vendor.bankAccountName) return NO_BANK_DETAILS;
+  return null;
+}
 
 @Injectable()
 export class FinanceService {
-  private readonly logger = new Logger(FinanceService.name);
-
   constructor(private readonly prisma: PrismaService) {}
 
   /**
@@ -21,7 +58,8 @@ export class FinanceService {
   calculateOrderFees(grossAmount: number) {
     const { commissionPercentage, flatFeeNgn } = this.getFeeStructure();
     
-    const amanaFee = (grossAmount * commissionPercentage) + flatFeeNgn;
+    // Amounts are kept in whole naira
+    const amanaFee = Math.round(grossAmount * commissionPercentage) + flatFeeNgn;
     const netVendorPayout = grossAmount - amanaFee;
     
     return {
@@ -34,54 +72,90 @@ export class FinanceService {
   }
 
   /**
-   * F6: Vendor payout process. 
-   * Prepares the exact settlement data needed to release escrow funds to the vendor.
+   * F6: Vendor payout process.
+   * Lists the delivered orders whose vendor has not been paid, with what still stands in the way.
    */
-  async prepareVendorPayout(orderId: string) {
-    const order = await this.prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        quote: { include: { vendor: { omit: WITH_BANK_DETAILS } } },
-        disputes: { select: { id: true }, take: 1 },
-        // An order can be marked DISPUTED without a Dispute record
-        events: {
-          where: { event: `ORDER_STATUS_CHANGED_TO_${OrderStatus.DISPUTED}` },
-          select: { id: true },
-          take: 1,
-        },
-      },
+  async getPayoutsDue() {
+    const orders = await this.prisma.order.findMany({
+      where: { status: OrderStatus.DELIVERED },
+      include: PAYOUT_DETAILS,
+      orderBy: { updatedAt: 'asc' },
     });
+    return orders.map((order) => {
+      const { vendor } = order.quote;
+      return {
+        orderId: order.id,
+        number: order.number,
+        currency: order.currency,
+        vendorName: vendor?.legalName ?? null,
+        bankDetails: vendor && { bankName: vendor.bankName, accountNo: vendor.bankAccountNo, accountName: vendor.bankAccountName },
+        ...this.calculateOrderFees(order.totalAmount),
+        approvedById: findApprover(order),
+        problem: findPayoutProblem(order),
+      };
+    });
+  }
 
-    if (!order) {
-      throw new NotFoundException(`Order ${orderId} not found`);
+  /**
+   * Records the bank transfer Finance has made, and closes the order.
+   * All checks are repeated here, because the list may be out of date.
+   */
+  async releasePayout(orderId: string, reference: string, releasedById: string) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const order = await tx.order.findUnique({ where: { id: orderId }, include: PAYOUT_DETAILS });
+        if (!order) throw new NotFoundException('Order not found');
+        const problem = findPayoutProblem(order);
+        if (problem) throw new BadRequestException(problem);
+        if (findApprover(order) === releasedById) {
+          throw new ForbiddenException('You approved this delivery, so someone else must release the money');
+        }
+        const { vendor } = order.quote;
+        if (!vendor?.bankName || !vendor.bankAccountNo || !vendor.bankAccountName) throw new BadRequestException(NO_BANK_DETAILS);
+
+        // Conditional, so that a second release or a dispute at the same moment cannot slip through
+        const closed = await tx.order.updateMany({
+          where: { id: orderId, status: OrderStatus.DELIVERED, disputes: { none: {} } },
+          data: { status: OrderStatus.CLOSED },
+        });
+        if (closed.count === 0) throw new BadRequestException(NOT_DELIVERED);
+
+        const { amanaFee, netVendorPayout } = this.calculateOrderFees(order.totalAmount);
+        const payout = await tx.payout.create({
+          data: {
+            orderId,
+            vendorId: vendor.id,
+            amount: netVendorPayout,
+            fee: amanaFee,
+            currency: order.currency,
+            reference,
+            bankName: vendor.bankName,
+            bankAccountNo: vendor.bankAccountNo,
+            bankAccountName: vendor.bankAccountName,
+            releasedById,
+          },
+        });
+        await tx.payment.updateMany({
+          where: { id: { in: order.payments.map(({ id }) => id) } },
+          data: { status: PaymentStatus.SETTLED },
+        });
+        await tx.request.update({ where: { id: order.requestId }, data: { status: RequestStatus.CLOSED } });
+        await tx.orderEvent.create({
+          data: {
+            orderId,
+            actorId: releasedById,
+            event: `ORDER_STATUS_CHANGED_TO_${OrderStatus.CLOSED}`,
+            metadata: { previousStatus: OrderStatus.DELIVERED, newStatus: OrderStatus.CLOSED, payoutId: payout.id },
+          },
+        });
+        return payout;
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new BadRequestException('This order is already paid out, or this transfer reference is used for another order');
+      }
+      throw error;
     }
-
-    if (order.status !== OrderStatus.DELIVERED && order.status !== OrderStatus.CLOSED) {
-      throw new BadRequestException('Escrow funds can only be prepared for payout after delivery verification.');
-    }
-
-    if (order.disputes.length > 0 || order.events.length > 0) {
-      throw new BadRequestException('This order has been disputed. Finance must review the payout manually.');
-    }
-
-    const breakdown = this.calculateOrderFees(order.totalAmount);
-    const { vendor, vendorId } = order.quote;
-
-    if (!vendor?.bankName || !vendor.bankAccountNo || !vendor.bankAccountName) {
-      throw new BadRequestException('The vendor has no complete bank details. Add them before preparing this payout.');
-    }
-
-    return {
-      orderId: order.id,
-      vendorId,
-      vendorBankDetails: {
-        bankName: vendor.bankName,
-        accountNo: vendor.bankAccountNo,
-        accountName: vendor.bankAccountName
-      },
-      payoutBreakdown: breakdown,
-      status: 'READY_FOR_SETTLEMENT'
-    };
   }
 
   async getRecentPayments(status?: PaymentStatus) {

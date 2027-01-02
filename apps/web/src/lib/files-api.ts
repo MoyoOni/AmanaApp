@@ -8,7 +8,13 @@ export interface SavedFile {
   sizeBytes: number;
   uploadedBy: string;
   createdAt: string;
+  fileType: string;
+  sharedWithVendors: boolean;
+  isDeliveryProof: boolean;
 }
+
+// What a vendor gets of a file that staff shared
+export type SharedFile = Pick<SavedFile, 'id' | 'fileName' | 'sizeBytes' | 'createdAt'>;
 
 export type FileOwner = 'requests' | 'orders';
 
@@ -23,6 +29,8 @@ export const filesApi = {
   },
 
   link: (id: string) => api.get<{ url: string }>(`/files/${id}/link`).then((r) => r.data.url),
+
+  share: (id: string, shared: boolean) => api.put(`/files/${id}/sharing`, { shared }),
 
   remove: (id: string) => api.delete(`/files/${id}`),
 };

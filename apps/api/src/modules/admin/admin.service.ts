@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
-import { ORDER_STATUS_TRANSITIONS, QUOTE_STAFF_STEPS, REQUEST_STAFF_STEPS, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
+import { DELIVERY_PROOF_TYPES, orderStatusesByHand, QUOTE_STAFF_STEPS, REQUEST_STAFF_STEPS, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 import type { ListOrdersDto, ListQuotesDto, ListRequestsDto, ListVendorsDto } from './dto/list-query.dto';
 import {
   Prisma, RequestStatus, QuoteStatus, VendorStatus,
-  OrderStatus, PaymentStatus, UserRole, Vendor,
+  OrderStatus, PaymentStatus, ShipmentStatus, UserRole, Vendor,
 } from '@prisma/client';
 
 @Injectable()
@@ -258,7 +258,7 @@ export class AdminService {
     // Payout eligibility reads this history, so the change and its event must succeed together
     return this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
-      const nextStatuses: readonly string[] = ORDER_STATUS_TRANSITIONS[order.status];
+      const nextStatuses: readonly string[] = orderStatusesByHand(order.status);
       if (!nextStatuses.includes(status)) {
         throw new BadRequestException(`An order cannot move from ${order.status} to ${status}`);
       }
@@ -276,6 +276,39 @@ export class AdminService {
         },
       });
       return updatedOrder;
+    });
+  }
+
+  // Money can be released once an order is Delivered, so staff must point to the proof
+  async approveDelivery(orderId: string, fileIds: string[], actorId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { id: orderId, status: OrderStatus.IN_FULFILMENT },
+        data: { status: OrderStatus.DELIVERED },
+      });
+      if (count === 0) throw new BadRequestException('Only an order that is in fulfilment can be approved as delivered');
+
+      const proof = await tx.attachment.updateMany({
+        where: { id: { in: fileIds }, orderId, fileType: { in: [...DELIVERY_PROOF_TYPES] } },
+        data: { isDeliveryProof: true },
+      });
+      if (proof.count !== fileIds.length) {
+        throw new BadRequestException('Choose photos or signed delivery notes from the documents of this order');
+      }
+
+      await tx.shipment.updateMany({
+        where: { orderId, status: ShipmentStatus.DELIVERED },
+        data: { verifiedAt: new Date(), verifiedBy: actorId },
+      });
+      await tx.orderEvent.create({
+        data: {
+          orderId,
+          actorId,
+          event: `ORDER_STATUS_CHANGED_TO_${OrderStatus.DELIVERED}`,
+          metadata: { previousStatus: OrderStatus.IN_FULFILMENT, newStatus: OrderStatus.DELIVERED, fileIds },
+        },
+      });
+      return tx.order.update({ where: { id: orderId }, data: { request: { update: { status: RequestStatus.DELIVERED } } } });
     });
   }
 
