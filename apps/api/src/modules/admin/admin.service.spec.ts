@@ -15,6 +15,7 @@ describe('AdminService', () => {
   };
   const prisma = {
     $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    quote: { updateMany: jest.fn(), findUnique: jest.fn() },
     vendor: { findUnique: jest.fn() },
     user: { findUnique: jest.fn() },
   };
@@ -32,6 +33,32 @@ describe('AdminService', () => {
       ],
     }).compile();
     service = moduleRef.get(AdminService);
+  });
+
+  describe('updateQuoteStatus', () => {
+    it('should only change open quotes', async () => {
+      prisma.quote.updateMany.mockResolvedValue({ count: 1 });
+      prisma.quote.findUnique.mockResolvedValue({ id: 'q-1', status: 'REJECTED' });
+
+      await expect(service.updateQuoteStatus('q-1', 'REJECTED')).resolves.toHaveProperty('status', 'REJECTED');
+
+      expect(prisma.quote.updateMany).toHaveBeenCalledWith({
+        where: { id: 'q-1', status: { in: ['DRAFT', 'SENT'] } },
+        data: { status: 'REJECTED' },
+      });
+    });
+
+    it('should refuse to move a final quote', async () => {
+      prisma.quote.updateMany.mockResolvedValue({ count: 0 });
+      prisma.quote.findUnique.mockResolvedValue({ id: 'q-1', status: 'APPROVED' });
+
+      await expect(service.updateQuoteStatus('q-1', 'SENT')).rejects.toThrow('APPROVED and can no longer be changed');
+    });
+
+    it('should leave approval to the buyer', async () => {
+      await expect(service.updateQuoteStatus('q-1', 'APPROVED')).rejects.toThrow('Only the buyer');
+      expect(prisma.quote.updateMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('updateOrderStatus', () => {

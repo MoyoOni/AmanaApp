@@ -45,6 +45,9 @@ export enum OrderStatus {
   REFUNDED = 'REFUNDED',
 }
 
+// A quote in any other status is final and can no longer change
+export const OPEN_QUOTE_STATUSES = [QuoteStatus.DRAFT, QuoteStatus.SENT] as const;
+
 // A buyer approves one quote per request, so a request that is already decided takes no more approvals
 export const QUOTE_APPROVAL_REQUEST_STATUSES = [
   'SUBMITTED',

@@ -1,11 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { isAxiosError } from 'axios';
+import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { adminApi, type AdminQuote } from '@/lib/admin-api';
-import { QuoteStatus } from '@amana/core';
+import { OPEN_QUOTE_STATUSES, QuoteStatus } from '@amana/core';
+
+const isOpen = (status: string) => OPEN_QUOTE_STATUSES.some((open) => open === status);
 
 export default function AdminQuotesPage() {
   const [quotes, setQuotes] = useState<AdminQuote[]>([]);
@@ -34,6 +38,7 @@ export default function AdminQuotesPage() {
   }, [filters.status, filters.vendor]);
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
+    if (!isOpen(newStatus) && !window.confirm(`Change this quote to ${newStatus}? This cannot be undone.`)) return;
     try {
       await adminApi.updateQuoteStatus(id, newStatus);
       // Update the local state
@@ -41,7 +46,8 @@ export default function AdminQuotesPage() {
         quote.id === id ? { ...quote, status: newStatus } : quote
       ));
     } catch (error) {
-      console.error('Error updating quote status:', error);
+      const message = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
+      toast.error(message ?? 'Could not update the quote. Please try again.');
     }
   };
 
@@ -144,10 +150,12 @@ export default function AdminQuotesPage() {
                       </Button>
                       <select
                         value={quote.status}
+                        disabled={!isOpen(quote.status)}
                         onChange={(e) => handleUpdateStatus(quote.id, e.target.value)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        {Object.values(QuoteStatus).map((status) => (
+                        {/* Only the buyer's approval can set Approved, because it creates the order */}
+                        {Object.values(QuoteStatus).filter((status) => status !== QuoteStatus.APPROVED || status === quote.status).map((status) => (
                           <option key={status} value={status}>
                             {status.replace(/_/g, ' ')}
                           </option>

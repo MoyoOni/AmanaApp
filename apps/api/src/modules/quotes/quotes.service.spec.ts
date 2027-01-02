@@ -1,17 +1,23 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 import { PrismaService } from '../../db/prisma.service';
 
 import { QuotesService } from './quotes.service';
 
-describe('QuotesService vendor ownership', () => {
+describe('QuotesService', () => {
+  const tx = {
+    quote: { updateMany: jest.fn(), findUnique: jest.fn() },
+    quoteLineItem: { deleteMany: jest.fn(), createMany: jest.fn() },
+  };
   const prisma = {
+    $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
     vendor: { findUnique: jest.fn() },
     request: { findUnique: jest.fn() },
-    quote: { create: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), update: jest.fn() },
+    quote: { create: jest.fn(), findFirst: jest.fn(), findMany: jest.fn() },
   };
-  const data = { requestId: 'req-1', totalAmount: 100, validUntil: new Date(), lineItems: [] };
+  const item = { description: 'Cement', quantity: 2, unit: 'bag', unitPrice: 500 };
+  const data = { requestId: 'req-1', validUntil: new Date(), lineItems: [item] };
   let service: QuotesService;
 
   beforeEach(async () => {
@@ -46,5 +52,68 @@ describe('QuotesService vendor ownership', () => {
     expect(prisma.quote.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { vendor: { userId: 'user-1' } } }),
     );
+  });
+
+  describe('amounts', () => {
+    beforeEach(() => {
+      prisma.vendor.findUnique.mockResolvedValue({ id: 'vendor-1' });
+      prisma.request.findUnique.mockResolvedValue({ id: 'req-1' });
+    });
+
+    it('should work out the total from the items and ignore one from the client', async () => {
+      const fromClient = { ...data, totalAmount: 5, lineItems: [item, { ...item, quantity: 1.5, unitPrice: 333 }] };
+
+      await service.createForVendor('user-1', fromClient);
+
+      const created = prisma.quote.create.mock.calls[0][0].data;
+      expect(created.totalAmount).toBe(1500);
+      expect(created.lineItems.create.map((line: { totalPrice: number }) => line.totalPrice)).toEqual([1000, 500]);
+    });
+
+    it.each([
+      ['no items', []],
+      ['a zero total', [{ ...item, unitPrice: 0 }]],
+      ['a negative price', [item, { ...item, unitPrice: -1 }]],
+      ['a part-naira price', [{ ...item, unitPrice: 1.5 }]],
+      ['a zero quantity', [{ ...item, quantity: 0 }]],
+      ['a quantity that is not a number', [{ ...item, quantity: NaN }]],
+      ['a total the database cannot hold', [{ ...item, unitPrice: 2_000_000_000 }]],
+    ])('should refuse %s', async (_label, lineItems) => {
+      prisma.quote.findFirst.mockResolvedValue({ id: 'q-1' });
+
+      await expect(service.createForVendor('user-1', { ...data, lineItems })).rejects.toThrow(BadRequestException);
+      await expect(service.update('q-1', 'user-1', { lineItems })).rejects.toThrow(BadRequestException);
+      expect(prisma.quote.create).not.toHaveBeenCalled();
+      expect(tx.quote.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changes', () => {
+    const open = { id: 'q-1', status: { in: ['DRAFT', 'SENT'] } };
+
+    beforeEach(() => prisma.quote.findFirst.mockResolvedValue({ id: 'q-1' }));
+
+    it('should only change open quotes', async () => {
+      tx.quote.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.update('q-1', 'user-1', { lineItems: [item] });
+      await service.send('q-1', 'user-1');
+      await service.cancel('q-1', 'user-1');
+
+      expect(tx.quote.updateMany.mock.calls.map(([args]) => args)).toEqual([
+        { where: open, data: { totalAmount: 1000 } },
+        { where: open, data: { status: 'SENT' } },
+        { where: open, data: { status: 'CANCELLED' } },
+      ]);
+    });
+
+    it('should refuse to edit, send or cancel a final quote', async () => {
+      tx.quote.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.update('q-1', 'user-1', { lineItems: [item] })).rejects.toThrow('final');
+      await expect(service.send('q-1', 'user-1')).rejects.toThrow('final');
+      await expect(service.cancel('q-1', 'user-1')).rejects.toThrow('final');
+      expect(tx.quoteLineItem.deleteMany).not.toHaveBeenCalled();
+    });
   });
 });

@@ -19,7 +19,6 @@ import type { AuthUser } from '../auth/strategies/jwt.strategy';
 
 interface CreateQuoteDto {
   requestId: string;
-  totalAmount: number;
   validUntil: string; // ISO date string
   deliveryWindowStart?: string; // ISO date string
   deliveryWindowEnd?: string; // ISO date string
@@ -35,7 +34,6 @@ interface CreateQuoteDto {
 }
 
 interface UpdateQuoteDto {
-  totalAmount?: number;
   validUntil?: string; // ISO date string
   deliveryWindowStart?: string; // ISO date string
   deliveryWindowEnd?: string; // ISO date string
@@ -89,15 +87,6 @@ export class QuotesController {
       throw new BadRequestException('At least one line item is required');
     }
 
-    for (const item of dto.lineItems) {
-      if (item.quantity <= 0) {
-        throw new BadRequestException('Quantity must be greater than 0');
-      }
-      if (item.unitPrice < 0) {
-        throw new BadRequestException('Unit price cannot be negative');
-      }
-    }
-
     return this.quotesService.createForVendor(user.id, {
       ...dto,
       validUntil,
@@ -145,7 +134,6 @@ export class QuotesController {
 
     // Validate dates if provided
     const updateData: Parameters<QuotesService['update']>[2] = {
-      totalAmount: dto.totalAmount,
       paymentTerms: dto.paymentTerms,
       lineItems: dto.lineItems,
       buyerNotes: dto.buyerNotes,

@@ -1,6 +1,43 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { OPEN_QUOTE_STATUSES } from '@amana/core';
 import { PrismaService } from '../../db/prisma.service';
 import { Prisma, QuoteStatus } from '@prisma/client';
+
+// The largest amount the database column can hold
+const MAX_AMOUNT_NGN = 2_147_483_647;
+
+interface LineItemInput {
+  description: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  notes?: string;
+}
+
+// The total always comes from the items, never from the client
+function priceLineItems(items: LineItemInput[]) {
+  const lineItems = items.map((item) => {
+    if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
+      throw new BadRequestException('Quantity must be greater than 0');
+    }
+    if (!Number.isInteger(item.unitPrice) || item.unitPrice < 0) {
+      throw new BadRequestException('Unit price must be a whole naira amount and cannot be negative');
+    }
+    return {
+      description: item.description,
+      quantity: item.quantity,
+      unit: item.unit,
+      unitPrice: item.unitPrice,
+      totalPrice: Math.round(item.quantity * item.unitPrice),
+      notes: item.notes,
+    };
+  });
+
+  const totalAmount = lineItems.reduce((sum, item) => sum + item.totalPrice, 0);
+  if (totalAmount <= 0) throw new BadRequestException('The quote total must be greater than 0');
+  if (totalAmount > MAX_AMOUNT_NGN) throw new BadRequestException('The quote total is too large');
+  return { lineItems, totalAmount };
+}
 
 @Injectable()
 export class QuotesService {
@@ -8,20 +45,15 @@ export class QuotesService {
 
   async createForVendor(userId: string, data: {
     requestId: string;
-    totalAmount: number;
     validUntil: Date;
     deliveryWindowStart?: Date;
     deliveryWindowEnd?: Date;
     paymentTerms?: string;
-    lineItems: {
-      description: string;
-      quantity: number;
-      unit: string;
-      unitPrice: number;
-      notes?: string;
-    }[];
+    lineItems: LineItemInput[];
     buyerNotes?: string;
   }) {
+    const { lineItems, totalAmount } = priceLineItems(data.lineItems);
+
     const vendor = await this.prisma.vendor.findUnique({ where: { userId }, select: { id: true } });
     if (!vendor) throw new ForbiddenException('No vendor profile is linked to your account');
 
@@ -39,7 +71,7 @@ export class QuotesService {
       data: {
         requestId: data.requestId,
         vendorId: vendor.id,
-        totalAmount: data.totalAmount,
+        totalAmount,
         validUntil: data.validUntil,
         deliveryWindowStart: data.deliveryWindowStart,
         deliveryWindowEnd: data.deliveryWindowEnd,
@@ -47,14 +79,7 @@ export class QuotesService {
         buyerNotes: data.buyerNotes,
         status: QuoteStatus.SENT, // Automatically set to SENT when created by vendor
         lineItems: {
-          create: data.lineItems.map(item => ({
-            description: item.description,
-            quantity: item.quantity,
-            unit: item.unit,
-            unitPrice: item.unitPrice,
-            totalPrice: item.quantity * item.unitPrice,
-            notes: item.notes,
-          })),
+          create: lineItems,
         },
       },
       include: {
@@ -125,19 +150,11 @@ export class QuotesService {
   }
 
   async update(id: string, userId: string, data: {
-    totalAmount?: number;
     validUntil?: Date;
     deliveryWindowStart?: Date;
     deliveryWindowEnd?: Date;
     paymentTerms?: string;
-    lineItems?: {
-      id?: string;
-      description: string;
-      quantity: number;
-      unit: string;
-      unitPrice: number;
-      notes?: string;
-    }[];
+    lineItems?: LineItemInput[];
     buyerNotes?: string;
   }) {
     // Check if the quote belongs to the vendor
@@ -149,10 +166,12 @@ export class QuotesService {
       throw new ForbiddenException('Cannot update quote that does not belong to you');
     }
 
+    const priced = data.lineItems && priceLineItems(data.lineItems);
+
     // Prepare update data
-    const updateData: Prisma.QuoteUpdateInput = {};
+    const updateData: Prisma.QuoteUpdateManyMutationInput = {};
     
-    if (data.totalAmount !== undefined) updateData.totalAmount = data.totalAmount;
+    if (priced) updateData.totalAmount = priced.totalAmount;
     if (data.validUntil !== undefined) updateData.validUntil = data.validUntil;
     if (data.deliveryWindowStart !== undefined) updateData.deliveryWindowStart = data.deliveryWindowStart;
     if (data.deliveryWindowEnd !== undefined) updateData.deliveryWindowEnd = data.deliveryWindowEnd;
@@ -162,13 +181,10 @@ export class QuotesService {
     // Update the quote
     const updatedQuote = await this.prisma.$transaction(async (tx) => {
       // First update the quote
-      await tx.quote.update({
-        where: { id },
-        data: updateData,
-      });
+      await this.updateOpenQuote(tx, id, updateData);
 
       // Then handle line items if provided
-      if (data.lineItems !== undefined) {
+      if (priced) {
         // Delete existing line items
         await tx.quoteLineItem.deleteMany({
           where: { quoteId: id },
@@ -176,15 +192,7 @@ export class QuotesService {
 
         // Create new line items
         await tx.quoteLineItem.createMany({
-          data: data.lineItems.map(item => ({
-            quoteId: id,
-            description: item.description,
-            quantity: item.quantity,
-            unit: item.unit,
-            unitPrice: item.unitPrice,
-            totalPrice: item.quantity * item.unitPrice,
-            notes: item.notes,
-          })),
+          data: priced.lineItems.map((item) => ({ quoteId: id, ...item })),
         });
       }
 
@@ -208,11 +216,7 @@ export class QuotesService {
       throw new ForbiddenException('Cannot send quote that does not belong to you');
     }
 
-    // Update the status to SENT
-    return this.prisma.quote.update({
-      where: { id },
-      data: { status: QuoteStatus.SENT },
-    });
+    return this.setStatus(id, QuoteStatus.SENT);
   }
 
   async cancel(id: string, userId: string) {
@@ -225,14 +229,26 @@ export class QuotesService {
       throw new ForbiddenException('Cannot cancel quote that does not belong to you');
     }
 
-    // Only allow cancellation if the quote hasn't been approved
-    if (quote.status === QuoteStatus.APPROVED) {
-      throw new ForbiddenException('Cannot cancel an approved quote');
-    }
+    return this.setStatus(id, QuoteStatus.CANCELLED);
+  }
 
-    return this.prisma.quote.update({
-      where: { id },
-      data: { status: QuoteStatus.CANCELLED },
+  private setStatus(id: string, status: QuoteStatus) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.updateOpenQuote(tx, id, { status });
+      return tx.quote.findUnique({ where: { id } });
     });
+  }
+
+  // Conditional update, so that a quote approved at the same moment cannot be overwritten
+  private async updateOpenQuote(
+    tx: Pick<Prisma.TransactionClient, 'quote'>,
+    id: string,
+    data: Prisma.QuoteUpdateManyMutationInput,
+  ) {
+    const updated = await tx.quote.updateMany({
+      where: { id, status: { in: [...OPEN_QUOTE_STATUSES] } },
+      data,
+    });
+    if (updated.count === 0) throw new BadRequestException('This quote is final and can no longer be changed');
   }
 }

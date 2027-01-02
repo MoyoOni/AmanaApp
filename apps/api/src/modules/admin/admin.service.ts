@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
-import { ORDER_STATUS_TRANSITIONS } from '@amana/core';
+import { OPEN_QUOTE_STATUSES, ORDER_STATUS_TRANSITIONS } from '@amana/core';
 import {
   Prisma, RequestStatus, QuoteStatus, VendorStatus, VendorTier,
   OrderStatus, ProcurementCategory, UserRole, Vendor,
@@ -63,10 +63,20 @@ export class AdminService {
   }
 
   async updateQuoteStatus(quoteId: string, status: string) {
-    return this.prisma.quote.update({
-      where: { id: quoteId },
+    if (status === QuoteStatus.APPROVED) {
+      throw new BadRequestException('Only the buyer can approve a quote, because approval creates the order');
+    }
+
+    const updated = await this.prisma.quote.updateMany({
+      where: { id: quoteId, status: { in: [...OPEN_QUOTE_STATUSES] } },
       data: { status: status as QuoteStatus },
     });
+    const quote = await this.prisma.quote.findUnique({ where: { id: quoteId } });
+    if (!quote) throw new NotFoundException('Quote not found');
+    if (updated.count === 0) {
+      throw new BadRequestException(`This quote is ${quote.status} and can no longer be changed`);
+    }
+    return quote;
   }
 
   async getAllVendors(filter: { status?: string; tier?: string; category?: string } = {}) {
