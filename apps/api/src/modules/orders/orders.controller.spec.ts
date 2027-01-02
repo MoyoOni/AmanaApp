@@ -35,7 +35,7 @@ describe('OrdersController vendor access', () => {
       where: { id: 'ord-1', quote: { vendor: { userId: 'user-1' } } },
     });
     expect(prisma.order.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: OrderStatus.IN_FULFILMENT } }),
+      expect.objectContaining({ data: { status: OrderStatus.IN_FULFILMENT, request: { update: { status: 'FULFILMENT' } } } }),
     );
   });
 
@@ -68,7 +68,7 @@ describe('OrdersController vendor access', () => {
     await controller.updateOrderStatus(admin, 'ord-1', OrderStatus.DELIVERED);
 
     expect(prisma.order.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: OrderStatus.DELIVERED } }),
+      expect.objectContaining({ data: { status: OrderStatus.DELIVERED, request: { update: { status: 'DELIVERED' } } } }),
     );
   });
 

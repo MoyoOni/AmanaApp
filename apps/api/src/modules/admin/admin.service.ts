@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
-import { OPEN_QUOTE_STATUSES, ORDER_STATUS_TRANSITIONS } from '@amana/core';
+import { OPEN_QUOTE_STATUSES, ORDER_STATUS_TRANSITIONS, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 import {
   Prisma, RequestStatus, QuoteStatus, VendorStatus, VendorTier,
@@ -190,9 +190,10 @@ export class AdminService {
       if (!nextStatuses.includes(status)) {
         throw new BadRequestException(`An order cannot move from ${order.status} to ${status}`);
       }
+      const newStatus = status as OrderStatus;
       const updatedOrder = await tx.order.update({
         where: { id: orderId },
-        data: { status: status as OrderStatus },
+        data: { status: newStatus, request: { update: { status: REQUEST_STATUS_FOR_ORDER[newStatus] } } },
       });
       await tx.orderEvent.create({
         data: {

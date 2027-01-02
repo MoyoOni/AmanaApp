@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
-import { ORDER_STATUS_TRANSITIONS, QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
+import { ORDER_STATUS_TRANSITIONS, REQUEST_STATUS_FOR_ORDER, QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { OrderStatus, Prisma, QuoteStatus, RequestStatus, UserRole } from '@prisma/client';
 
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
@@ -182,6 +182,7 @@ export class OrdersService {
       where: { id },
       data: {
         status: newStatus,
+        request: { update: { status: REQUEST_STATUS_FOR_ORDER[newStatus] } },
       },
       include: {
         request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },

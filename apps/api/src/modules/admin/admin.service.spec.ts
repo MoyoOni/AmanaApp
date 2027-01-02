@@ -122,6 +122,22 @@ describe('AdminService', () => {
     });
   });
 
+  it.each([
+    ['PAID', 'IN_FULFILMENT', 'FULFILMENT'],
+    ['DELIVERED', 'CLOSED', 'CLOSED'],
+    ['CONFIRMED', 'PENDING_PAYMENT', undefined],
+  ])('should move the request along when the order goes from %s to %s', async (from, to, requestStatus) => {
+    tx.order.findUniqueOrThrow.mockResolvedValue({ id: 'ord-1', status: from });
+    tx.order.update.mockResolvedValue({ id: 'ord-1', status: to });
+
+    await service.updateOrderStatus('ord-1', to, 'admin-1');
+
+    expect(tx.order.update).toHaveBeenCalledWith({
+      where: { id: 'ord-1' },
+      data: { status: to, request: { update: { status: requestStatus } } },
+    });
+  });
+
   describe('vendor role', () => {
     const grant = { where: { id: 'user-1', role: UserRole.BUYER }, data: { role: UserRole.VENDOR } };
 

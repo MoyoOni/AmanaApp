@@ -69,6 +69,15 @@ export const ORDER_STATUS_TRANSITIONS = {
   REFUNDED: [],
 } as const satisfies Record<keyof typeof OrderStatus, readonly (keyof typeof OrderStatus)[]>;
 
+// What the buyer sees on the request once its order moves on. Other order steps leave it as it is.
+export const REQUEST_STATUS_FOR_ORDER: Partial<Record<keyof typeof OrderStatus, keyof typeof RequestStatus>> = {
+  IN_FULFILMENT: 'FULFILMENT',
+  DELIVERED: 'DELIVERED',
+  CLOSED: 'CLOSED',
+  DISPUTED: 'DISPUTED',
+  CANCELLED: 'CANCELLED',
+};
+
 // Shipment lifecycle
 export enum ShipmentStatus {
   PENDING_PICKUP = 'PENDING_PICKUP',
