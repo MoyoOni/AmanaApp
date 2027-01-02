@@ -9,7 +9,7 @@ export const ACCOUNT_ACCESS_SELECT = {
 
 type AccountAccess = Prisma.UserGetPayload<{ select: typeof ACCOUNT_ACCESS_SELECT }>;
 
-const BLOCKED_VENDOR_STATUSES: VendorStatus[] = [VendorStatus.SUSPENDED, VendorStatus.DEACTIVATED];
+export const BLOCKED_VENDOR_STATUSES: VendorStatus[] = [VendorStatus.SUSPENDED, VendorStatus.DEACTIVATED];
 
 export function assertAccountAccess(user: AccountAccess | null): asserts user is AccountAccess {
   if (!user?.isActive) throw new UnauthorizedException('This account is not active');

@@ -48,7 +48,12 @@ describe('OrdersService', () => {
         expect.objectContaining({ data: { status: RequestStatus.APPROVED } }),
       );
       expect(tx.quote.updateMany).toHaveBeenCalledWith({
-        where: expect.objectContaining({ id: 'quote-id', status: QuoteStatus.SENT, totalAmount: 1000 }),
+        where: expect.objectContaining({
+          id: 'quote-id',
+          status: QuoteStatus.SENT,
+          totalAmount: 1000,
+          vendor: { status: { notIn: ['SUSPENDED', 'DEACTIVATED'] } },
+        }),
         data: { status: QuoteStatus.APPROVED },
       });
       expect(tx.order.create).toHaveBeenCalledWith(
@@ -82,7 +87,7 @@ describe('OrdersService', () => {
       expect(tx.order.create).not.toHaveBeenCalled();
     });
 
-    it('should refuse when the quote is expired, changed or not sent', async () => {
+    it('should refuse when the quote is expired, changed, not sent or from a blocked vendor', async () => {
       tx.quote.updateMany.mockResolvedValue({ count: 0 });
 
       await expect(ordersService.createFromQuote('quote-id', 'buyer-id')).rejects.toThrow(BadRequestException);

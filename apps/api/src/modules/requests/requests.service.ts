@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { RequestStatus, RequestUrgency } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
+import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
 import type { CreateRequestDto } from './dto/create-request.dto';
 
 @Injectable()
@@ -39,7 +40,12 @@ export class RequestsService {
       where: { id, buyerId },
       include: {
         quotes: {
-          where: { status: { in: ['SENT', 'APPROVED'] } },
+          where: {
+            OR: [
+              { status: 'APPROVED' },
+              { status: 'SENT', NOT: { vendor: { status: { in: BLOCKED_VENDOR_STATUSES } } } },
+            ],
+          },
           include: { lineItems: true },
           orderBy: { isRecommended: 'desc' },
         },

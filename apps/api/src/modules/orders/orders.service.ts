@@ -3,6 +3,8 @@ import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
 import { ORDER_STATUS_TRANSITIONS, QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { OrderStatus, Prisma, QuoteStatus, RequestStatus, UserRole } from '@prisma/client';
 
+import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
+
 @Injectable()
 export class OrdersService {
   constructor(private prisma: PrismaService) {}
@@ -41,11 +43,12 @@ export class OrdersService {
           status: QuoteStatus.SENT,
           validUntil: { gte: today },
           totalAmount: quote.totalAmount,
+          vendor: { status: { notIn: BLOCKED_VENDOR_STATUSES } },
         },
         data: { status: QuoteStatus.APPROVED },
       });
       if (approved.count === 0) {
-        throw new BadRequestException('This quote has expired or can no longer be approved');
+        throw new BadRequestException('This quote has expired or is no longer available');
       }
 
       return tx.order.create({
