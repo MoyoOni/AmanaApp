@@ -6,10 +6,16 @@ import { Button } from '@amana/ui';
 import { logisticsApi, type Shipment } from '@/lib/logistics-api';
 import { ShipmentStatus } from '@amana/core';
 import { RequestStatusBadge } from '@/components/ui/status';
+import { LoadState } from '@/components/ui/load-state';
+import { errorMessage } from '@/lib/api';
+import { toast } from 'sonner';
+import { readableCode } from '@/lib/status';
 
 export default function AdminLogisticsPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   
@@ -31,15 +37,16 @@ export default function AdminLogisticsPage() {
           status: selectedStatus === 'all' ? undefined : selectedStatus as ShipmentStatus,
         });
         setShipments(data);
-      } catch (error) {
-        console.error('Error fetching shipments:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchShipments();
-  }, [selectedStatus]);
+  }, [selectedStatus, attempt]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -69,16 +76,18 @@ export default function AdminLogisticsPage() {
       });
       setShowCreateForm(false);
     } catch (error) {
-      console.error('Error creating shipment:', error);
+      toast.error(errorMessage(error, 'The shipment could not be created. Please try again.'));
     }
   };
 
   const handleStatusChange = async (id: string, newStatus: ShipmentStatus) => {
+    if (!window.confirm(`Change this shipment to ${readableCode(newStatus)}?`)) return;
+
     try {
       const updatedShipment = await logisticsApi.updateShipmentStatus(id, newStatus);
       setShipments(shipments.map(s => s.id === id ? updatedShipment : s));
     } catch (error) {
-      console.error('Error updating shipment status:', error);
+      toast.error(errorMessage(error, 'The shipment could not be changed. Please try again.'));
     }
   };
 
@@ -90,6 +99,10 @@ export default function AdminLogisticsPage() {
         </div>
       </>
     );
+  }
+
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the shipments" onRetry={() => setAttempt((count) => count + 1)} />;
   }
 
   const filteredShipments = shipments.filter(shipment => {
@@ -112,7 +125,7 @@ export default function AdminLogisticsPage() {
           <option value="all">All Statuses</option>
           {Object.values(ShipmentStatus).map(status => (
             <option key={status} value={status}>
-              {status.replace(/_/g, ' ')}
+              {readableCode(status)}
             </option>
           ))}
         </select>
@@ -271,18 +284,11 @@ export default function AdminLogisticsPage() {
                       >
                         {Object.values(ShipmentStatus).map(status => (
                           <option key={status} value={status}>
-                            {status.replace(/_/g, ' ')}
+                            {readableCode(status)}
                           </option>
                         ))}
                       </select>
                       
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => console.log(`Viewing shipment ${shipment.id}`)}
-                      >
-                        Track
-                      </Button>
                     </div>
                   </td>
                 </tr>

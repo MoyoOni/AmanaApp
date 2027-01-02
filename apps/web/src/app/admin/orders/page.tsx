@@ -2,14 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { adminApi, type AdminOrder } from '@/lib/admin-api';
 import { ORDER_STATUS_TRANSITIONS, OrderStatus, PaymentStatus } from '@amana/core';
+import { LoadState } from '@/components/ui/load-state';
+import { errorMessage } from '@/lib/api';
+import { toast } from 'sonner';
+import { readableCode } from '@/lib/status';
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [filters, setFilters] = useState({
     status: 'all',
     paymentStatus: 'all',
@@ -22,18 +27,19 @@ export default function AdminOrdersPage() {
           status: filters.status === 'all' ? undefined : filters.status,
         });
         setOrders(data);
-      } catch (error) {
-        console.error('Error fetching orders:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchOrders();
-  }, [filters.status]);
+  }, [filters.status, attempt]);
 
   const handleUpdateStatus = async (id: string, newStatus: AdminOrder['status']) => {
-    if (!window.confirm(`Change this order to ${newStatus.replace(/_/g, ' ')}?`)) return;
+    if (!window.confirm(`Change this order to ${readableCode(newStatus)}?`)) return;
 
     try {
       await adminApi.updateOrderStatus(id, newStatus);
@@ -42,7 +48,7 @@ export default function AdminOrdersPage() {
         order.id === id ? { ...order, status: newStatus } : order
       ));
     } catch (error) {
-      console.error('Error updating order status:', error);
+      toast.error(errorMessage(error, 'The order could not be changed. Please try again.'));
     }
   };
 
@@ -68,6 +74,10 @@ export default function AdminOrdersPage() {
     );
   }
 
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the orders" onRetry={() => setAttempt((count) => count + 1)} />;
+  }
+
   return (
     <>
       <div className="mb-6">
@@ -88,7 +98,7 @@ export default function AdminOrdersPage() {
               <option value="all">All Statuses</option>
               {Object.values(OrderStatus).map((status) => (
                 <option key={status} value={status}>
-                  {status.replace(/_/g, ' ')}
+                  {readableCode(status)}
                 </option>
               ))}
             </select>
@@ -101,12 +111,10 @@ export default function AdminOrdersPage() {
               <option value="all">All Payments</option>
               {Object.values(PaymentStatus).map((status) => (
                 <option key={status} value={status}>
-                  {status.replace(/_/g, ' ')}
+                  {readableCode(status)}
                 </option>
               ))}
             </select>
-            
-            <Button variant="primary">Export Data</Button>
           </div>
         </div>
 
@@ -142,13 +150,6 @@ export default function AdminOrdersPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => console.log(`Viewing order ${order.id}`)}
-                      >
-                        View
-                      </Button>
                       <select
                         value={order.status}
                         disabled={ORDER_STATUS_TRANSITIONS[order.status].length === 0}
@@ -157,7 +158,7 @@ export default function AdminOrdersPage() {
                       >
                         {[order.status, ...ORDER_STATUS_TRANSITIONS[order.status]].map((status) => (
                           <option key={status} value={status}>
-                            {status.replace(/_/g, ' ')}
+                            {readableCode(status)}
                           </option>
                         ))}
                       </select>

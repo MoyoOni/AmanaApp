@@ -6,12 +6,15 @@ import { StatCard } from '@/components/stat-card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { adminApi, type AdminQuote, type AdminRequest, type AdminStats } from '@/lib/admin-api';
 import { categoryLabel, formatNgn } from '@/lib/status';
+import { LoadState } from '@/components/ui/load-state';
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [recentRequests, setRecentRequests] = useState<AdminRequest[]>([]);
   const [recentQuotes, setRecentQuotes] = useState<AdminQuote[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -25,15 +28,16 @@ export default function AdminDashboardPage() {
         setStats(statsData);
         setRecentRequests(requestData);
         setRecentQuotes(quoteData.slice(0, 3));
-      } catch (error) {
-        console.error('Error fetching admin dashboard data:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, []);
+  }, [attempt]);
 
   if (loading) {
     return (
@@ -43,6 +47,10 @@ export default function AdminDashboardPage() {
         </div>
       </>
     );
+  }
+
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the dashboard" onRetry={() => setAttempt((count) => count + 1)} />;
   }
 
   return (

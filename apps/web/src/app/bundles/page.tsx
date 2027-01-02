@@ -7,10 +7,14 @@ import { Button } from '@amana/ui';
 import { bundlesApi } from '@/lib/bundles-api';
 import { Bundle, ProcurementCategory } from '@amana/core';
 import Link from 'next/link';
+import { LoadState } from '@/components/ui/load-state';
+import { categoryLabel } from '@/lib/status';
 
 export default function BundlesPage() {
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedTier, setSelectedTier] = useState<string>('all');
   
@@ -23,15 +27,16 @@ export default function BundlesPage() {
           isActive: true,
         });
         setBundles(data);
-      } catch (error) {
-        console.error('Error fetching bundles:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchBundles();
-  }, [selectedCategory, selectedTier]);
+  }, [selectedCategory, selectedTier, attempt]);
 
   const categories = Object.values(ProcurementCategory);
   const tiers = [...new Set(bundles.map(b => b.tier))].filter(tier => tier);
@@ -53,6 +58,10 @@ export default function BundlesPage() {
     );
   }
 
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the bundles" onRetry={() => setAttempt((count) => count + 1)} />;
+  }
+
   return (
     <DashboardLayout title="Bundles & Catalogs">
       <div className="mb-6">
@@ -71,7 +80,7 @@ export default function BundlesPage() {
             <option value="all">All Categories</option>
             {categories.map(category => (
               <option key={category} value={category}>
-                {category.replace(/_/g, ' ')}
+                {categoryLabel(category)}
               </option>
             ))}
           </select>
@@ -109,7 +118,7 @@ export default function BundlesPage() {
               
               <div className="mb-4">
                 <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Category</div>
-                <div className="text-sm font-medium">{bundle.category.replace(/_/g, ' ')}</div>
+                <div className="text-sm font-medium">{categoryLabel(bundle.category)}</div>
               </div>
               
               <div className="mb-4">

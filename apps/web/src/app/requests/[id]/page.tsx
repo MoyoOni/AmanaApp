@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth';
+import { LoadState } from '@/components/ui/load-state';
 import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -92,9 +93,7 @@ export default function RequestDetailPage() {
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
         </div>
       ) : isError ? (
-        <Card className="p-6 text-center">
-          <p className="text-red-500">Failed to load request. Please try again later.</p>
-        </Card>
+        <LoadState isLoading={false} what="this request" onRetry={refetch} />
       ) : !request ? (
         <Card className="p-6 text-center">
           <p className="text-gray-500">Request not found.</p>
@@ -191,13 +190,6 @@ export default function RequestDetailPage() {
           )}
 
           <div className="flex justify-end gap-3 pt-4">
-            <Link 
-              href={`/requests/${request.id}/edit`} 
-              className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
-              prefetch={false}
-            >
-              Edit Request
-            </Link>
             <Link 
               href={`/dashboard`} 
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"

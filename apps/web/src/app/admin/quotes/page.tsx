@@ -1,19 +1,22 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
-import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { adminApi, type AdminQuote } from '@/lib/admin-api';
 import { OPEN_QUOTE_STATUSES, QuoteStatus } from '@amana/core';
+import { LoadState } from '@/components/ui/load-state';
+import { errorMessage } from '@/lib/api';
+import { readableCode } from '@/lib/status';
 
 const isOpen = (status: string) => OPEN_QUOTE_STATUSES.some((open) => open === status);
 
 export default function AdminQuotesPage() {
   const [quotes, setQuotes] = useState<AdminQuote[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [filters, setFilters] = useState({
     status: 'all',
     vendor: '',
@@ -27,18 +30,21 @@ export default function AdminQuotesPage() {
           vendor: filters.vendor || undefined,
         });
         setQuotes(data);
-      } catch (error) {
-        console.error('Error fetching quotes:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchQuotes();
-  }, [filters.status, filters.vendor]);
+  }, [filters.status, filters.vendor, attempt]);
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
-    if (!isOpen(newStatus) && !window.confirm(`Change this quote to ${newStatus}? This cannot be undone.`)) return;
+    const warning = isOpen(newStatus) ? '' : ' This cannot be undone.';
+    if (!window.confirm(`Change this quote to ${readableCode(newStatus)}?${warning}`)) return;
+
     try {
       await adminApi.updateQuoteStatus(id, newStatus);
       // Update the local state
@@ -46,8 +52,7 @@ export default function AdminQuotesPage() {
         quote.id === id ? { ...quote, status: newStatus } : quote
       ));
     } catch (error) {
-      const message = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
-      toast.error(message ?? 'Could not update the quote. Please try again.');
+      toast.error(errorMessage(error, 'The quote could not be changed. Please try again.'));
     }
   };
 
@@ -72,6 +77,10 @@ export default function AdminQuotesPage() {
     );
   }
 
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the quotes" onRetry={() => setAttempt((count) => count + 1)} />;
+  }
+
   return (
     <>
       <div className="mb-6">
@@ -92,7 +101,7 @@ export default function AdminQuotesPage() {
               <option value="all">All Statuses</option>
               {Object.values(QuoteStatus).map((status) => (
                 <option key={status} value={status}>
-                  {status.replace(/_/g, ' ')}
+                  {readableCode(status)}
                 </option>
               ))}
             </select>
@@ -104,8 +113,6 @@ export default function AdminQuotesPage() {
               onChange={(e) => setFilters({...filters, vendor: e.target.value})}
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             />
-            
-            <Button variant="primary">Export Data</Button>
           </div>
         </div>
 
@@ -141,13 +148,6 @@ export default function AdminQuotesPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => console.log(`Viewing quote ${quote.id}`)}
-                      >
-                        View
-                      </Button>
                       <select
                         value={quote.status}
                         disabled={!isOpen(quote.status)}
@@ -157,7 +157,7 @@ export default function AdminQuotesPage() {
                         {/* Only the buyer's approval can set Approved, because it creates the order */}
                         {Object.values(QuoteStatus).filter((status) => status !== QuoteStatus.APPROVED || status === quote.status).map((status) => (
                           <option key={status} value={status}>
-                            {status.replace(/_/g, ' ')}
+                            {readableCode(status)}
                           </option>
                         ))}
                       </select>

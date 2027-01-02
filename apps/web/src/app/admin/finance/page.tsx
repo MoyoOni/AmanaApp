@@ -5,6 +5,8 @@ import { PaymentStatus } from '@amana/core';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { financeApi, type EscrowTotal, type Payment } from '@/lib/finance-api';
+import { LoadState } from '@/components/ui/load-state';
+import { readableCode } from '@/lib/status';
 
 const formatAmount = (amount: number, currency: string) =>
   new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
@@ -15,6 +17,7 @@ export default function AdminFinancePage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -35,7 +38,7 @@ export default function AdminFinancePage() {
     };
 
     fetchData();
-  }, [statusFilter]);
+  }, [statusFilter, attempt]);
 
   if (loading) {
     return (
@@ -47,11 +50,7 @@ export default function AdminFinancePage() {
 
   // Zeros or old figures would look like real balances
   if (loadFailed) {
-    return (
-      <Card className="p-6">
-        <p className="text-red-600">Finance data could not be loaded. Please reload the page.</p>
-      </Card>
-    );
+    return <LoadState isLoading={false} what="the finance figures" onRetry={() => setAttempt((count) => count + 1)} />;
   }
 
   return (
@@ -68,7 +67,7 @@ export default function AdminFinancePage() {
           const count = matching.reduce((sum, total) => sum + total.count, 0);
           return (
             <Card key={status} className="p-6">
-              <h3 className="text-sm font-medium text-gray-500">{status.replace(/_/g, ' ')}</h3>
+              <h3 className="text-sm font-medium text-gray-500">{readableCode(status)}</h3>
               {matching.length === 0 && <p className="text-2xl font-bold mt-2">{formatAmount(0, 'NGN')}</p>}
               {matching.map((total) => (
                 <p key={total.currency} className="text-2xl font-bold mt-2">
@@ -92,7 +91,7 @@ export default function AdminFinancePage() {
             <option value="all">All Statuses</option>
             {Object.values(PaymentStatus).map((status) => (
               <option key={status} value={status}>
-                {status.replace(/_/g, ' ')}
+                {readableCode(status)}
               </option>
             ))}
           </select>

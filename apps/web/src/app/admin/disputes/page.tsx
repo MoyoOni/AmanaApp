@@ -6,10 +6,16 @@ import { Button } from '@amana/ui';
 import { disputesApi, type Dispute } from '@/lib/disputes-api';
 import { DisputeStatus, DisputeType, DisputeSeverity } from '@amana/core';
 import { RequestStatusBadge } from '@/components/ui/status';
+import { LoadState } from '@/components/ui/load-state';
+import { errorMessage } from '@/lib/api';
+import { toast } from 'sonner';
+import { readableCode } from '@/lib/status';
 
 export default function AdminDisputesPage() {
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [stats, setStats] = useState({
@@ -43,17 +49,20 @@ export default function AdminDisputesPage() {
         // Fetch stats
         const statsData = await disputesApi.getDisputeStats();
         setStats(statsData);
-      } catch (error) {
-        console.error('Error fetching disputes:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, [currentPage, filters]);
+  }, [currentPage, filters, attempt]);
 
   const handleUpdateStatus = async (id: string, newStatus: DisputeStatus, resolution?: string) => {
+    if (!window.confirm(`Change this dispute to ${readableCode(newStatus)}?`)) return;
+
     try {
       let updatedDispute: Dispute;
       
@@ -76,7 +85,7 @@ export default function AdminDisputesPage() {
       const statsData = await disputesApi.getDisputeStats();
       setStats(statsData);
     } catch (error) {
-      console.error('Error updating dispute status:', error);
+      toast.error(errorMessage(error, 'The dispute could not be changed. Please try again.'));
     }
   };
 
@@ -94,6 +103,10 @@ export default function AdminDisputesPage() {
         </div>
       </>
     );
+  }
+
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the disputes" onRetry={() => setAttempt((count) => count + 1)} />;
   }
 
   return (
@@ -148,7 +161,7 @@ export default function AdminDisputesPage() {
               <option value="all">All Statuses</option>
               {Object.values(DisputeStatus).map(status => (
                 <option key={status} value={status}>
-                  {status.replace(/_/g, ' ')}
+                  {readableCode(status)}
                 </option>
               ))}
             </select>
@@ -164,7 +177,7 @@ export default function AdminDisputesPage() {
               <option value="all">All Types</option>
               {Object.values(DisputeType).map(type => (
                 <option key={type} value={type}>
-                  {type.replace(/_/g, ' ')}
+                  {readableCode(type)}
                 </option>
               ))}
             </select>
@@ -180,7 +193,7 @@ export default function AdminDisputesPage() {
               <option value="all">All Severities</option>
               {Object.values(DisputeSeverity).map(severity => (
                 <option key={severity} value={severity}>
-                  {severity.replace(/_/g, ' ')}
+                  {readableCode(severity)}
                 </option>
               ))}
             </select>
@@ -205,14 +218,14 @@ export default function AdminDisputesPage() {
                 <tr key={dispute.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{dispute.id.substring(0, 8)}...</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dispute.order.id.substring(0, 8)}...</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dispute.type.replace(/_/g, ' ')}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{readableCode(dispute.type)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     <span className={`px-2 py-1 text-xs rounded-full ${
                       dispute.severity === 'CRITICAL' ? 'bg-red-100 text-red-800' :
                       dispute.severity === 'MAJOR' ? 'bg-orange-100 text-orange-800' :
                       'bg-yellow-100 text-yellow-800'
                     }`}>
-                      {dispute.severity.replace(/_/g, ' ')}
+                      {readableCode(dispute.severity)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dispute.raisedBy.name}</td>
@@ -228,18 +241,11 @@ export default function AdminDisputesPage() {
                       >
                         {Object.values(DisputeStatus).map(status => (
                           <option key={status} value={status}>
-                            {status.replace(/_/g, ' ')}
+                            {readableCode(status)}
                           </option>
                         ))}
                       </select>
                       
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => console.log(`Viewing dispute ${dispute.id}`)}
-                      >
-                        View Details
-                      </Button>
                     </div>
                   </td>
                 </tr>

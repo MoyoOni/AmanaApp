@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth';
+import { LoadState } from '@/components/ui/load-state';
 import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
 import { useQuery } from '@tanstack/react-query';
@@ -89,9 +90,7 @@ export default function DashboardPage() {
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
           </div>
         ) : isError ? (
-          <Card className="p-6 text-center">
-            <p className="text-red-500">Failed to load requests. Please try again later.</p>
-          </Card>
+          <LoadState isLoading={false} what="your requests" onRetry={refetch} />
         ) : requests.length === 0 ? (
           <Card className="p-6 text-center">
             <p className="text-gray-500">You haven't created any requests yet.</p>

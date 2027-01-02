@@ -5,10 +5,16 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@amana/ui';
 import { bundlesApi } from '@/lib/bundles-api';
 import { Bundle, ProcurementCategory } from '@amana/core';
+import { LoadState } from '@/components/ui/load-state';
+import { errorMessage } from '@/lib/api';
+import { toast } from 'sonner';
+import { categoryLabel } from '@/lib/status';
 
 export default function AdminBundlesPage() {
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingBundle, setEditingBundle] = useState<Bundle | null>(null);
   
@@ -27,15 +33,16 @@ export default function AdminBundlesPage() {
       try {
         const data = await bundlesApi.getBundles();
         setBundles(data);
-      } catch (error) {
-        console.error('Error fetching bundles:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchBundles();
-  }, []);
+  }, [attempt]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -90,7 +97,7 @@ export default function AdminBundlesPage() {
       setShowCreateForm(false);
       setEditingBundle(null);
     } catch (error) {
-      console.error('Error saving bundle:', error);
+      toast.error(errorMessage(error, 'The bundle could not be saved. Please try again.'));
     }
   };
 
@@ -109,11 +116,13 @@ export default function AdminBundlesPage() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm(`Delete this bundle? Buyers will no longer see it.`)) return;
+
     try {
       await bundlesApi.deleteBundle(id);
       setBundles(bundles.filter(b => b.id !== id));
     } catch (error) {
-      console.error('Error deleting bundle:', error);
+      toast.error(errorMessage(error, 'The bundle could not be deleted. Please try again.'));
     }
   };
 
@@ -125,6 +134,10 @@ export default function AdminBundlesPage() {
         </div>
       </>
     );
+  }
+
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the bundles" onRetry={() => setAttempt((count) => count + 1)} />;
   }
 
   return (
@@ -186,7 +199,7 @@ export default function AdminBundlesPage() {
                 >
                   {Object.values(ProcurementCategory).map(category => (
                     <option key={category} value={category}>
-                      {category.replace(/_/g, ' ')}
+                      {categoryLabel(category)}
                     </option>
                   ))}
                 </select>
@@ -361,7 +374,7 @@ export default function AdminBundlesPage() {
                     <div className="text-sm font-medium text-gray-900">{bundle.name}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-500">{bundle.category.replace(/_/g, ' ')}</div>
+                    <div className="text-sm text-gray-500">{categoryLabel(bundle.category)}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{bundle.tier}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">

@@ -2,15 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { categoryLabel } from '@/lib/status';
+import { categoryLabel, readableCode } from '@/lib/status';
 import { adminApi, type AdminRequest } from '@/lib/admin-api';
 import { ProcurementCategory, RequestStatus } from '@amana/core';
+import { LoadState } from '@/components/ui/load-state';
+import { errorMessage } from '@/lib/api';
+import { toast } from 'sonner';
 
 export default function AdminRequestsPage() {
   const [requests, setRequests] = useState<AdminRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [filters, setFilters] = useState({
     status: 'all',
     category: 'all',
@@ -24,17 +28,20 @@ export default function AdminRequestsPage() {
           category: filters.category === 'all' ? undefined : filters.category,
         });
         setRequests(data);
-      } catch (error) {
-        console.error('Error fetching requests:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchRequests();
-  }, [filters.status, filters.category]);
+  }, [filters.status, filters.category, attempt]);
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
+    if (!window.confirm(`Change this request to ${readableCode(newStatus)}?`)) return;
+
     try {
       await adminApi.updateRequestStatus(id, newStatus);
       // Update the local state
@@ -42,7 +49,7 @@ export default function AdminRequestsPage() {
         req.id === id ? { ...req, status: newStatus } : req
       ));
     } catch (error) {
-      console.error('Error updating request status:', error);
+      toast.error(errorMessage(error, 'The request could not be changed. Please try again.'));
     }
   };
 
@@ -70,6 +77,10 @@ export default function AdminRequestsPage() {
     );
   }
 
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the requests" onRetry={() => setAttempt((count) => count + 1)} />;
+  }
+
   return (
     <>
       <div className="mb-6">
@@ -90,7 +101,7 @@ export default function AdminRequestsPage() {
               <option value="all">All Statuses</option>
               {Object.values(RequestStatus).map((status) => (
                 <option key={status} value={status}>
-                  {status.replace(/_/g, ' ')}
+                  {readableCode(status)}
                 </option>
               ))}
             </select>
@@ -107,8 +118,6 @@ export default function AdminRequestsPage() {
                 </option>
               ))}
             </select>
-            
-            <Button variant="primary">Export Data</Button>
           </div>
         </div>
 
@@ -140,13 +149,6 @@ export default function AdminRequestsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => console.log(`Viewing request ${request.id}`)}
-                      >
-                        View
-                      </Button>
                       <select
                         value={request.status}
                         onChange={(e) => handleUpdateStatus(request.id, e.target.value)}
@@ -154,7 +156,7 @@ export default function AdminRequestsPage() {
                       >
                         {Object.values(RequestStatus).map((status) => (
                           <option key={status} value={status}>
-                            {status.replace(/_/g, ' ')}
+                            {readableCode(status)}
                           </option>
                         ))}
                       </select>

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Button } from '@amana/ui';
 import { useLogout } from '@/lib/use-logout';
 import { useAuthStore } from '@/store/auth';
+import { LoadState } from '@/components/ui/load-state';
 import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
 import { useQuery } from '@tanstack/react-query';
@@ -57,9 +58,7 @@ export default function ProfilePage() {
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
         </div>
       ) : isError ? (
-        <Card className="p-6 text-center">
-          <p className="text-red-500">Failed to load profile. Please try again later.</p>
-        </Card>
+        <LoadState isLoading={false} what="your profile" onRetry={refetch} />
       ) : !profile ? (
         <Card className="p-6 text-center">
           <p className="text-gray-500">Profile not found.</p>
@@ -100,11 +99,7 @@ export default function ProfilePage() {
               <div>
                 <h4 className="text-sm font-medium text-gray-500">Two-Factor Authentication</h4>
                 <p className="font-medium">
-                  {profile.mfaEnabled ? 'Enabled' : 'Disabled'} 
-                  {' '}
-                  <Link href="/profile/security" className="text-blue-600 hover:underline">
-                    (Manage)
-                  </Link>
+                  {profile.mfaEnabled ? 'Enabled' : 'Disabled'}
                 </p>
               </div>
               <div>

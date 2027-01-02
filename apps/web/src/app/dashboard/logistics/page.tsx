@@ -7,10 +7,16 @@ import { Button } from '@amana/ui';
 import { logisticsApi, type Shipment, type ShipmentTrackingEntry } from '@/lib/logistics-api';
 import { ShipmentStatus } from '@amana/core';
 import { RequestStatusBadge } from '@/components/ui/status';
+import { LoadState } from '@/components/ui/load-state';
+import { errorMessage } from '@/lib/api';
+import { toast } from 'sonner';
+import { readableCode } from '@/lib/status';
 
 export default function BuyerLogisticsPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [trackingModalOpen, setTrackingModalOpen] = useState(false);
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
@@ -25,15 +31,16 @@ export default function BuyerLogisticsPage() {
           status: selectedStatus === 'all' ? undefined : selectedStatus as ShipmentStatus,
         });
         setShipments(data);
-      } catch (error) {
-        console.error('Error fetching shipments:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchShipments();
-  }, [selectedStatus]);
+  }, [selectedStatus, attempt]);
 
   const handleViewTracking = async (shipmentId: string) => {
     try {
@@ -43,7 +50,7 @@ export default function BuyerLogisticsPage() {
       setSelectedShipment(shipment);
       setTrackingModalOpen(true);
     } catch (error) {
-      console.error('Error fetching tracking info:', error);
+      toast.error(errorMessage(error, 'The tracking details could not be loaded. Please try again.'));
     }
   };
 
@@ -55,6 +62,10 @@ export default function BuyerLogisticsPage() {
         </div>
       </DashboardLayout>
     );
+  }
+
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="your shipments" onRetry={() => setAttempt((count) => count + 1)} />;
   }
 
   const filteredShipments = shipments.filter(shipment => {
@@ -77,7 +88,7 @@ export default function BuyerLogisticsPage() {
           <option value="all">All Statuses</option>
           {Object.values(ShipmentStatus).map(status => (
             <option key={status} value={status}>
-              {status.replace(/_/g, ' ')}
+              {readableCode(status)}
             </option>
           ))}
         </select>
@@ -167,7 +178,7 @@ export default function BuyerLogisticsPage() {
                       <li key={index} className="flex items-start">
                         <div className="mr-3 mt-1 w-2 h-2 rounded-full bg-blue-500"></div>
                         <div>
-                          <p className="font-medium">{entry.status.replace(/_/g, ' ')}</p>
+                          <p className="font-medium">{readableCode(entry.status)}</p>
                           <p className="text-sm text-gray-600">{entry.details}</p>
                           <p className="text-xs text-gray-500">
                             {entry.timestamp ? new Date(entry.timestamp).toLocaleString() : ''}

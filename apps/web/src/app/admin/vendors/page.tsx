@@ -2,15 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
-import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { categoryLabel } from '@/lib/status';
+import { categoryLabel, readableCode } from '@/lib/status';
 import { adminApi, type AdminVendor } from '@/lib/admin-api';
 import { ProcurementCategory, VendorStatus, VendorTier } from '@amana/core';
+import { LoadState } from '@/components/ui/load-state';
+import { errorMessage } from '@/lib/api';
+import { toast } from 'sonner';
 
 export default function AdminVendorsPage() {
   const [vendors, setVendors] = useState<AdminVendor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [filters, setFilters] = useState({
     status: 'all',
     tier: 'all',
@@ -26,18 +30,19 @@ export default function AdminVendorsPage() {
           category: filters.category === 'all' ? undefined : filters.category,
         });
         setVendors(data);
-      } catch (error) {
-        console.error('Error fetching vendors:', error);
+        setLoadFailed(false);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchVendors();
-  }, [filters.status, filters.tier, filters.category]);
+  }, [filters.status, filters.tier, filters.category, attempt]);
 
   const handleUpdateVettingStatus = async (id: string, newStatus: string) => {
-    if (!window.confirm(`Change this vendor to ${newStatus.replace(/_/g, ' ')}?`)) return;
+    if (!window.confirm(`Change this vendor to ${readableCode(newStatus)}?`)) return;
 
     try {
       await adminApi.updateVettingStatus(id, newStatus);
@@ -46,7 +51,7 @@ export default function AdminVendorsPage() {
         vendor.id === id ? { ...vendor, status: newStatus } : vendor
       ));
     } catch (error) {
-      console.error('Error updating vendor vetting status:', error);
+      toast.error(errorMessage(error, 'The vendor could not be changed. Please try again.'));
     }
   };
 
@@ -66,6 +71,10 @@ export default function AdminVendorsPage() {
         </div>
       </>
     );
+  }
+
+  if (loadFailed) {
+    return <LoadState isLoading={false} what="the vendors" onRetry={() => setAttempt((count) => count + 1)} />;
   }
 
   return (
@@ -88,7 +97,7 @@ export default function AdminVendorsPage() {
               <option value="all">All Statuses</option>
               {Object.values(VendorStatus).map((status) => (
                 <option key={status} value={status}>
-                  {status.replace(/_/g, ' ')}
+                  {readableCode(status)}
                 </option>
               ))}
             </select>
@@ -101,7 +110,7 @@ export default function AdminVendorsPage() {
               <option value="all">All Tiers</option>
               {Object.values(VendorTier).map((tier) => (
                 <option key={tier} value={tier}>
-                  {tier.replace(/_/g, ' ')}
+                  {readableCode(tier)}
                 </option>
               ))}
             </select>
@@ -118,8 +127,6 @@ export default function AdminVendorsPage() {
                 </option>
               ))}
             </select>
-            
-            <Button variant="primary">Add Vendor</Button>
           </div>
         </div>
 
@@ -167,13 +174,6 @@ export default function AdminVendorsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => console.log(`Viewing vendor ${vendor.id}`)}
-                      >
-                        View
-                      </Button>
                       <select
                         value={vendor.status}
                         onChange={(e) => handleUpdateVettingStatus(vendor.id, e.target.value)}
@@ -181,7 +181,7 @@ export default function AdminVendorsPage() {
                       >
                         {Object.values(VendorStatus).map((status) => (
                           <option key={status} value={status}>
-                            {status.replace(/_/g, ' ')}
+                            {readableCode(status)}
                           </option>
                         ))}
                       </select>

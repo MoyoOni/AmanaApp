@@ -106,8 +106,8 @@ function CreateRequestForm() {
     if (!bundle) return;
     setValue('category', bundle.category);
     setValue('description', describeBundle(bundle));
-    setValue('budgetMin', bundle.priceMinNgn ?? undefined);
-    setValue('budgetMax', bundle.priceMaxNgn ?? undefined);
+    setValue('budgetMin', bundle.priceMinNgn || undefined);
+    setValue('budgetMax', bundle.priceMaxNgn || undefined);
   }, [bundle, setValue]);
 
   const onSubmit = async (data: FormData) => {
