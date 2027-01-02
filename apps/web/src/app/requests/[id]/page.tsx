@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
+import { RecordFiles } from '@/components/files/record-files';
 import { BuyerPage } from '@/components/layout/buyer-page';
 import { StageTrack } from '@/components/projects/stage-track';
 import { QuoteCompare } from '@/components/quotes/quote-compare';
@@ -78,6 +79,18 @@ export default function RequestDetailPage() {
           ))}
         </dl>
       </section>
+
+      <Card className="p-4 sm:p-6">
+        <h2 className="mb-3 text-2xl font-bold">Files</h2>
+        <RecordFiles
+          owner="requests"
+          ownerId={request.id}
+          files={request.attachments ?? []}
+          canAdd={canEditRequest(request.status)}
+          canRemove={canEditRequest(request.status)}
+          empty={canEditRequest(request.status) ? 'Add a BOQ, drawing or photo to help us find the right quotes.' : 'No files were added.'}
+        />
+      </Card>
     </BuyerPage>
   );
 }

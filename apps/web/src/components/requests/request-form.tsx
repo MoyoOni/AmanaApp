@@ -10,12 +10,16 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { Button } from '@amana/ui';
 import { ProcurementCategory, RequestStatus, RequestUrgency, type Bundle, type BundleAddOn } from '@amana/core';
+import { FileList } from '@/components/files/file-list';
+import { FilePicker } from '@/components/files/file-picker';
+import { RecordFiles } from '@/components/files/record-files';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
+import { addFiles } from '@/lib/files-api';
 import { categoryLabel, formatBudget, urgencyLabel, readableCode, requestRef } from '@/lib/status';
 import { useIsOffline } from '@/lib/use-is-offline';
 import { isUnreachable, keepWaiting, removeWaiting, sendRequest, signedInUserId, type WaitingRequest } from '@/lib/waiting-requests';
@@ -53,9 +57,11 @@ const STEPS: { title: string; fields: (keyof FormData)[] }[] = [
   { title: 'What you need', fields: ['category', 'subCategory', 'description'] },
   { title: 'Delivery location', fields: ['deliveryAddress', 'deliveryCity', 'deliveryLga'] },
   { title: 'Budget and timing', fields: ['urgency', 'budgetMin', 'budgetMax'] },
+  { title: 'Files', fields: [] },
   { title: 'Review', fields: [] },
 ];
 const REVIEW = STEPS.length - 1;
+const FILES = REVIEW - 1;
 
 const categoryOptions = Object.values(ProcurementCategory).map((value) => ({ value, label: categoryLabel(value) }));
 const urgencyOptions = Object.values(RequestUrgency).map((value) => ({ value, label: urgencyLabel(value) }));
@@ -98,6 +104,8 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState<RequestDetail | null>(null);
   const [kept, setKept] = useState<WaitingRequest | null>(null);
+  // Chosen for a request that is not saved yet
+  const [files, setFiles] = useState<File[]>([]);
   const isOffline = useIsOffline();
   const newId = useRef<string | null>(null);
   const isSubmitted = request?.status === RequestStatus.SUBMITTED;
@@ -126,6 +134,8 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
     try {
       const saved = await sendRequest(item);
       removeWaiting(item.id);
+      const failed = await addFiles('requests', saved.id, files);
+      if (failed.length > 0) toast.error(`Not added: ${failed.join(', ')}. Open your request to try again.`, { duration: 15_000 });
       await queryClient.invalidateQueries();
       done(saved);
     } catch (error) {
@@ -159,7 +169,7 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
     });
 
   if (submitted) return <Confirmation request={submitted} />;
-  if (kept) return <KeptForLater isDraft={kept.isDraft} />;
+  if (kept) return <KeptForLater isDraft={kept.isDraft} hasFiles={files.length > 0} />;
 
   const values = getValues();
   const sections = [
@@ -177,6 +187,7 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
       ['Timing', urgencyLabel(values.urgency)],
       ['Budget', formatBudget(values.budgetMin, values.budgetMax)],
     ],
+    [['Added', (request?.attachments?.map(({ fileName }) => fileName) ?? files.map(({ name }) => name)).join('\n') || 'No files']],
   ];
 
   return (
@@ -285,6 +296,32 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
           </>
         )}
 
+        {step === FILES && (
+          <>
+            <p className="max-w-[60ch]">
+              Add a BOQ, drawing, photo or WhatsApp list if you have one. You can also skip this and add files later, until we start to review
+              your request.
+            </p>
+            {request ? (
+              <RecordFiles owner="requests" ownerId={request.id} files={request.attachments ?? []} canAdd canRemove empty="No files yet." />
+            ) : (
+              <>
+                {files.length > 0 && (
+                  <FileList
+                    files={files.map((file, index) => ({
+                      key: `${index}-${file.name}`,
+                      name: file.name,
+                      size: file.size,
+                      onRemove: () => setFiles(files.filter((other) => other !== file)),
+                    }))}
+                  />
+                )}
+                <FilePicker count={files.length} onPick={(picked) => setFiles([...files, ...picked])} />
+              </>
+            )}
+          </>
+        )}
+
         {step === REVIEW &&
           sections.map((rows, index) => (
             <section key={STEPS[index]?.title} className="border-b border-gray-200 pb-4">
@@ -330,7 +367,7 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
   );
 }
 
-function KeptForLater({ isDraft }: { isDraft: boolean }) {
+function KeptForLater({ isDraft, hasFiles }: { isDraft: boolean; hasFiles: boolean }) {
   return (
     <Card className="max-w-3xl p-6" role="status">
       <h2 className="text-3xl font-extrabold">{isDraft ? 'Draft saved on this device' : 'Request saved on this device'}</h2>
@@ -339,6 +376,7 @@ function KeptForLater({ isDraft }: { isDraft: boolean }) {
           ? 'You’re offline – we’ll save this draft to your account as soon as you reconnect.'
           : 'You’re offline – we’ll send this request as soon as you reconnect.'}
       </p>
+      {hasFiles && <p className="mt-3 font-medium">Your files are not saved with it. Please add them to the request once it is sent.</p>}
       <p className="mt-3 text-sm text-gray-500">If you close Amana, open it again once you have a connection.</p>
       <Link
         href="/dashboard/requests"

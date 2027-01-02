@@ -1,4 +1,5 @@
 import type { RequestStatus, QuoteStatus, ProcurementCategory, RequestUrgency } from '@amana/core';
+import type { SavedFile } from '@/lib/files-api';
 
 export interface UserProfile {
   id: string;
@@ -71,6 +72,7 @@ export interface RequestDetail {
   createdAt: string;
   updatedAt: string;
   bundle?: { id: string; name: string } | null;
+  attachments?: SavedFile[];
   quotes?: Quote[];
   _count?: { quotes: number };
 }

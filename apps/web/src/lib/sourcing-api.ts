@@ -3,6 +3,7 @@ import type { Quote, QuoteStatus, RequestDetail } from '@/types';
 
 import { api } from './api';
 import { apiClient } from './api-client';
+import type { SavedFile } from './files-api';
 
 export interface SourcingQuote extends Omit<Quote, 'vendor'> {
   adminNotes: string | null;
@@ -48,7 +49,7 @@ export interface SourcingRequest extends Omit<RequestDetail, 'quotes'> {
     // Set when the change was to one of its quotes
     quote: { vendor: { legalName: string } | null } | null;
   }[];
-  attachments: { id: string; fileName: string; fileUrl: string }[];
+  attachments: SavedFile[];
   rfqs: Invitation[];
   quotes: SourcingQuote[];
 }

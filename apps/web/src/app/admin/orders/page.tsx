@@ -124,7 +124,7 @@ export default function AdminOrdersPage() {
                     {order.payments[0] ? <RequestStatusBadge status={order.payments[0].status} /> : 'None'}
                   </td>
                   <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">
                       <select aria-label="Change status"
                         value={order.status}
                         disabled={ORDER_STATUS_TRANSITIONS[order.status].length === 0}
@@ -139,6 +139,9 @@ export default function AdminOrdersPage() {
                       </select>
                       <Link href={`/admin/orders/${order.id}/messages`} className="self-center text-primary hover:underline">
                         Messages{order.unreadMessages > 0 && ` (${order.unreadMessages} new)`}
+                      </Link>
+                      <Link href={`/admin/orders/${order.id}/documents`} className="self-center text-primary hover:underline">
+                        Documents
                       </Link>
                     </div>
                   </td>

@@ -1,6 +1,7 @@
 import { UNPAID_ORDER_STATUSES, type OrderStatus, type PaymentStatus, type ShipmentStatus } from '@amana/core';
 
 import { api } from './api';
+import type { SavedFile } from './files-api';
 import type { ShipmentTrackingEntry } from './logistics-api';
 import type { Quote, RequestDetail } from '@/types';
 
@@ -25,6 +26,8 @@ export interface OrderDetail extends Order {
     trackingRef: string | null;
     events: ShipmentTrackingEntry[];
   }[];
+  // Left out for vendors
+  attachments?: SavedFile[];
 }
 
 export interface OrderMessage {

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@amana/ui';
+import { RecordFiles } from '@/components/files/record-files';
 import { DeliveryHistory } from '@/components/logistics/delivery-history';
 import { QuoteSummary } from '@/components/quotes/quote-summary';
 import { StageTrack } from '@/components/projects/stage-track';
@@ -142,6 +143,20 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
           </ul>
         )}
       </Card>
+
+      {viewer === 'buyer' && (
+        <Card className="p-4 sm:p-6">
+          <h2 className="mb-3 text-2xl font-bold">Documents</h2>
+          <RecordFiles
+            owner="orders"
+            ownerId={order.id}
+            files={order.attachments ?? []}
+            canAdd
+            empty="No documents yet. Keep invoices, receipts and delivery notes here."
+            addedBy={(file) => (file.uploadedBy === order.buyer.id ? 'Added by you' : 'Added by Amana')}
+          />
+        </Card>
+      )}
 
       <Card className="p-4 sm:p-6">
         <h2 className="mb-3 text-2xl font-bold">

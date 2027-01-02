@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@amana/ui';
 import { REQUEST_REVIEW_STATUSES, RequestCheck, RequestStatus } from '@amana/core';
 import { StaffNote } from '@/components/sourcing/staff-note';
+import { RecordFiles } from '@/components/files/record-files';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api';
@@ -188,16 +189,8 @@ export function ReviewRequest({ request, onDone }: ReviewRequestProps) {
       </div>
       {request.attachments.length > 0 && (
         <div>
-          <h3 className="font-medium">Files</h3>
-          <ul className="text-sm">
-            {request.attachments.map((file) => (
-              <li key={file.id}>
-                <a href={file.fileUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-primary hover:underline">
-                  {file.fileName}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <h3 className="mb-2 font-medium">Files from the buyer</h3>
+          <RecordFiles owner="requests" ownerId={request.id} files={request.attachments} empty="No files." />
         </div>
       )}
     </Card>
