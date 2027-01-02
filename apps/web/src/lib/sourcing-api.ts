@@ -1,4 +1,4 @@
-import type { ProcurementCategory, VendorTier } from '@amana/core';
+import type { ProcurementCategory, RequestCheck, VendorTier } from '@amana/core';
 import type { Quote, QuoteStatus, RequestDetail } from '@/types';
 
 import { api } from './api';
@@ -20,8 +20,25 @@ export interface Invitation {
   vendor: { legalName: string; status: string };
 }
 
+export interface RequestItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  specification: string | null;
+}
+
+export interface RequestReview {
+  items: { description: string; quantity: number; unit: string; specification?: string }[];
+  checks: RequestCheck[];
+}
+
 export interface SourcingRequest extends Omit<RequestDetail, 'quotes'> {
   buyer: { name: string };
+  internalNotes: string | null;
+  checks: RequestCheck[];
+  items: RequestItem[];
+  attachments: { id: string; fileName: string; fileUrl: string }[];
   rfqs: Invitation[];
   quotes: SourcingQuote[];
 }
@@ -54,12 +71,20 @@ export interface VendorInvitation {
     deliveryCity: string;
     deliveryLga: string;
     urgency: string;
+    items: RequestItem[];
   };
   quotes: { id: string; status: QuoteStatus }[];
 }
 
 export const sourcingApi = {
   getRequest: (id: string) => apiClient.get<SourcingRequest>(`/admin/requests/${id}`),
+
+  saveReview: (id: string, data: RequestReview) =>
+    api.put<SourcingRequest>(`/admin/requests/${id}/review`, data).then((r) => r.data),
+
+  markReady: (id: string) => apiClient.post<SourcingRequest>(`/admin/requests/${id}/ready`),
+
+  saveRequestNotes: (id: string, internalNotes: string) => apiClient.patch(`/admin/requests/${id}/notes`, { internalNotes }),
 
   getVendors: (id: string) => apiClient.get<SuitableVendor[]>(`/admin/requests/${id}/vendors`),
 

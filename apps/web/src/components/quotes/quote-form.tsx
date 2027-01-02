@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
 import { quotesApi, type QuoteDetail } from '@/lib/quotes-api';
-import type { VendorInvitation } from '@/lib/sourcing-api';
+import type { RequestItem, VendorInvitation } from '@/lib/sourcing-api';
 import { categoryLabel, formatNgn, requestRef } from '@/lib/status';
 
 const DAY = 86_400_000;
@@ -57,20 +57,32 @@ const totalOf = (items: FormData['lineItems']) =>
 
 const emptyItem = { description: '', quantity: 1, unit: '', unitPrice: 0, notes: '' };
 
-function initialValues(quote?: QuoteDetail): FormData {
+// A new quote starts from the list staff made, so the vendor only adds prices
+function startingItems(quote: QuoteDetail | undefined, items: RequestItem[]): FormData['lineItems'] {
+  if (quote) {
+    return quote.lineItems.map(({ description, quantity, unit, unitPrice, notes }) => ({
+      description, quantity, unit, unitPrice, notes: notes ?? '',
+    }));
+  }
+  if (items.length === 0) return [emptyItem];
+  return items.map(({ description, quantity, unit, specification }) => ({
+    description, quantity, unit, unitPrice: 0, notes: specification ?? '',
+  }));
+}
+
+function initialValues(quote?: QuoteDetail, items: RequestItem[] = []): FormData {
   return {
     validUntil: quote ? toInputDate(quote.validUntil) : dateFromNow(7),
     deliveryWindowStart: quote ? toInputDate(quote.deliveryWindowStart) : dateFromNow(14),
     deliveryWindowEnd: quote ? toInputDate(quote.deliveryWindowEnd) : dateFromNow(21),
     paymentTerms: quote?.paymentTerms ?? '',
     buyerNotes: quote?.buyerNotes ?? '',
-    lineItems: quote?.lineItems.map(({ description, quantity, unit, unitPrice, notes }) => ({
-      description, quantity, unit, unitPrice, notes: notes ?? '',
-    })) ?? [emptyItem],
+    lineItems: startingItems(quote, items),
   };
 }
 
-type QuotedRequest = Pick<VendorInvitation['request'], 'id' | 'number' | 'category' | 'description' | 'deliveryCity' | 'deliveryLga'>;
+type QuotedRequest = Pick<VendorInvitation['request'], 'id' | 'number' | 'category' | 'description' | 'deliveryCity' | 'deliveryLga'> &
+  Partial<Pick<VendorInvitation['request'], 'items'>>;
 
 // Creates a quote for the request, or edits the draft it is given
 export function QuoteForm({ request, quote }: { request: QuotedRequest; quote?: QuoteDetail }) {
@@ -79,7 +91,7 @@ export function QuoteForm({ request, quote }: { request: QuotedRequest; quote?: 
   const [isSaving, setIsSaving] = useState(false);
   const { register, control, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(quoteSchema),
-    defaultValues: initialValues(quote),
+    defaultValues: initialValues(quote, request.items),
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'lineItems' });
   const total = totalOf(useWatch({ control, name: 'lineItems' }));

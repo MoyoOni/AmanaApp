@@ -47,6 +47,16 @@ function InvitationCard({ invitation: { request, deadline, notes, quotes, isOpen
       <p className="mt-2 text-sm text-gray-600">
         {[request.deliveryLga, request.deliveryCity].filter(Boolean).join(', ')} · {urgencyLabel(request.urgency)}
       </p>
+      {request.items.length > 0 && (
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+          {request.items.map((item) => (
+            <li key={item.id}>
+              {item.quantity} {item.unit} {item.description}
+              {item.specification && <span className="text-gray-600"> ({item.specification})</span>}
+            </li>
+          ))}
+        </ul>
+      )}
       {notes && <p className="mt-3 whitespace-pre-line break-words rounded-lg bg-gray-50 p-3 text-sm">Note from Amana: {notes}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-end gap-4">
         {quotes.map(({ id, status }) => (

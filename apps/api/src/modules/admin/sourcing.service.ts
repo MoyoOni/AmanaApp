@@ -1,12 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, QuoteStatus, RequestStatus, VendorStatus, VendorTier } from '@prisma/client';
-import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
+import { Prisma, QuoteStatus, RequestCheck, RequestStatus, VendorStatus, VendorTier } from '@prisma/client';
+import { QUOTE_APPROVAL_REQUEST_STATUSES, REQUEST_REVIEW_STATUSES } from '@amana/core';
 
 import { PrismaService } from '../../db/prisma.service';
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
 import { earliestValidDate, isAfterDay } from '../quotes/quote-validity';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
-import type { InviteVendorsDto, ShareQuotesDto } from './dto/sourcing.dto';
+import type { InviteVendorsDto, ReviewRequestDto, ShareQuotesDto } from './dto/sourcing.dto';
 
 const TIER_ORDER: VendorTier[] = [VendorTier.GOLD, VendorTier.SILVER, VendorTier.BRONZE];
 
@@ -18,7 +18,10 @@ export class SourcingService {
   async getRequest(id: string) {
     const request = await this.prisma.request.findFirst({
       where: { id, AND: SUBMITTED_REQUESTS },
+      omit: { internalNotes: false },
       include: {
+        items: { orderBy: { position: 'asc' } },
+        attachments: true,
         buyer: { select: { name: true } },
         bundle: { select: { name: true } },
         rfqs: { include: { vendor: { select: { legalName: true, status: true } } }, orderBy: { sentAt: 'asc' } },
@@ -41,6 +44,45 @@ export class SourcingService {
       ...request,
       rfqs: request.rfqs.map((rfq) => ({ ...rfq, isLate: isAfterDay(rfq.respondedAt ?? now, rfq.deadline) })),
     };
+  }
+
+  async reviewRequest(id: string, { items, checks }: ReviewRequestDto) {
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.request.updateMany({
+        where: { id, status: { in: [...REQUEST_REVIEW_STATUSES] } },
+        data: { checks },
+      });
+      if (count === 0) {
+        await this.getRequest(id);
+        throw new BadRequestException('The items can no longer be changed, because the buyer already has quotes for them');
+      }
+      await tx.requestItem.deleteMany({ where: { requestId: id } });
+      await tx.requestItem.createMany({ data: items.map((item, position) => ({ ...item, position, requestId: id })) });
+      // From here the buyer can no longer change the request
+      await tx.request.updateMany({ where: { id, status: RequestStatus.SUBMITTED }, data: { status: RequestStatus.UNDER_REVIEW } });
+    });
+    return this.getRequest(id);
+  }
+
+  async markReady(id: string) {
+    const { count } = await this.prisma.request.updateMany({
+      where: {
+        id,
+        status: { in: [RequestStatus.SUBMITTED, RequestStatus.UNDER_REVIEW] },
+        checks: { hasEvery: Object.values(RequestCheck) },
+        items: { some: {} },
+      },
+      data: { status: RequestStatus.SOURCING },
+    });
+    const request = await this.getRequest(id);
+    if (count === 0) throw new BadRequestException('List at least one item and finish the checklist first');
+    return request;
+  }
+
+  async updateRequestNotes(id: string, internalNotes: string) {
+    const { count } = await this.prisma.request.updateMany({ where: { id, AND: SUBMITTED_REQUESTS }, data: { internalNotes } });
+    if (count === 0) throw new NotFoundException('Request not found');
+    return { id, internalNotes };
   }
 
   async getSuitableVendors(requestId: string) {

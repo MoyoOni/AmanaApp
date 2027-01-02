@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 
 import { Roles } from '../auth/decorators/roles.decorator';
-import { InviteVendorsDto, QuoteNotesDto, ShareQuotesDto } from './dto/sourcing.dto';
+import { InviteVendorsDto, QuoteNotesDto, RequestNotesDto, ReviewRequestDto, ShareQuotesDto } from './dto/sourcing.dto';
 import { SourcingService } from './sourcing.service';
 
 @Controller('admin')
@@ -13,6 +13,21 @@ export class SourcingController {
   @Get('requests/:id')
   getRequest(@Param('id') id: string) {
     return this.sourcingService.getRequest(id);
+  }
+
+  @Put('requests/:id/review')
+  reviewRequest(@Param('id') id: string, @Body() dto: ReviewRequestDto) {
+    return this.sourcingService.reviewRequest(id, dto);
+  }
+
+  @Post('requests/:id/ready')
+  markReady(@Param('id') id: string) {
+    return this.sourcingService.markReady(id);
+  }
+
+  @Patch('requests/:id/notes')
+  updateRequestNotes(@Param('id') id: string, @Body() { internalNotes }: RequestNotesDto) {
+    return this.sourcingService.updateRequestNotes(id, internalNotes);
   }
 
   @Get('requests/:id/vendors')

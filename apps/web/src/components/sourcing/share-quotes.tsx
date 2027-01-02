@@ -5,13 +5,12 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@amana/ui';
 import { QuoteStatus } from '@amana/core';
+import { StaffNote } from '@/components/sourcing/staff-note';
 import { QuoteSummary } from '@/components/quotes/quote-summary';
 import { Card } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
-import { sourcingApi, type SourcingQuote, type SourcingRequest } from '@/lib/sourcing-api';
+import { sourcingApi, type SourcingRequest } from '@/lib/sourcing-api';
 import { formatDate, readableCode } from '@/lib/status';
 
 const MAX_SHARED = 3;
@@ -75,7 +74,7 @@ export function ShareQuotes({ request, isOpen, onDone }: ShareQuotesProps) {
               </div>
               <QuoteSummary quote={quote} />
               {quote.rejectionReason && <p className="text-sm">The buyer said no: {quote.rejectionReason}</p>}
-              <QuoteNotes quote={quote} />
+              <StaffNote id={`notes-${quote.id}`} text={quote.adminNotes} onSave={(text) => sourcingApi.saveQuoteNotes(quote.id, text)} />
               {canChoose && (
                 <div className="flex flex-wrap gap-x-6 border-t border-gray-200 pt-2 text-sm">
                   <label className="flex min-h-11 items-center gap-2">
@@ -118,30 +117,5 @@ export function ShareQuotes({ request, isOpen, onDone }: ShareQuotesProps) {
         </div>
       )}
     </Card>
-  );
-}
-
-function QuoteNotes({ quote }: { quote: SourcingQuote }) {
-  const [notes, setNotes] = useState(quote.adminNotes ?? '');
-  const [saved, setSaved] = useState(notes);
-  const save = useMutation({
-    mutationFn: () => sourcingApi.saveQuoteNotes(quote.id, notes),
-    onSuccess: () => {
-      setSaved(notes);
-      toast.success('Note saved.');
-    },
-    onError: (error) => toast.error(errorMessage(error, 'The note could not be saved. Please try again.')),
-  });
-
-  return (
-    <div>
-      <Label htmlFor={`notes-${quote.id}`}>Staff note (buyers and vendors never see this)</Label>
-      <Textarea id={`notes-${quote.id}`} rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      {notes !== saved && (
-        <Button variant="secondary" size="sm" className="mt-2 min-h-11" disabled={save.isPending} onClick={() => save.mutate()}>
-          Save note
-        </Button>
-      )}
-    </div>
   );
 }

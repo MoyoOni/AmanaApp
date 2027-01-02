@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
+import { ReviewRequest } from '@/components/sourcing/review-request';
 import { InviteVendors } from '@/components/sourcing/invite-vendors';
 import { ShareQuotes } from '@/components/sourcing/share-quotes';
 import { Card } from '@/components/ui/card';
@@ -57,6 +58,7 @@ export default function AdminRequestPage() {
         </dl>
       </Card>
 
+      <ReviewRequest request={request} onDone={refetch} />
       <InviteVendors request={request} isOpen={isOpen} onDone={refetch} />
       {/* Starts again from the saved choice whenever it changes */}
       <ShareQuotes

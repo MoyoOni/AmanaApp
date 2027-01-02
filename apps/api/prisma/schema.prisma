@@ -103,6 +103,7 @@ model Request {
   urgency         RequestUrgency      @default(FLEXIBLE)
   status          RequestStatus       @default(DRAFT)
   internalNotes   String?
+  checks          RequestCheck[]
   bundleId        String?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
@@ -112,8 +113,30 @@ model Request {
   quotes          Quote[]
   buyer           User                @relation(fields: [buyerId], references: [id])
   rfqs            RFQ[]
+  items           RequestItem[]
 
   @@map("requests")
+}
+
+// What staff made of the buyer's description, so that every vendor prices the same list
+model RequestItem {
+  id            String  @id @default(uuid())
+  requestId     String
+  position      Int
+  description   String
+  quantity      Float
+  unit          String
+  specification String?
+  request       Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("request_items")
+}
+
+enum RequestCheck {
+  UNITS_AND_QUANTITIES
+  SPECIFICATIONS
+  NOTHING_MISSING
 }
 
 model Attachment {

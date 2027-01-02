@@ -111,6 +111,7 @@ export class QuotesService {
           select: {
             id: true, number: true, category: true, subCategory: true, description: true,
             deliveryCity: true, deliveryLga: true, urgency: true, status: true,
+            items: { select: { id: true, description: true, quantity: true, unit: true, specification: true }, orderBy: { position: 'asc' } },
             quotes: { where: { vendor: { userId } }, select: { id: true, status: true }, orderBy: { createdAt: 'desc' } },
           },
         },

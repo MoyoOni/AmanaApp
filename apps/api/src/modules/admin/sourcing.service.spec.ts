@@ -6,6 +6,7 @@ import { SourcingService } from './sourcing.service';
 
 describe('SourcingService', () => {
   const tx = {
+    requestItem: { deleteMany: jest.fn(), createMany: jest.fn() },
     request: { updateMany: jest.fn(), findUniqueOrThrow: jest.fn(), update: jest.fn() },
     vendor: { count: jest.fn() },
     rFQ: { upsert: jest.fn() },
@@ -13,7 +14,7 @@ describe('SourcingService', () => {
   };
   const prisma = {
     $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
-    request: { findFirst: jest.fn() },
+    request: { findFirst: jest.fn(), updateMany: jest.fn() },
     vendor: { findMany: jest.fn() },
     quote: { updateMany: jest.fn() },
   };
@@ -33,6 +34,43 @@ describe('SourcingService', () => {
   });
 
   afterEach(() => jest.useRealTimers());
+
+  describe('review', () => {
+    const items = [{ description: 'Speaker', quantity: 2, unit: 'pcs' }, { description: 'Cable', quantity: 30, unit: 'm' }];
+
+    it('should save the items in order and take the request into review', async () => {
+      await service.reviewRequest('req-1', { items, checks: ['SPECIFICATIONS'] });
+
+      expect(tx.requestItem.deleteMany).toHaveBeenCalledWith({ where: { requestId: 'req-1' } });
+      expect(tx.requestItem.createMany.mock.calls[0][0].data).toEqual([
+        { ...items[0], position: 0, requestId: 'req-1' },
+        { ...items[1], position: 1, requestId: 'req-1' },
+      ]);
+      expect(tx.request.updateMany).toHaveBeenLastCalledWith({
+        where: { id: 'req-1', status: 'SUBMITTED' },
+        data: { status: 'UNDER_REVIEW' },
+      });
+    });
+
+    it('should keep the items once the buyer has quotes', async () => {
+      tx.request.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.reviewRequest('req-1', { items, checks: [] })).rejects.toThrow('can no longer be changed');
+      expect(tx.requestItem.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('should move to sourcing only with items and a finished checklist', async () => {
+      prisma.request.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+
+      await service.markReady('req-1');
+
+      expect(prisma.request.updateMany.mock.calls[0][0]).toMatchObject({
+        where: { checks: { hasEvery: ['UNITS_AND_QUANTITIES', 'SPECIFICATIONS', 'NOTHING_MISSING'] }, items: { some: {} } },
+        data: { status: 'SOURCING' },
+      });
+      await expect(service.markReady('req-1')).rejects.toThrow('finish the checklist');
+    });
+  });
 
   describe('invitations', () => {
     it('should put vendors in the area first, then the higher tiers', async () => {

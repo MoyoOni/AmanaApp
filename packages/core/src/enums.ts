@@ -148,6 +148,20 @@ export enum ProcurementCategory {
   OTHER = 'OTHER',
 }
 
+// What staff confirm before vendors are asked to quote (Runbook 3.1)
+export enum RequestCheck {
+  UNITS_AND_QUANTITIES = 'UNITS_AND_QUANTITIES',
+  SPECIFICATIONS = 'SPECIFICATIONS',
+  NOTHING_MISSING = 'NOTHING_MISSING',
+}
+
+// Once quotes are with the buyer, the list they were priced from stays as it is
+export const REQUEST_REVIEW_STATUSES = [
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'SOURCING',
+] as const satisfies readonly (keyof typeof RequestStatus)[];
+
 // Optional extras a buyer can ask for with a bundle
 export enum BundleAddOn {
   INSTALLATION = 'INSTALLATION',
