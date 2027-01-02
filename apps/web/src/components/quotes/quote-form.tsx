@@ -167,6 +167,7 @@ export function QuoteForm({ request, quote }: { request: QuotedRequest; quote?: 
         <div>
           <Label htmlFor="buyerNotes">Notes for the buyer</Label>
           <Textarea id="buyerNotes" {...register('buyerNotes')} rows={3} />
+          <p className="mt-1 text-sm text-gray-600">Buyers do not see phone numbers or emails.</p>
         </div>
 
         <fieldset className="border-t border-gray-200 pt-6 space-y-4">

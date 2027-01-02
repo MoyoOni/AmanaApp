@@ -242,6 +242,7 @@ export function RequestForm({ request, bundle, addOns, waiting }: RequestFormPro
                 rows={6}
                 error={errors.description?.message}
               />
+              <p className="mt-1 text-sm text-gray-600">Vendors do not see phone numbers or emails that you write here.</p>
             </div>
           </>
         )}

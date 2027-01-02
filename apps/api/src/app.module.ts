@@ -6,6 +6,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 
 import { ActivityLogInterceptor } from './common/interceptors/activity-log.interceptor';
+import { HideContactsInterceptor } from './common/interceptors/hide-contacts.interceptor';
 import { AppConfigModule } from './config/config.module';
 import { DatabaseModule } from './db/database.module';
 import { HealthModule } from './modules/health/health.module';
@@ -64,6 +65,7 @@ import { IntegrationsModule } from './modules/integrations/integrations.module';
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: ActivityLogInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: HideContactsInterceptor },
   ],
 })
 export class AppModule {}
