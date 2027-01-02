@@ -41,10 +41,8 @@ export interface Shipment {
 }
 
 export interface ShipmentTrackingEntry {
-  status: ShipmentStatus;
-  timestamp: string;
-  location: string;
-  details: string;
+  status: keyof typeof ShipmentStatus;
+  createdAt: string;
 }
 
 interface CreateShipmentDto {

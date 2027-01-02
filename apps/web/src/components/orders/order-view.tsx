@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@amana/ui';
+import { DeliveryHistory } from '@/components/logistics/delivery-history';
 import { QuoteSummary } from '@/components/quotes/quote-summary';
 import { Card } from '@/components/ui/card';
 import { LoadState } from '@/components/ui/load-state';
@@ -109,15 +110,18 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
         {order.shipments.length === 0 ? (
           <p className="text-sm text-gray-500">No delivery scheduled yet.</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-4">
             {order.shipments.map((shipment) => (
-              <li key={shipment.id} className="flex justify-between items-center gap-4 text-sm">
-                <span>
-                  {shipment.carrierName ?? 'Delivery'}
-                  {shipment.trackingRef && <span className="text-gray-500"> ({shipment.trackingRef})</span>}
-                  {shipment.eta && <span className="text-gray-500">, expected {formatDate(shipment.eta)}</span>}
-                </span>
-                <RequestStatusBadge status={shipment.status} />
+              <li key={shipment.id} className="space-y-3">
+                <div className="flex justify-between items-center gap-4 text-sm">
+                  <span>
+                    {shipment.carrierName ?? 'Delivery'}
+                    {shipment.trackingRef && <span className="text-gray-500"> ({shipment.trackingRef})</span>}
+                    {shipment.eta && <span className="text-gray-500">, expected {formatDate(shipment.eta)}</span>}
+                  </span>
+                  <RequestStatusBadge status={shipment.status} />
+                </div>
+                <DeliveryHistory entries={shipment.events} />
               </li>
             ))}
           </ul>

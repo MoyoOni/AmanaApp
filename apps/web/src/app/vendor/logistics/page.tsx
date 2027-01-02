@@ -6,6 +6,7 @@ import { Button } from '@amana/ui';
 import { logisticsApi, type Shipment, type ShipmentTrackingEntry } from '@/lib/logistics-api';
 import { ShipmentStatus } from '@amana/core';
 import { RequestStatusBadge } from '@/components/ui/status';
+import { DeliveryHistory } from '@/components/logistics/delivery-history';
 import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
@@ -192,20 +193,7 @@ export default function VendorLogisticsPage() {
               {trackingHistory && trackingHistory.length > 0 ? (
                 <div className="space-y-3">
                   <h4 className="font-medium">Tracking History</h4>
-                  <ul className="space-y-2">
-                    {trackingHistory.map((entry, index) => (
-                      <li key={index} className="flex items-start">
-                        <div className="mr-3 mt-1 w-2 h-2 rounded-full bg-blue-500"></div>
-                        <div>
-                          <p className="font-medium">{readableCode(entry.status)}</p>
-                          <p className="text-sm text-gray-600">{entry.details}</p>
-                          <p className="text-xs text-gray-500">
-                            {entry.timestamp ? new Date(entry.timestamp).toLocaleString() : ''}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                  <DeliveryHistory entries={trackingHistory} />
                 </div>
               ) : (
                 <p>No tracking information available</p>

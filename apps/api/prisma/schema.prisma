@@ -225,7 +225,7 @@ model OrderEvent {
 }
 
 model Shipment {
-  id              String         @id @default(uuid())
+  id              String          @id @default(uuid())
   orderId         String
   vendorId        String
   pickupAddress   String?
@@ -234,16 +234,29 @@ model Shipment {
   carrierPhone    String?
   trackingRef     String?
   eta             DateTime?
-  status          ShipmentStatus @default(PENDING_PICKUP)
+  status          ShipmentStatus  @default(PENDING_PICKUP)
   verifiedAt      DateTime?
   verifiedBy      String?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
   attachments     Attachment[]
-  order           Order          @relation(fields: [orderId], references: [id])
-  vendor          Vendor         @relation(fields: [vendorId], references: [id])
+  events          ShipmentEvent[]
+  order           Order           @relation(fields: [orderId], references: [id])
+  vendor          Vendor          @relation(fields: [vendorId], references: [id])
 
   @@map("shipments")
+}
+
+model ShipmentEvent {
+  id         String         @id @default(uuid())
+  shipmentId String
+  status     ShipmentStatus
+  actorId    String?
+  createdAt  DateTime       @default(now())
+  shipment   Shipment       @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId])
+  @@map("shipment_events")
 }
 
 model Payment {

@@ -1,6 +1,7 @@
 import type { OrderStatus, PaymentStatus, ShipmentStatus } from '@amana/core';
 
 import { api } from './api';
+import type { ShipmentTrackingEntry } from './logistics-api';
 import type { Quote, RequestDetail } from '@/types';
 
 export interface Order {
@@ -21,6 +22,7 @@ export interface OrderDetail extends Order {
     eta: string | null;
     carrierName: string | null;
     trackingRef: string | null;
+    events: ShipmentTrackingEntry[];
   }[];
 }
 

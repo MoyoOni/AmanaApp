@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { UserRole } from '@prisma/client';
+import { ShipmentStatus, UserRole } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
 
@@ -10,13 +10,22 @@ import { LogisticsService } from './logistics.service';
 describe('LogisticsController vendor access', () => {
   const prisma = {
     order: { count: jest.fn() },
-    shipment: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+    shipment: {
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    shipmentEvent: { create: jest.fn(), findMany: jest.fn() },
+    $transaction: jest.fn(),
   };
   const vendor = { id: 'user-1', email: 'vendor@test.ng', role: UserRole.VENDOR };
   let controller: LogisticsController;
 
   beforeEach(async () => {
     jest.resetAllMocks();
+    prisma.$transaction.mockImplementation((run: (tx: typeof prisma) => unknown) => run(prisma));
     const moduleRef = await Test.createTestingModule({
       controllers: [LogisticsController],
       providers: [LogisticsService, { provide: PrismaService, useValue: prisma }],
@@ -57,5 +66,33 @@ describe('LogisticsController vendor access', () => {
     expect(prisma.shipment.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ order: { buyerId: 'user-1' } }) }),
     );
+  });
+
+  it('should save each status change with the person who made it', async () => {
+    prisma.order.count.mockResolvedValue(1);
+    prisma.shipment.findUnique.mockResolvedValue({ id: 's-1', vendor: { userId: 'user-1' } });
+    prisma.shipment.updateMany.mockResolvedValue({ count: 1 });
+
+    await controller.createShipment({ orderId: 'ord-1', vendorId: 'vendor-1', deliveryAddress: 'Lagos' }, vendor);
+    await controller.updateShipmentStatus('s-1', ShipmentStatus.IN_TRANSIT, vendor);
+    await controller.updateShipment('s-1', { status: ShipmentStatus.FAILED }, vendor);
+
+    expect(prisma.shipment.create.mock.calls[0][0].data.events).toEqual({
+      create: { status: 'PENDING_PICKUP', actorId: 'user-1' },
+    });
+    expect(prisma.shipmentEvent.create.mock.calls.map(([call]) => call.data)).toEqual([
+      { shipmentId: 's-1', status: 'IN_TRANSIT', actorId: 'user-1' },
+      { shipmentId: 's-1', status: 'FAILED', actorId: 'user-1' },
+    ]);
+  });
+
+  it('should not add to the history when the status stays the same', async () => {
+    prisma.shipment.findUnique.mockResolvedValue({ id: 's-1', vendor: { userId: 'user-1' } });
+    prisma.shipment.updateMany.mockResolvedValue({ count: 0 });
+
+    await controller.updateShipmentStatus('s-1', ShipmentStatus.IN_TRANSIT, vendor);
+    await controller.updateShipment('s-1', { trackingRef: 'T1' }, vendor);
+
+    expect(prisma.shipmentEvent.create).not.toHaveBeenCalled();
   });
 });

@@ -22,7 +22,7 @@ export class LogisticsService {
     carrierPhone?: string;
     trackingRef?: string;
     eta?: Date;
-  }) {
+  }, actorId: string) {
     return this.prisma.shipment.create({
       data: {
         orderId: data.orderId,
@@ -34,6 +34,7 @@ export class LogisticsService {
         trackingRef: data.trackingRef,
         eta: data.eta,
         status: ShipmentStatus.PENDING_PICKUP,
+        events: { create: { status: ShipmentStatus.PENDING_PICKUP, actorId } },
       },
       include: {
         order: true,
@@ -100,35 +101,39 @@ export class LogisticsService {
     deliveryAddress?: string;
     verifiedAt?: Date;
     verifiedBy?: string;
-  }) {
-    return this.prisma.shipment.update({
-      where: { id },
-      data: {
-        ...(data.status !== undefined && { status: data.status }),
-        ...(data.carrierName !== undefined && { carrierName: data.carrierName }),
-        ...(data.carrierPhone !== undefined && { carrierPhone: data.carrierPhone }),
-        ...(data.trackingRef !== undefined && { trackingRef: data.trackingRef }),
-        ...(data.eta !== undefined && { eta: data.eta }),
-        ...(data.deliveryAddress !== undefined && { deliveryAddress: data.deliveryAddress }),
-        ...(data.verifiedAt !== undefined && { verifiedAt: data.verifiedAt }),
-        ...(data.verifiedBy !== undefined && { verifiedBy: data.verifiedBy }),
-      },
-      include: {
-        order: true,
-        vendor: true,
-      },
+  }, actorId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      if (data.status !== undefined) {
+        const { count } = await tx.shipment.updateMany({
+          where: { id, status: { not: data.status } },
+          data: { status: data.status },
+        });
+        if (count > 0) {
+          await tx.shipmentEvent.create({ data: { shipmentId: id, status: data.status, actorId } });
+        }
+      }
+
+      return tx.shipment.update({
+        where: { id },
+        data: {
+          ...(data.carrierName !== undefined && { carrierName: data.carrierName }),
+          ...(data.carrierPhone !== undefined && { carrierPhone: data.carrierPhone }),
+          ...(data.trackingRef !== undefined && { trackingRef: data.trackingRef }),
+          ...(data.eta !== undefined && { eta: data.eta }),
+          ...(data.deliveryAddress !== undefined && { deliveryAddress: data.deliveryAddress }),
+          ...(data.verifiedAt !== undefined && { verifiedAt: data.verifiedAt }),
+          ...(data.verifiedBy !== undefined && { verifiedBy: data.verifiedBy }),
+        },
+        include: {
+          order: true,
+          vendor: true,
+        },
+      });
     });
   }
 
-  async updateShipmentStatus(id: string, status: ShipmentStatus) {
-    return this.prisma.shipment.update({
-      where: { id },
-      data: { status },
-      include: {
-        order: true,
-        vendor: true,
-      },
-    });
+  async updateShipmentStatus(id: string, status: ShipmentStatus, actorId: string) {
+    return this.updateShipment(id, { status }, actorId);
   }
 
   async deleteShipment(id: string) {
@@ -157,8 +162,6 @@ export class LogisticsService {
 
   async getShipmentTrackingHistory(shipmentId: string, role: UserRole) {
     const isBuyer = role === UserRole.BUYER;
-    // This would typically involve getting status change history
-    // For now, we'll return the shipment itself with its status history
     const shipment = await this.prisma.shipment.findUnique({
       where: { id: shipmentId },
       omit: { pickupAddress: isBuyer },
@@ -167,19 +170,12 @@ export class LogisticsService {
         vendor: isBuyer ? BUYER_VENDOR_VIEW : true,
       },
     });
+    const history = await this.prisma.shipmentEvent.findMany({
+      where: { shipmentId },
+      select: { status: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    });
 
-    // In a real implementation, we'd track each status change with timestamps
-    // For now, we'll return the current state
-    return {
-      shipment,
-      history: [
-        {
-          status: shipment?.status,
-          timestamp: shipment?.updatedAt,
-          location: shipment?.deliveryAddress,
-          details: `Shipment is ${shipment?.status}`,
-        },
-      ],
-    };
+    return { shipment, history };
   }
 }

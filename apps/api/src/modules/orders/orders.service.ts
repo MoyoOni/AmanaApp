@@ -133,7 +133,10 @@ export class OrdersService {
           },
         },
         buyer: { select: { id: true, name: true, email: !isVendor } },
-        shipments: { omit: { pickupAddress: isBuyer } },
+        shipments: {
+          omit: { pickupAddress: isBuyer },
+          include: { events: { select: { status: true, createdAt: true }, orderBy: { createdAt: 'asc' } } },
+        },
         payments: { omit: { gatewayMetadata: !isStaff, externalReference: !isStaff, idempotencyKey: !isStaff } },
         disputes: true,
         events: true,

@@ -35,7 +35,7 @@ export class LogisticsController {
       }
     }
 
-    return this.logisticsService.createShipment(createShipmentDto);
+    return this.logisticsService.createShipment(createShipmentDto, user.id);
   }
 
   @Get('shipments')
@@ -113,7 +113,7 @@ export class LogisticsController {
       }
     }
     
-    return this.logisticsService.updateShipment(id, updateShipmentDto);
+    return this.logisticsService.updateShipment(id, updateShipmentDto, user.id);
   }
 
   @Patch('shipments/:id/status')
@@ -131,7 +131,7 @@ export class LogisticsController {
       }
     }
     
-    return this.logisticsService.updateShipmentStatus(id, status);
+    return this.logisticsService.updateShipmentStatus(id, status, user.id);
   }
 
   @Delete('shipments/:id')
