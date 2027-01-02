@@ -178,9 +178,11 @@ describe('AdminService', () => {
       [OrderStatus.DISPUTED, 'DELIVERED'],
       [OrderStatus.CANCELLED, 'PAID'],
       [OrderStatus.DELIVERED, 'NOPE'],
-      // These two have their own steps, with proof of delivery and the payment to the vendor
+      // These have their own steps: proof of delivery, the payment to the vendor, and a refund by Finance
       [OrderStatus.IN_FULFILMENT, 'DELIVERED'],
       [OrderStatus.DELIVERED, 'CLOSED'],
+      [OrderStatus.DELIVERED, 'REFUNDED'],
+      [OrderStatus.CLOSED, 'REFUNDED'],
     ])('should not let an admin move an order from %s to %s', async (from, to) => {
       tx.order.findUniqueOrThrow.mockResolvedValue({ id: 'ord-1', status: from });
 

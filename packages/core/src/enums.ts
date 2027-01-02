@@ -96,10 +96,12 @@ export const ORDER_STATUS_TRANSITIONS = {
   REFUNDED: [],
 } as const satisfies Record<keyof typeof OrderStatus, readonly (keyof typeof OrderStatus)[]>;
 
-// These steps need more than a new status: proof of delivery, the payment to the vendor, and a full refund
+// These steps need more than a new status: proof of delivery, the payment to the vendor, and a full refund.
+// A closed order's money has already left, so nobody can mark it as refunded by hand either.
 const CHECKED_ORDER_STEPS: Partial<Record<keyof typeof OrderStatus, readonly (keyof typeof OrderStatus)[]>> = {
   IN_FULFILMENT: ['DELIVERED'],
   DELIVERED: ['CLOSED', 'REFUNDED'],
+  CLOSED: ['REFUNDED'],
 };
 
 // The steps staff may choose from a list
