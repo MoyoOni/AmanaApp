@@ -19,6 +19,7 @@ describe('FinanceService', () => {
               findUnique: jest.fn(),
               findMany: jest.fn(),
             },
+            payment: { groupBy: jest.fn() },
           },
         },
       ],
@@ -46,6 +47,16 @@ describe('FinanceService', () => {
       expect(result.amanaFee).toBe(75000); // 5% of 1M (50k) + 25k flat fee
       expect(result.netVendorPayout).toBe(925000);
     });
+  });
+
+  it('should total escrow payments by status and currency', async () => {
+    const groupBy = prisma.payment.groupBy as unknown as jest.Mock;
+    groupBy.mockResolvedValue([{ status: 'PAID', currency: 'NGN', _sum: { amount: 5000 }, _count: 2 }]);
+
+    await expect(service.getEscrowTotals()).resolves.toEqual([
+      { status: 'PAID', currency: 'NGN', amount: 5000, count: 2 },
+    ]);
+    expect(groupBy).toHaveBeenCalledWith(expect.objectContaining({ where: { type: 'ESCROW' } }));
   });
 
   describe('prepareVendorPayout', () => {

@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
-import { OrderStatus, ProcurementCategory } from '@prisma/client';
+import { OrderStatus, PaymentStatus, ProcurementCategory } from '@prisma/client';
 
 @Injectable()
 export class FinanceService {
@@ -107,6 +107,31 @@ export class FinanceService {
       payoutBreakdown: breakdown,
       status: 'READY_FOR_SETTLEMENT'
     };
+  }
+
+  async getRecentPayments(status?: PaymentStatus) {
+    return this.prisma.payment.findMany({
+      where: { status },
+      // Gateway metadata can hold the buyer's phone number
+      omit: { gatewayMetadata: true, idempotencyKey: true },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+  }
+
+  async getEscrowTotals() {
+    const groups = await this.prisma.payment.groupBy({
+      by: ['status', 'currency'],
+      where: { type: 'ESCROW' },
+      _sum: { amount: true },
+      _count: true,
+    });
+    return groups.map(({ status, currency, _sum, _count }) => ({
+      status,
+      currency,
+      amount: _sum.amount ?? 0,
+      count: _count,
+    }));
   }
 
   /**
