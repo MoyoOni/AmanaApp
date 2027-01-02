@@ -133,7 +133,7 @@ Each module is in `apps/api/src/modules/`.
 | `files` | Adding, opening and removing request files and order documents | Files on deliveries, disputes and vendor profiles (AM-027) |
 | `quotes` | Vendor invitations, drafts, line items, sending, cancelling, hourly expiry | Asking a vendor for changes (AM-026) |
 | `orders` | Order from an approved quote, status steps, fulfilment progress, tracking, messages between buyer and Amana | Buyer payment (AM-020) |
-| `vendors` | Registration and profile data | Application screens, documents and vetting checklist (AM-046) |
+| `vendors` | Registration, profile data, and bank details with their history | Application screens, documents and vetting checklist (AM-046) |
 | `admin` | Dashboard figures, staff lists, request review, vendor invitations, sharing quotes with buyers, status changes | — |
 | `bundles` | Bundle list, details and management | — |
 | `logistics` | Shipments, status history, delivery verification | Carrier integrations, proof-of-delivery files |
@@ -159,6 +159,8 @@ Each module is in `apps/api/src/modules/`.
 8. Finance transfers the total minus 5% from the bank and records the reference. The payment becomes Settled and the order Closed. The API refuses this if the order has ever been disputed, if the money received does not match the total, or if the same person approved the delivery.
 
 **Refunds:** Finance can refund a Paystack payment in full or in part until the vendor is paid. The refund is saved in `refunds` before Paystack is asked. If Paystack's answer is lost, the refund stays open and blocks the payout until Finance or a signed Paystack message makes the API ask Paystack again. A full refund before delivery cancels the order as soon as Paystack accepts it. A full refund after delivery makes the order Refunded once the money has gone back. After a partial refund, the payout in step 8 is what is left minus 5%. Refunds and payouts lock the order, so they cannot both count the same money.
+
+**Bank details:** only the vendor can save them, with their password. Each change is kept in `vendor_bank_changes`, and the API refuses a payout until Finance has confirmed the latest one by phone.
 
 Steps 7 and 8 cannot be done by changing the status by hand. Allowed status steps are defined once, in `packages/core/src/enums.ts`. Changes to requests and quotes are kept in `status_changes`, and changes to orders in `order_events`.
 

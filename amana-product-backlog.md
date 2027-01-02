@@ -19,7 +19,7 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 
 **What works:** sign-up, creating a request, including drafts and edits, a vendor creating a quote, a buyer approving it, the order and its pages, staff moving orders through their steps, delivery status with its history, and bundles.
 
-**What stops the first real order:** nobody is notified, vendors cannot enter bank details, the app is not hosted, and payment has not been tried with a real Paystack account.
+**What stops the first real order:** nobody is notified, the app is not hosted, and payment has not been tried with a real Paystack account.
 
 **What is unsafe today:** the tasks in Milestone 1 that are not built yet. Finish these before any real user or money.
 
@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 8 P0 · 14 P1 · 7 P2 · 1 P3
+**Open tasks:** 7 P0 · 14 P1 · 7 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 70
+**Built, waiting for someone else to check:** 71
 
 ---
 
@@ -150,7 +150,7 @@ Then try a payment with a real Paystack test account (AM-020).
 | AM-057 | 🟡 P2 | S | **Two-factor settings for buyers and vendors** | The Manage link on the profile leads to "page not found". | Users can turn it on and off. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-058 | 🟡 P2 | M | **Map pin for delivery** | The fields exist, but there is no map. | Buyer can drop a pin. | PRD 3.2 | ⬜ |
 | AM-059 | 🟢 P3 | L | **Advanced and partner features** | Financing, insurance, predictive analytics, SDKs, partner API and WhatsApp are marked complete but are not built. | Planned only after the MVP works end to end. | BRD 6.2 | ⬜ |
-| AM-060 | 🔴 P0 | S | **Let vendors enter bank details** | No screen takes them, and Finance cannot release money without them. They can only be added through the API. Could be built before the rest of AM-046. | A vendor adds and changes bank details; a change is recorded and visible to Finance. Needs sign-off. | PRD 3.5 | ⬜ |
+| AM-060 | 🔴 P0 | S | **Let vendors enter bank details** | No screen took them, and Finance cannot release money without them. | Approved rules (Jan 2027): only the vendor adds or changes them, with their password; every change is recorded; payouts to that vendor wait until Finance confirms the account by phone. Vendors also get a Profile page in their menu. | PRD 3.5 | 🔄 Built, needs a check |
 | AM-061 | 🔴 P0 | S | **Privacy policy and terms** | The app collects names, phones, addresses and bank details, but has no policy or terms page, and sign-up asks for no agreement. | Both are linked from sign-up and every menu, and agreement is saved. Legal writes the wording. | Launch L2 | ⬜ |
 | AM-062 | 🟠 P1 | S | **Find payments whose confirmation never arrived** | The order waits for Paystack's message. If it is lost, the buyer has paid but the order stays unpaid, and nobody is told. | The API asks Paystack about old pending payments and records the paid ones. Needs sign-off. | PRD 3.7 | ⬜ |
 | AM-063 | 🟠 P1 | M | **Staff accounts and lost phones** | There is no screen to add staff, change roles or switch off an account. Staff who lose their authenticator phone cannot get back in. | An Admin can do all of these, and each change is recorded. Needs sign-off. | PRD 3.1 | ⬜ |
