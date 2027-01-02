@@ -20,8 +20,10 @@ describe('Paystack payments', () => {
   const orderId = '0b1f2f2e-7a3b-4f0e-9d53-2f6b0b7f3a11';
   const secret = 'sk_test_example';
   const prisma = {
-    order: { findFirst: jest.fn() },
+    order: { findFirst: jest.fn(), updateMany: jest.fn() },
     payment: { create: jest.fn(), update: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
+    orderEvent: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
   const http = { request: jest.fn() };
   const user = { id: 'buyer-1', email: 'token@b.test', role: UserRole.BUYER as UserRole };
@@ -56,6 +58,7 @@ describe('Paystack payments', () => {
     process.env.PAYSTACK_SECRET_KEY = secret;
     user.role = UserRole.BUYER;
     prisma.order.findFirst.mockResolvedValue(order);
+    prisma.$transaction.mockImplementation((work: (tx: typeof prisma) => unknown) => work(prisma));
     prisma.payment.create.mockResolvedValue({ id: 'pay-1' });
     http.request.mockReturnValue(of({ data: { data: { authorization_url: 'https://checkout.paystack.com/x' } } }));
   });
@@ -75,7 +78,7 @@ describe('Paystack payments', () => {
       expect(prisma.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: orderId, buyerId: 'buyer-1' } }));
       expect(http.request).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ amount: 90_000, currency: 'NGN', email: 'buyer@b.test', channels: ['card'] }),
+          data: expect.objectContaining({ amount: 90_000, currency: 'NGN', email: 'buyer@b.test', channels: ['card'], callback_url: expect.stringContaining(`/dashboard/orders/${orderId}/pay`) }),
         }),
       );
       const { reference } = http.request.mock.calls[0][0].data;
@@ -102,13 +105,40 @@ describe('Paystack payments', () => {
     });
 
     it.each([
-      ['paid', { payments: [{ id: 'pay-0' }] }],
+      ['paid', { payments: [{ status: 'PENDING' }, { status: 'PAID' }] }],
       ['cancelled', { status: 'CANCELLED' }],
       ['in fulfilment', { status: 'IN_FULFILMENT' }],
     ])('should refuse an order that is %s', async (_name, change) => {
       prisma.order.findFirst.mockResolvedValue({ ...order, ...change });
       await start({ orderId }).expect(400);
       expect(prisma.payment.create).not.toHaveBeenCalled();
+    });
+
+    describe('when a checkout is already open', () => {
+      const url = 'https://checkout.paystack.com/open';
+      const opened = (minutesAgo: number, gatewayMetadata: object | null = { authorizationUrl: url }) => ({
+        ...order,
+        payments: [
+          { status: 'PENDING', externalReference: 'amana-open', gatewayMetadata, createdAt: new Date(Date.now() - minutesAgo * 60_000) },
+        ],
+      });
+
+      it('should continue it, so that the order cannot be paid twice', async () => {
+        prisma.order.findFirst.mockResolvedValue(opened(10));
+        const reply = await start({ orderId }).expect(201);
+        expect(reply.body).toEqual({ authorizationUrl: url, reference: 'amana-open' });
+        expect(prisma.payment.create).not.toHaveBeenCalled();
+        expect(http.request).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['is more than an hour old', opened(61)],
+        ['never reached Paystack', opened(10, null)],
+      ])('should start a new one when it %s', async (_name, found) => {
+        prisma.order.findFirst.mockResolvedValue(found);
+        await start({ orderId }).expect(201);
+        expect(prisma.payment.create).toHaveBeenCalled();
+      });
     });
 
     it('should mark the payment as failed when Paystack cannot start it', async () => {
@@ -135,8 +165,9 @@ describe('Paystack payments', () => {
     };
 
     beforeEach(() => {
-      prisma.payment.findUnique.mockResolvedValue({ id: 'pay-1', amount: 900, currency: 'NGN' });
+      prisma.payment.findUnique.mockResolvedValue({ id: 'pay-1', orderId, amount: 900, currency: 'NGN' });
       prisma.payment.updateMany.mockResolvedValue({ count: 1 });
+      prisma.order.updateMany.mockResolvedValue({ count: 1 });
     });
 
     it('should be open to Paystack, which cannot sign in', () => {
@@ -152,6 +183,27 @@ describe('Paystack payments', () => {
         where: { id: 'pay-1', status: { in: ['PENDING', 'FAILED'] } },
         data: { status: 'PAID', gatewayMetadata: { transactionId: '302961', channel: 'card', paidAt: charge.paid_at } },
       });
+    });
+
+    it('should move a waiting order to Paid', async () => {
+      const body = text(charge);
+      await send(body, sign(body)).expect(200);
+
+      expect(prisma.order.updateMany).toHaveBeenCalledWith({
+        where: { id: orderId, status: { in: ['CONFIRMED', 'PENDING_PAYMENT'] } },
+        data: { status: 'PAID' },
+      });
+      expect(prisma.orderEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ orderId, event: 'ORDER_STATUS_CHANGED_TO_PAID' }),
+      });
+    });
+
+    it('should keep the money on record when the order was not waiting for it', async () => {
+      prisma.order.updateMany.mockResolvedValue({ count: 0 });
+      const body = text(charge);
+      expect((await send(body, sign(body)).expect(200)).body).toEqual({ status: 'success' });
+      expect(prisma.payment.updateMany).toHaveBeenCalled();
+      expect(prisma.orderEvent.create).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -174,6 +226,7 @@ describe('Paystack payments', () => {
       prisma.payment.updateMany.mockResolvedValue({ count: 0 });
       const body = text(charge);
       expect((await send(body, sign(body)).expect(200)).body).toEqual({ status: 'already_processed' });
+      expect(prisma.order.updateMany).not.toHaveBeenCalled();
     });
 
     it.each([

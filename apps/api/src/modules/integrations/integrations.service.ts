@@ -7,7 +7,7 @@ import {
   OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { PaymentStatus } from '@prisma/client';
+import { OrderStatus, PaymentStatus } from '@prisma/client';
 import { UNPAID_ORDER_STATUSES } from '@amana/core';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../db/prisma.service';
@@ -18,6 +18,8 @@ import { z } from 'zod';
 import { PaymentMethod, type StartPaymentDto } from './dto/start-payment.dto';
 
 const KOBO_PER_NAIRA = 100;
+// A buyer who comes back within this time continues the same checkout, which can only be paid once
+const CHECKOUT_REUSE_MS = 60 * 60 * 1000;
 const RECEIVED_STATUSES = [PaymentStatus.PAID, PaymentStatus.PARTIALLY_PAID, PaymentStatus.IN_ESCROW, PaymentStatus.SETTLED];
 
 const PAYSTACK_CHANNELS: Record<PaymentMethod, string[]> = {
@@ -27,6 +29,7 @@ const PAYSTACK_CHANNELS: Record<PaymentMethod, string[]> = {
   [PaymentMethod.BANK_TRANSFER]: ['bank', 'bank_transfer'],
 };
 
+const openCheckoutSchema = z.object({ authorizationUrl: z.string().url() });
 const startReplySchema = z.object({ data: z.object({ authorization_url: z.string().url() }) });
 const eventSchema = z.object({ event: z.string() });
 const chargeSchema = z.object({
@@ -76,6 +79,11 @@ export class IntegrationsService implements OnModuleInit {
     };
   }
 
+  // The first allowed origin is the buyer app
+  private webAppUrl() {
+    return (process.env.ALLOWED_ORIGINS?.split(',')[0]?.trim() || 'http://localhost:3000').replace(/\/$/, '');
+  }
+
   // Paystack signs the exact bytes it sends with the account's secret key
   isSignedByPaystack(rawBody: Buffer, signature?: string): boolean {
     const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -98,15 +106,25 @@ export class IntegrationsService implements OnModuleInit {
         totalAmount: true,
         currency: true,
         buyer: { select: { email: true } },
-        payments: { where: { status: { in: RECEIVED_STATUSES } }, select: { id: true }, take: 1 },
+        payments: {
+          where: { status: { in: [...RECEIVED_STATUSES, PaymentStatus.PENDING] } },
+          select: { status: true, externalReference: true, gatewayMetadata: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+        },
       },
     });
     if (!order) throw new NotFoundException('Order not found');
-    if (order.payments.length > 0) throw new BadRequestException('This order has already been paid');
+    if (order.payments.some(({ status }) => status !== PaymentStatus.PENDING)) throw new BadRequestException('This order has already been paid');
     if (!UNPAID_ORDER_STATUSES.some((status) => status === order.status)) {
       throw new BadRequestException('This order is not waiting for payment');
     }
     if (!process.env.PAYSTACK_SECRET_KEY) throw new ServiceUnavailableException('Payments are not available yet');
+
+    const open = order.payments[0];
+    const openCheckout = openCheckoutSchema.safeParse(open?.gatewayMetadata);
+    if (open && openCheckout.success && Date.now() - open.createdAt.getTime() < CHECKOUT_REUSE_MS) {
+      return { authorizationUrl: openCheckout.data.authorizationUrl, reference: open.externalReference };
+    }
 
     // Saved first, so that a confirmation always has a payment to match
     const reference = `amana-${crypto.randomUUID()}`;
@@ -133,12 +151,19 @@ export class IntegrationsService implements OnModuleInit {
               channels: PAYSTACK_CHANNELS[paymentMethod],
               reference,
               metadata: { orderId },
+              callback_url: `${this.webAppUrl()}/dashboard/orders/${orderId}/pay`,
             },
           },
           process.env.PAYSTACK_SECRET_KEY,
         ),
       );
-      return { authorizationUrl: reply.data.authorization_url, reference };
+      const authorizationUrl = reply.data.authorization_url;
+      // Conditional, so that a confirmation that has already arrived is not overwritten
+      await this.prisma.payment.updateMany({
+        where: { id: payment.id, status: PaymentStatus.PENDING },
+        data: { gatewayMetadata: { authorizationUrl } },
+      });
+      return { authorizationUrl, reference };
     } catch (error) {
       await this.prisma.payment.update({ where: { id: payment.id }, data: { status: PaymentStatus.FAILED } });
       this.logger.error(`Payment ${reference} could not be started`, error);
@@ -146,7 +171,7 @@ export class IntegrationsService implements OnModuleInit {
     }
   }
 
-  // Records the money. Moving the order on belongs to the buyer payment work (AM-020).
+  // Records the money and moves the order to Paid
   async confirmPaystackPayment(message: unknown) {
     const { event } = eventSchema.parse(message);
     if (event !== 'charge.success') return { status: 'ignored' };
@@ -162,16 +187,38 @@ export class IntegrationsService implements OnModuleInit {
       return { status: 'ignored' };
     }
 
-    // Conditional, so that two copies of a message arriving together are counted once. A start that looked
-    // failed to us can still have reached Paystack.
-    const { count } = await this.prisma.payment.updateMany({
-      where: { id: payment.id, status: { in: [PaymentStatus.PENDING, PaymentStatus.FAILED] } },
-      data: {
-        status: PaymentStatus.PAID,
-        gatewayMetadata: { transactionId: String(data.id), channel: data.channel, paidAt: data.paid_at },
-      },
+    return this.prisma.$transaction(async (tx) => {
+      // Conditional, so that two copies of a message arriving together are counted once. A start that looked
+      // failed to us can still have reached Paystack.
+      const received = await tx.payment.updateMany({
+        where: { id: payment.id, status: { in: [PaymentStatus.PENDING, PaymentStatus.FAILED] } },
+        data: {
+          status: PaymentStatus.PAID,
+          gatewayMetadata: { transactionId: String(data.id), channel: data.channel, paidAt: data.paid_at },
+        },
+      });
+      if (received.count === 0) return { status: 'already_processed' };
+
+      const order = await tx.order.updateMany({
+        where: { id: payment.orderId, status: { in: [...UNPAID_ORDER_STATUSES] } },
+        data: { status: OrderStatus.PAID },
+      });
+      if (order.count === 0) {
+        // The money is real, so it stays recorded: the order was paid twice, or cancelled before the payment arrived
+        this.logger.error(`Payment ${data.reference} arrived for an order that was not waiting for it. Finance must check it.`);
+        return { status: 'success' };
+      }
+
+      await tx.orderEvent.create({
+        data: {
+          orderId: payment.orderId,
+          actorId: 'SYSTEM',
+          event: `ORDER_STATUS_CHANGED_TO_${OrderStatus.PAID}`,
+          metadata: { newStatus: OrderStatus.PAID, paymentId: payment.id },
+        },
+      });
+      return { status: 'success' };
     });
-    return { status: count === 0 ? 'already_processed' : 'success' };
   }
 
   async makeExternalApiCall(
