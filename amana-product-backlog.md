@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 15 P0 · 23 P1 · 14 P2 · 1 P3
+**Open tasks:** 15 P0 · 22 P1 · 12 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 31
+**Built, waiting for someone else to check:** 34
 
 ---
 
@@ -157,14 +157,14 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | UX-06 | 🟠 P1 | M | **Home page that explains and reassures** | No Sign In link, no explanation of how Amana works, and no contact. | Visitors understand the service, can sign in and can reach support. | DRD 2.1 | 🔄 Built, except a support contact |
 | UX-07 | 🟠 P1 | S | **Trust messages where decisions are made** | Escrow and vetting are not mentioned at quote approval or on bundles. | DRD 5.1 wording appears on approval, payment and bundle pages. | PRD 4, DRD 5.1 | 🔄 Built, needs a check |
 | UX-08 | 🟠 P1 | M | **Step-by-step request form** | One long form, with no progress, review or confirmation page. | Four steps, a review, then a confirmation with ID and expected reply time. | DRD 2.1 | 🔄 Built, except file uploads (AM-027) and a support contact |
-| UX-09 | 🟠 P1 | M | **Lists that fit a phone** | Tables are cut off, hiding price and status. | Key details show as cards on phones. | DRD 1 | ⬜ |
+| UX-09 | 🟠 P1 | M | **Lists that fit a phone** | Tables are cut off, hiding price and status. | Key details show as cards on phones. | DRD 1 | 🔄 Built, needs a check |
 | UX-10 | 🟠 P1 | S | **Tell people when something fails** | Most admin pages show an empty list when loading fails, and failed changes show nothing. | Every failure shows a clear message and a retry. | DRD 5.2 | 🔄 Built, needs a check |
 | UX-11 | 🟠 P1 | S | **Confirm status changes** | Requests, quotes and disputes change at one click. Orders and vendors ask first. | All status changes ask first. | DRD 1 | 🔄 Built, needs a check |
 | UX-12 | 🟠 P1 | S | **Support and FAQ page** | No support contact anywhere in the app. | Page linked from every menu. | DRD 3.1, Launch C2–C3 | ⬜ |
 | UX-13 | 🟡 P2 | S | **Plain words instead of codes** | Statuses now read as words. IDs still show as 9c900714. | Readable statuses and short references, such as AM-1042. | DRD 1 | ⬜ |
 | UX-14 | 🟡 P2 | S | **Keep the menu on every page** | It disappears on the new request, request detail and profile pages. | Same menu throughout. | DRD 3.1 | 🔄 Built, needs a check |
-| UX-15 | 🟡 P2 | S | **Accessibility basics** | Many filters have no label, tap targets are as small as 17px, and some pages have two main headings. | Labels on all fields and tap targets of at least 44px. | DRD 6 | ⬜ |
-| UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | ⬜ |
+| UX-15 | 🟡 P2 | S | **Accessibility basics** | Many filters have no label, tap targets are as small as 17px, and some pages have two main headings. | Labels on all fields and tap targets of at least 44px. | DRD 6 | 🔄 Built, needs a check |
+| UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | 🔄 Built, needs a check |
 | UX-17 | 🟡 P2 | S | **App icons** | The install icons do not exist, so the app cannot be installed properly on Android. | App installs with the Amana icon. | Launch E22 | 🔄 Built, needs a check |
 | UX-18 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | 🔄 Built, needs a check |
 | UX-19 | 🟠 P1 | S | **Sign out on a phone for buyers** | The only Sign out button is in the sidebar, which buyers do not get on a phone. | Buyers can sign out from their profile on any device. | PRD 3.1 | 🔄 Built, needs a check |
