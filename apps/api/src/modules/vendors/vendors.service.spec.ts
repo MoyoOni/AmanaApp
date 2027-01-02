@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { VendorsService } from './vendors.service';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
-import { Vendor, VendorDocument, ProcurementCategory } from '@prisma/client';
+import { Vendor, ProcurementCategory } from '@prisma/client';
 
 describe('VendorsService', () => {
   let vendorsService: VendorsService;
@@ -111,49 +111,6 @@ describe('VendorsService', () => {
     it('should allow the owner', async () => {
       jest.spyOn(prismaService.vendor, 'findUnique').mockResolvedValue({ userId: 'user-1' } as Vendor);
       await expect(vendorsService.assertOwnedBy('vendor-id', 'user-1')).resolves.toBeUndefined();
-    });
-  });
-
-  describe('submitDocument', () => {
-    it('should submit a document for a vendor', async () => {
-      const mockVendor = {
-        id: 'vendor-id',
-        legalName: 'Test Vendor',
-      };
-
-      const documentData = {
-        documentType: 'CAC Certificate',
-        fileUrl: 'https://example.com/doc.pdf',
-        fileName: 'cac-certificate.pdf',
-      };
-
-      const expectedDocument = {
-        id: 'doc-id',
-        vendorId: 'vendor-id',
-        label: 'CAC Certificate',
-        fileUrl: 'https://example.com/doc.pdf',
-        fileType: 'pdf',
-        uploadedAt: new Date(),
-      };
-
-      jest.spyOn(prismaService.vendor, 'findUnique').mockResolvedValue(mockVendor as Vendor);
-      jest.spyOn(prismaService.vendorDocument, 'create').mockResolvedValue(expectedDocument as VendorDocument);
-
-      const result = await vendorsService.submitDocument('vendor-id', documentData);
-
-      expect(result).toEqual(expectedDocument);
-      expect(prismaService.vendor.findUnique).toHaveBeenCalledWith({
-        where: { id: 'vendor-id' },
-      });
-      expect(prismaService.vendorDocument.create).toHaveBeenCalledWith({
-        data: {
-          vendorId: 'vendor-id',
-          label: 'CAC Certificate',
-          fileUrl: 'https://example.com/doc.pdf',
-          fileType: 'pdf',
-          uploadedAt: expect.any(Date),
-        },
-      });
     });
   });
 });

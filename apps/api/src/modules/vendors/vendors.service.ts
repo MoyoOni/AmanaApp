@@ -142,39 +142,6 @@ export class VendorsService {
     return updatedVendor;
   }
 
-  async updateVendorStatus(id: string, newStatus: VendorStatus, updatedBy: string) {
-    const vendor = await this.prisma.vendor.findUnique({
-      where: { id },
-    });
-
-    if (!vendor) {
-      throw new Error(`Vendor ${id} not found`);
-    }
-
-    const updatedVendor = await this.prisma.vendor.update({
-      where: { id },
-      data: {
-        status: newStatus,
-      },
-    });
-
-    // Create an audit log entry for the status change
-    await this.prisma.auditLog.create({
-      data: {
-        actorId: updatedBy,
-        action: 'UPDATE_VENDOR_STATUS',
-        resource: 'VENDOR',
-        resourceId: id,
-        metadata: {
-          previousStatus: vendor.status,
-          newStatus,
-        },
-      },
-    });
-
-    return updatedVendor;
-  }
-
   async getVendorPerformance(vendorId: string) {
     const vendor = await this.prisma.vendor.findUnique({
       where: { id: vendorId },
@@ -248,33 +215,6 @@ export class VendorsService {
       disputeRate: parseFloat(disputeRate.toFixed(2)),
       totalOrders: acceptedQuotes,
     };
-  }
-
-  async submitDocument(vendorId: string, documentData: {
-    documentType: string;
-    fileUrl: string;
-    fileName: string;
-    description?: string;
-  }) {
-    const vendor = await this.prisma.vendor.findUnique({
-      where: { id: vendorId },
-    });
-
-    if (!vendor) {
-      throw new Error(`Vendor ${vendorId} not found`);
-    }
-
-    const document = await this.prisma.vendorDocument.create({
-      data: {
-        vendorId,
-        label: documentData.documentType, // Using 'label' field instead of 'type' to match schema
-        fileUrl: documentData.fileUrl,
-        fileType: documentData.fileName.split('.').pop() || 'unknown', // Extract file extension as type
-        uploadedAt: new Date(),
-      },
-    });
-
-    return document;
   }
 
   // Advanced Vendor Management Features

@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
 import { DELIVERY_PROOF_TYPES, orderStatusesByHand, QUOTE_STAFF_STEPS, REQUEST_STAFF_STEPS, REQUEST_STATUS_FOR_ORDER } from '@amana/core';
 import { EVENTS_FOR_ORDER_STATUS, NotificationsService } from '../notifications/notifications.service';
+import { VettingService } from '../vendors/vetting.service';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
 import type { ListOrdersDto, ListQuotesDto, ListRequestsDto, ListVendorsDto } from './dto/list-query.dto';
 import {
@@ -14,6 +15,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly vetting: VettingService,
   ) {}
 
   async getDashboardStats() {
@@ -79,7 +81,7 @@ export class AdminService {
     const [data, total] = await Promise.all([
       this.prisma.quote.findMany({
         where,
-        omit: { rejectionReason: false },
+        omit: { rejectionReason: false, changeRequest: false },
         include: {
           request: { include: { buyer: { select: { name: true } } } },
           vendor: { select: { legalName: true } },
@@ -99,7 +101,7 @@ export class AdminService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const quote = await tx.quote.findUnique({ where: { id: quoteId }, select: { status: true, requestId: true } });
+      const quote = await tx.quote.findUnique({ where: { id: quoteId }, select: { status: true, requestId: true, vendorId: true } });
       if (!quote) throw new NotFoundException('Quote not found');
       const nextStatuses: readonly string[] = QUOTE_STAFF_STEPS[quote.status];
       const { count } = nextStatuses.includes(status)
@@ -116,6 +118,9 @@ export class AdminService {
       await tx.statusChange.create({
         data: { requestId: quote.requestId, quoteId, actorId, fromStatus: quote.status, toStatus: status },
       });
+      if (status === QuoteStatus.DRAFT && quote.vendorId) {
+        await this.notifications.tellVendor(tx, quote.vendorId, 'QUOTE_RETURNED', `/vendor/quotes/${quoteId}`);
+      }
       return tx.quote.findUnique({ where: { id: quoteId } });
     });
   }
@@ -141,11 +146,13 @@ export class AdminService {
 
   async updateVendorStatus(vendorId: string, status: string, updatedBy: string) {
     return this.prisma.$transaction(async (tx) => {
+      if (status === VendorStatus.APPROVED) await this.vetting.assertReadyForApproval(tx, vendorId);
       const vendor = await tx.vendor.update({
         where: { id: vendorId },
-        data: { status: status as VendorStatus },
+        data: { status: status as VendorStatus, ...(status === VendorStatus.APPROVED && { vettingNote: null }) },
       });
       await this.grantVendorRole(tx, vendor, updatedBy);
+      if (status === VendorStatus.APPROVED) await this.notifications.tellVendor(tx, vendorId, 'VENDOR_APPROVED', '/apply');
       return vendor;
     });
   }
@@ -342,7 +349,8 @@ export class AdminService {
         JOIN "quotes" q ON r."id" = q."requestId"
         WHERE r."status" != 'DRAFT'
       `,
-      this.prisma.order.count({ where: { status: OrderStatus.DISPUTED } }),
+      // Also those settled since, whose orders have moved on
+      this.prisma.order.count({ where: { disputes: { some: {} } } }),
       this.prisma.order.groupBy({
         by: ['buyerId'],
         _count: { id: true },

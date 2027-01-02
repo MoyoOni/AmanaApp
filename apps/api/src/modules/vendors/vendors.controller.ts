@@ -52,19 +52,8 @@ export class RegisterVendorDto {
   description?: string;
 }
 
+// The name and the CAC and tax numbers were checked by staff, so only Amana can change those
 export class UpdateVendorProfileDto {
-  @IsString()
-  @IsOptional()
-  legalName?: string;
-
-  @IsString()
-  @IsOptional()
-  cacNumber?: string;
-
-  @IsString()
-  @IsOptional()
-  tin?: string;
-
   @IsString()
   @IsOptional()
   contactName?: string;
@@ -104,19 +93,15 @@ export class VendorsController {
     private readonly bankDetailsService: BankDetailsService,
   ) {}
 
+  // For staff who register a vendor on their behalf, so the profile does not belong to them
   @Post('register')
-  @ApiOperation({ summary: 'Register as a vendor' })
-  async register(@Body() registerDto: RegisterVendorDto, @CurrentUser() user: AuthUser) {
-    // Convert string categories to enum values
-    const categories = registerDto.categories.map((cat: string) => cat as ProcurementCategory);
-    
-    // Staff register vendors on someone else's behalf, so the profile must not belong to them
-    const isStaff = user.role === UserRole.ADMIN || user.role === UserRole.FINANCE;
-
-    return await this.vendorsService.registerVendor({
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Register a vendor (Admin only)' })
+  async register(@Body() registerDto: RegisterVendorDto) {
+    return this.vendorsService.registerVendor({
       ...registerDto,
-      categories,
-    }, isStaff ? undefined : user.id);
+      categories: registerDto.categories.map((cat: string) => cat as ProcurementCategory),
+    });
   }
 
   @Get()

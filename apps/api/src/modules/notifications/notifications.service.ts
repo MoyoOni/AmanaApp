@@ -4,7 +4,7 @@ import type { z } from 'zod';
 
 import { PrismaService } from '../../db/prisma.service';
 import { MessageSender } from './message-sender.service';
-import { type MessageText, ORDER_MESSAGES, REQUEST_MESSAGES, STAFF_MESSAGES } from './messages';
+import { type MessageText, ORDER_MESSAGES, REQUEST_MESSAGES, STAFF_MESSAGES, VENDOR_MESSAGES } from './messages';
 import { payloadSchema } from './payload';
 
 const LIST_SIZE = 50;
@@ -17,6 +17,8 @@ type StaffEvent = keyof typeof STAFF_MESSAGES;
 
 const STAFF_PAGES: Partial<Record<StaffEvent, string>> = {
   DISPUTE_OPENED: '/admin/disputes',
+  DISPUTE_REPLY: '/admin/disputes',
+  REFUND_AGREED: '/admin/finance',
   UNEXPECTED_PAYMENT: '/admin/finance',
 };
 
@@ -61,6 +63,15 @@ export class NotificationsService {
       await this.save(db, 'INVITED_TO_QUOTE', userIds, REQUEST_MESSAGES.INVITED_TO_QUOTE(ref), '/vendor/requests');
     }
     if (events.staff) await this.saveForStaff(db, events.staff, ref, `/admin/requests/${requestId}`);
+  }
+
+  async tellVendor(db: Db, vendorId: string, event: keyof typeof VENDOR_MESSAGES, href: string) {
+    const vendor = await db.vendor.findUnique({ where: { id: vendorId }, select: { userId: true } });
+    if (vendor?.userId) await this.save(db, event, [vendor.userId], VENDOR_MESSAGES[event], href);
+  }
+
+  async tellStaffAboutVendor(db: Db, vendorId: string, legalName: string) {
+    await this.saveForStaff(db, 'VENDOR_APPLIED', legalName, `/admin/vendors/${vendorId}`);
   }
 
   async list(userId: string) {

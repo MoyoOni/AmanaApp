@@ -32,7 +32,7 @@ export const ORDER_MESSAGES = {
   }),
   DELIVERY_COMPLETED: (ref: string) => ({
     title: `Order ${ref} has been delivered`,
-    body: 'If anything is missing or wrong, please write to us from your order page.',
+    body: 'If anything is missing or wrong, please report it from your order page.',
     isSms: true,
   }),
   DELIVERY_APPROVED: (ref: string) => ({
@@ -67,6 +67,7 @@ export const ORDER_MESSAGES = {
     body: 'Open the order in Amana to see its status.',
     isSms: true,
   }),
+  DISPUTE_REPLY: (ref: string) => ({ title: `Amana wrote to you about the problem on order ${ref}`, body: 'Open the order to read it and reply.' }),
   ORDER_REPLY: (ref: string) => ({ title: `Amana wrote to you about order ${ref}`, body: 'Open the order to read the message.' }),
 } satisfies Record<string, (ref: string) => MessageText>;
 
@@ -81,14 +82,24 @@ export const REQUEST_MESSAGES = {
   }),
 } satisfies Record<string, (ref: string) => MessageText>;
 
+export const VENDOR_MESSAGES = {
+  QUOTE_RETURNED: { title: 'Amana sent a quote back to you for changes', body: 'Open the quote to see what to change, then send it again.' },
+  VENDOR_APPROVED: { title: 'Your vendor application is approved', body: 'Open your vendor pages and add your bank details, so that we can pay you.' },
+  VENDOR_INFO_NEEDED: { title: 'Amana needs something more for your vendor application', body: 'Open your application to see what is missing.' },
+} satisfies Record<string, MessageText>;
+
 // Shown in the app only
 export const STAFF_MESSAGES = {
   REQUEST_SUBMITTED: { role: UserRole.ADMIN, title: 'New request', body: 'It is ready for review.' },
   QUOTE_RECEIVED: { role: UserRole.ADMIN, title: 'A vendor sent a quote', body: 'Check it before you share it with the buyer.' },
   QUOTE_REJECTED: { role: UserRole.ADMIN, title: 'The buyer rejected a quote', body: 'Their reason is on the request.' },
+  QUOTE_CHANGES_ASKED: { role: UserRole.ADMIN, title: 'The buyer asked for changes to a quote', body: 'Read them and send the quote back to the vendor.' },
   REQUEST_CANCELLED: { role: UserRole.ADMIN, title: 'The buyer cancelled their request', body: 'It needs no more work.' },
   BUYER_WROTE: { role: UserRole.ADMIN, title: 'The buyer wrote to us', body: 'Open the conversation to reply.' },
   DISPUTE_OPENED: { role: UserRole.ADMIN, title: 'A dispute was opened', body: 'It needs a first review.' },
+  DISPUTE_REPLY: { role: UserRole.ADMIN, title: 'There is a reply on a dispute', body: 'Open the dispute to read it.' },
+  REFUND_AGREED: { role: UserRole.FINANCE, title: 'A dispute was settled with a refund', body: 'Make the agreed refund. The vendor is paid only after it.' },
+  VENDOR_APPLIED: { role: UserRole.ADMIN, title: 'New vendor application', body: 'It is ready to be checked.' },
   UNEXPECTED_PAYMENT: {
     role: UserRole.FINANCE,
     title: 'A payment arrived for an order that was not waiting for it',
