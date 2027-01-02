@@ -107,6 +107,7 @@ export class AuthController {
   }
 
   @Post('mfa/setup/verify')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Confirm MFA setup with first OTP code' })
   confirmMfaSetup(@CurrentUser() user: AuthUser, @Body() dto: VerifyMfaSetupDto) {
@@ -114,6 +115,7 @@ export class AuthController {
   }
 
   @Post('mfa/disable')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Disable MFA (requires valid OTP code to confirm)' })
   disableMfa(@CurrentUser() user: AuthUser, @Body() dto: VerifyMfaSetupDto) {

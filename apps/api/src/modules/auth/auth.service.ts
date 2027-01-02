@@ -1,6 +1,7 @@
 import {
   Injectable,
   ConflictException,
+  ForbiddenException,
   UnauthorizedException,
   NotFoundException,
   BadRequestException,
@@ -24,6 +25,7 @@ import type { LoginDto } from './dto/login.dto';
 const BCRYPT_ROUNDS = 10;
 const RESET_TOKEN_TTL_SECONDS = 30 * 60; // 30 minutes
 const MFA_PENDING_TTL_SECONDS = 5 * 60; // 5 minutes
+const isMfaMandatory = (role: UserRole) => role === UserRole.ADMIN || role === UserRole.FINANCE;
 
 @Injectable()
 export class AuthService {
@@ -73,7 +75,7 @@ export class AuthService {
     assertAccountAccess(user);
 
     // E30: MFA enforcement for Admin and Finance roles
-    const requiresMfaForRole = user.role === UserRole.ADMIN || user.role === UserRole.FINANCE;
+    const requiresMfaForRole = isMfaMandatory(user.role);
     const hasMfaEnabled = user.mfaEnabled && user.mfaSecret;
     
     if (requiresMfaForRole && !hasMfaEnabled) {
@@ -274,6 +276,7 @@ export class AuthService {
   async disableMfa(userId: string, code: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, omit: { mfaSecret: false } });
     if (!user.mfaEnabled || !user.mfaSecret) throw new BadRequestException('MFA is not enabled');
+    if (isMfaMandatory(user.role)) throw new ForbiddenException('Your role requires two-factor authentication');
 
     const valid = await this.isValidMfaCode(code, user.mfaSecret);
     if (!valid) throw new UnauthorizedException('Invalid MFA code');

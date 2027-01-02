@@ -192,6 +192,15 @@ describe('AuthService', () => {
       expect(prismaMock.user.update).not.toHaveBeenCalled();
     });
 
+    it('lets buyers turn MFA off, but not staff', async () => {
+      await service.disableMfa('user-1', '123456');
+      expect(prismaMock.user.update).toHaveBeenCalledTimes(1);
+
+      prismaMock.user.findUniqueOrThrow.mockResolvedValue({ ...mfaUser, role: 'FINANCE' });
+      await expect(service.disableMfa('user-1', '123456')).rejects.toThrow('Your role requires');
+      expect(prismaMock.user.update).toHaveBeenCalledTimes(1);
+    });
+
     it('accepts the right code', async () => {
       await expect(service.login({ ...credentials, mfaCode: '123456' })).resolves.toHaveProperty('accessToken');
       await expect(service.completeMfaLogin('token', '123456')).resolves.toHaveProperty('accessToken');
