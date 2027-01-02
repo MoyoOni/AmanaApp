@@ -14,8 +14,8 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 | Status | Features | Meaning |
 |---|---|---|
 | ✅ Works | 3 | Usable on screen today |
-| 🔄 Partly | 53 | Some of it exists, but it cannot be relied on yet |
-| ⬜ Not built | 35 | Nothing a user can use |
+| 🔄 Partly | 54 | Some of it exists, but it cannot be relied on yet |
+| ⬜ Not built | 34 | Nothing a user can use |
 
 **What works:** sign-up, creating a request, including drafts and edits, a vendor creating a quote, a buyer approving it, the order and its pages, staff moving orders through their steps, delivery status with its history, and bundles.
 
@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 15 P0 · 17 P1 · 10 P2 · 1 P3
+**Open tasks:** 15 P0 · 17 P1 · 9 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 40
+**Built, waiting for someone else to check:** 41
 
 ---
 
@@ -139,7 +139,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-052 | 🟡 P2 | M | **Fee settings** | Commission rates are written in the code. | Finance can change rates by category, with history. | PRD 3.7 | ⬜ |
 | AM-053 | 🟡 P2 | L | **Agent screens** | Agents have no screens. | New Request, Collect Payment and View Projects, with SMS receipts. Needs AM-005. | PRD 3.12, DRD 2.5 | ⬜ |
 | AM-054 | 🟡 P2 | L | **Work offline** | There is no offline message, saved form or sync. | A request filled in offline is sent when the connection returns. | PRD 3.2, DRD 2.1 | ⬜ |
-| AM-055 | 🟡 P2 | M | **Bundle pages by tier** | No detail page, item list, add-ons or Basic/Standard/Pro layout. | Matches DRD 2.2. | PRD 3.3, DRD 2.2 | ⬜ |
+| AM-055 | 🟡 P2 | M | **Bundle pages by tier** | No detail page, item list, add-ons or Basic/Standard/Pro layout. | Matches DRD 2.2. | PRD 3.3, DRD 2.2 | 🔄 Built, needs a check |
 | AM-056 | 🟡 P2 | M | **Link bundles to vendors and regions** | Not in the data model. | Staff can set a vendor pool per bundle. | PRD 3.3 | ⬜ |
 | AM-057 | 🟡 P2 | S | **Two-factor settings for buyers and vendors** | The Manage link on the profile leads to "page not found". | Users can turn it on and off. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-058 | 🟡 P2 | M | **Map pin for delivery** | The fields exist, but there is no map. | Buyer can drop a pin. | PRD 3.2 | ⬜ |
@@ -346,8 +346,8 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
 | 🟠 **P1** | Bundle creation tools for ops team | ✅ | Create, edit and remove work |
-| 🟠 **P1** | Category-specific bundle templates & customization | ⬜ | AM-055 |
-| 🟠 **P1** | Price range and specification standards | 🔄 | Price range only; AM-055 |
+| 🟠 **P1** | Category-specific bundle templates & customization | 🔄 | Built; AM-055 |
+| 🟠 **P1** | Price range and specification standards | 🔄 | Built, not checked; AM-055 |
 | 🟠 **P1** | Vendor assignment for bundle fulfillment | ⬜ | AM-056 |
 | 🟠 **P1** | Marketing and promotion tools for bundles | ⬜ | AM-059 |
 | 🟠 **P1** | Buyer browsing and selection interface | 🔄 | Browse works, select does not; AM-045 |
