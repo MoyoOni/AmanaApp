@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 9 P0 · 15 P1 · 7 P2 · 1 P3
+**Open tasks:** 9 P0 · 19 P1 · 11 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 51
+**Built, waiting for someone else to check:** 52
 
 ---
 
@@ -49,7 +49,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 | D-01 | **Do vendor quotes go straight to the buyer, or does Amana choose 1–3 first?** | BRD and PRD say Amana curates. DRD says vendors send to buyers. The code sends directly. | **Decided 2 Jan 2027:** Amana curates. DRD 2.4 still says vendors send to buyers and needs updating. | Product | AM-032 |
 | D-02 | **Can vendors see all matching requests, or only ones assigned to them?** | BRD 4.4 says matching requests; DRD 2.4 says assigned ones. | **Decided 2 Jan 2027:** assigned only, for the MVP. BRD 4.4 still says matching requests and needs updating. | Product, Ops | AM-004, AM-030 |
 | D-03 | **When does an order exist: at approval or after payment?** | PRD says at approval. The Runbook says after payment. | **Decided 2 Jan 2027:** at approval. Work starts only after payment: an unpaid order cannot be shipped or show progress. Runbook 3.3 still says after payment and needs updating. | Product, Finance | AM-020 |
-| D-04 | **What are the fees, and who sees them?** | Code uses construction 3%, AV 7%, solar 5% + ₦25,000, other 5%. No document confirms these. Fit-out is unclear: 5% or 6%. | Finance confirms a rate table. | Finance | AM-020, AM-047, AM-052 |
+| D-04 | **What are the fees, and who sees them?** | Code uses construction 3%, AV 7%, solar 5% + ₦25,000, other 5%. No document confirms these. Fit-out is unclear: 5% or 6%. | **Decided 2 Jan 2027, for now:** fit-outs pay 5%, and every fee comes out of the vendor's payout, so the buyer pays the quoted price. Finance still needs to confirm the other rates. | Finance | AM-020, AM-047, AM-052 |
 | D-05 | **Do we confirm phone numbers at sign-up?** | The architecture says a code is sent; the PRD does not require it; the code does not. | Yes, once SMS works. | Product | AM-040, AM-044 |
 | D-06 | **When is escrow released, and in how many parts?** | BRD says by milestones. No milestones are defined. | One release after verified delivery for the MVP. | Finance, Legal | AM-021 |
 | D-07 | **Is UnityFund part of this release?** | BRD and PRD say later. Part of it is already live in the API. | Later. **Decided for now:** investing is switched off. When it returns is still open. | Founders, Legal | AM-006 |
@@ -58,6 +58,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 | D-10 | **Which admin app do we keep?** | There are two; only the one in `apps/web` works. | Keep `apps/web`, remove `apps/admin`. | Engineering | ENG-06 |
 | D-11 | **What are the dispute time limits?** | 72 hours, 7 days and 14 days all appear. | First reply in 4 hours, resolved in 7 days. | Ops | AM-035 |
 | D-12 | **Which categories open first?** | The PRD limits the MVP to construction, AV, solar and fit-outs. The app offers all seven. | Hide the others until vendors are ready. | Founders, Ops | AM-030 |
+| D-13 | **What should Amana look like?** | The DRD sets the tone (serious but warm), navy with an amber accent, and nothing more. There is no mock-up, logo or brand guide. | Choose one of a few directions before redesigning any page. Fix the faults in UX-19 first, because they apply to any design. | Founders, Design | UX-18, UX-23 to UX-26 |
 
 ---
 
@@ -73,7 +74,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 6. UX-02 and UX-03 Phone menus, and the right home page for each role
 7. AM-025 and AM-023 Full quote details and the buyer Orders page
 
-Then finish payments (AM-020), once D-04 is decided.
+Then finish payments (AM-020).
 
 ### Milestone 1: Make it safe
 
@@ -101,7 +102,7 @@ Then finish payments (AM-020), once D-04 is decided.
 
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
-| AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment does not move the order. | Buyer sees a summary with fees and the escrow message, pays, and the order becomes Paid. Needs D-04. Before launch, also support Paystack's newer `Paystack-Signature` header. | PRD 3.6–3.7 | ⬜ |
+| AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment does not move the order. | Buyer sees a summary and the escrow message, pays the quoted price, and the order becomes Paid. Before launch, also support Paystack's newer `Paystack-Signature` header. | PRD 3.6–3.7 | ⬜ |
 | AM-021 | 🔴 P0 | L | **Escrow release and vendor payout** | Finance can prepare a payout, but nothing releases, sends or records it. | Finance releases after verified delivery; payment records and history are saved. Needs D-06. | PRD 3.7, Runbook 3.4 | ⬜ |
 | AM-022 | 🔴 P0 | M | **Record refunds** | The refund route calls the payment provider but never updates the payment or order. | Full and partial refunds update both, with a limit on the total refunded. | PRD 3.7 | ⬜ |
 | AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | 🔄 Built, needs a check |
@@ -128,7 +129,7 @@ Then finish payments (AM-020), once D-04 is decided.
 | AM-044 | 🟠 P1 | S | **Fix phone numbers at sign-up** | The form suggests `+234 801 234 5678`, which the API refuses because of the spaces. | Common Nigerian formats work and are saved one way. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-045 | 🟠 P1 | S | **Make "Use This Bundle" work** | The button opens an empty request form. | The form is filled in and the bundle is linked to the request. | PRD 3.3, DRD 2.2 | 🔄 Built, needs a check |
 | AM-046 | 🟠 P1 | L | **Vendor application, profile and vetting** | The API can register a vendor, but there is no screen, document step or vetting checklist. | A vendor applies, adds bank details and documents, and staff vet them. | PRD 3.5, Runbook 3.6 | ⬜ |
-| AM-047 | 🟠 P1 | S | **Correct the fit-out commission** | The 6% rate is stored under `OFFICE_FITOUT`, but the category is `RETAIL_FITOUT`, so 5% is charged. | Rate matches D-04. | PRD 3.7 | ⬜ |
+| AM-047 | 🟠 P1 | S | **Correct the fit-out commission** | The 6% rate is stored under `OFFICE_FITOUT`, but the category is `RETAIL_FITOUT`, so 5% is charged. | Rate matches D-04. | PRD 3.7 | 🔄 Built, needs a check |
 
 ### Milestone 3: Grow
 
@@ -166,6 +167,15 @@ Then finish payments (AM-020), once D-04 is decided.
 | UX-15 | 🟡 P2 | S | **Accessibility basics** | Many filters have no label, tap targets are as small as 17px, and some pages have two main headings. | Labels on all fields and tap targets of at least 44px. | DRD 6 | 🔄 Built, needs a check |
 | UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | 🔄 Built, needs a check |
 | UX-17 | 🟡 P2 | S | **App icons** | The install icons do not exist, so the app cannot be installed properly on Android. | App installs with the Amana icon. | Launch E22 | 🔄 Built, needs a check |
+| UX-18 | 🟠 P1 | L | **New visual design** | The app is tidy but generic: every page is white boxes on grey, and nothing looks like Amana. | One chosen direction, written down as a short design guide, then applied to buyer, vendor and staff pages. Needs D-13. | DRD 4 | ⬜ |
+| UX-19 | 🟠 P1 | S | **Fix visual faults** | On a laptop the budget is cut off on the buyer dashboard, and the buyer on the staff one. Titles run into prices in the staff quote list. All five vendor menu items have the same icon. Dates mix 02/01/2027 and 2 Jan 2027. Staff lists show FLEXIBLE. | Nothing is cut off or overlaps, each menu item has its own icon, and dates and codes read the same way everywhere. | DRD 1 | ⬜ |
+| UX-20 | 🟠 P1 | M | **Dashboards that show what to do next** | They lead with totals. A buyer with quotes ready finds that request last in the list, looking like all the others. | Buyers see quotes to review and payments due first, vendors see requests to quote with deadlines, and staff see what is waiting. Totals come after. | DRD 3.3 | ⬜ |
+| UX-21 | 🟠 P1 | M | **Compare quotes side by side** | Quotes are stacked in full at the bottom of the request, below its details and address. On a phone, buyers scroll back and forth to compare. | Price, delivery and terms of each quote are seen together, near the top, with the items one tap away. | DRD 2.1, PRD 3.6 | ⬜ |
+| UX-22 | 🟠 P1 | S | **Show where a request or order is** | Each page shows one status word. Buyers cannot see which steps are done or what comes next. | Steps from request to delivery, with the current one marked and who acts next. | DRD 1 | ⬜ |
+| UX-23 | 🟡 P2 | S | **One page header** | There are three header styles, often two or three titles on one page, and Back is a filled button that competes with the main action. | One title per page, Back as a quiet link, and one filled button for the main action. | DRD 4.4 | ⬜ |
+| UX-24 | 🟡 P2 | M | **Shorter lists on phones** | Each card repeats up to seven labels, so about two requests fit on a screen. | Title, status and the key figure show first, without labels, and the whole card opens the item. | DRD 1 | ⬜ |
+| UX-25 | 🟡 P2 | S | **Colours that carry meaning** | Most statuses share one teal, category and timing look like statuses, and the amber accent is almost unused. | Colour separates waiting, needs you, done and problem. Amber marks the thing to act on. | DRD 4.2 | ⬜ |
+| UX-26 | 🟡 P2 | M | **Home page and bundles that build trust** | No pictures, and emoji stand in for icons. Bundles look the same as any other box. | Real pictures, drawn icons and a clear first step. Needs photos and a logo. | DRD 2.1, 2.2 | ⬜ |
 | UX-18 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | 🔄 Built, needs a check |
 | UX-19 | 🟠 P1 | S | **Sign out on a phone for buyers** | The only Sign out button is in the sidebar, which buyers do not get on a phone. | Buyers can sign out from their profile on any device. | PRD 3.1 | 🔄 Built, needs a check |
 
