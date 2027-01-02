@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { keptAmount } from '@amana/core';
 import { PrismaService } from '../../db/prisma.service';
 import { PaymentStatus } from '@prisma/client';
 import { SUBMITTED_REQUESTS } from '../requests/submitted-requests';
@@ -97,16 +98,16 @@ export class ReportingService {
         status: { in: [PaymentStatus.PAID, PaymentStatus.SETTLED] },
         createdAt: dateFilter,
       },
-      include: { order: true },
+      include: { order: true, refunds: { select: { amount: true, status: true } } },
     });
 
     const dailyRevenue = payments.reduce((acc: Record<string, number>, payment) => {
       const date = payment.createdAt.toISOString().split('T')[0] ?? '';
-      acc[date] = (acc[date] ?? 0) + payment.amount;
+      acc[date] = (acc[date] ?? 0) + keptAmount(payment);
       return acc;
     }, {});
 
-    const totalRevenue = payments.reduce((sum, payment) => sum + payment.amount, 0);
+    const totalRevenue = payments.reduce((sum, payment) => sum + keptAmount(payment), 0);
     return { totalRevenue, dailyRevenue, payments, count: payments.length };
   }
 

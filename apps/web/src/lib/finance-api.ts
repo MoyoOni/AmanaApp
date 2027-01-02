@@ -1,10 +1,26 @@
-import type { PaymentStatus } from '@amana/core';
+import type { PaymentStatus, RefundStatus } from '@amana/core';
 
 import { apiClient } from './api-client';
 
+export interface Refund {
+  id: string;
+  amount: number;
+  reason: string;
+  status: keyof typeof RefundStatus;
+  createdAt: string;
+  requestedBy: { name: string };
+}
+
+// isReceived is false while it is not clear whether Paystack has the refund
+interface RefundProgress {
+  status: keyof typeof RefundStatus;
+  isReceived: boolean;
+}
+
 export interface Payment {
   id: string;
-  order: { number: number };
+  order: { number: number; payout: { id: string } | null };
+  refunds: Refund[];
   amount: number;
   currency: string;
   status: PaymentStatus;
@@ -27,6 +43,8 @@ export interface PayoutDue {
   currency: string;
   vendorName: string | null;
   bankDetails: { bankName: string | null; accountNo: string | null; accountName: string | null } | null;
+  orderTotal: number;
+  // The order total, or what is left of it after refunds
   grossAmount: number;
   amanaFee: number;
   netVendorPayout: number;
@@ -44,8 +62,17 @@ export const financeApi = {
   },
 
   // The latest 50 payments
-  getRecentPayments(status?: string): Promise<Payment[]> {
-    return apiClient.get(`/finance/payments${status ? `?status=${status}` : ''}`);
+  getRecentPayments({ status, order }: { status?: string; order?: string }): Promise<Payment[]> {
+    const query = new URLSearchParams({ ...(status && { status }), ...(order && { order }) });
+    return apiClient.get(`/finance/payments?${query}`);
+  },
+
+  requestRefund(data: { paymentId: string; amount: number; reason: string }): Promise<RefundProgress> {
+    return apiClient.post('/finance/refunds', data);
+  },
+
+  checkRefund(id: string): Promise<RefundProgress> {
+    return apiClient.post(`/finance/refunds/${id}/check`);
   },
 
   getEscrowTotals(): Promise<EscrowTotal[]> {

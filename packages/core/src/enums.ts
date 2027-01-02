@@ -138,6 +138,13 @@ export enum PaymentStatus {
   FAILED = 'FAILED',
 }
 
+// Refund lifecycle
+export enum RefundStatus {
+  PENDING = 'PENDING',
+  PROCESSED = 'PROCESSED',
+  FAILED = 'FAILED',
+}
+
 // Vendor vetting lifecycle
 export enum VendorStatus {
   APPLIED = 'APPLIED',

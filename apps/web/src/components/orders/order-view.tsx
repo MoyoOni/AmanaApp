@@ -63,6 +63,8 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
 
   if (!order) return <LoadState isLoading={isLoading} what="this order" onRetry={refetch} />;
 
+  const hasRefund = order.payments.some(({ refunds }) => refunds.length > 0);
+
   return (
     <div className="space-y-6">
       <Card className="p-4 sm:p-6">
@@ -107,11 +109,21 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
         ) : (
           <ul className="space-y-2">
             {order.payments.map((payment) => (
-              <li key={payment.id} className="flex justify-between items-center gap-4 text-sm">
-                <span>
-                  {formatNgn(payment.amount)} <span className="text-gray-500">on {formatDate(payment.createdAt)}</span>
-                </span>
-                <RequestStatusBadge status={payment.status} />
+              <li key={payment.id} className="space-y-2 text-sm">
+                <div className="flex justify-between items-center gap-4">
+                  <span>
+                    {formatNgn(payment.amount)} <span className="text-gray-500">on {formatDate(payment.createdAt)}</span>
+                  </span>
+                  <RequestStatusBadge status={payment.status} />
+                </div>
+                {payment.refunds.map((refund) => (
+                  <p key={refund.id} className="font-medium">
+                    Refund of {formatNgn(refund.amount)}{' '}
+                    <span className="font-normal text-gray-600">
+                      started on {formatDate(refund.createdAt)}, {refund.status === 'PROCESSED' ? 'sent' : 'in progress'}
+                    </span>
+                  </p>
+                ))}
               </li>
             ))}
           </ul>
@@ -123,7 +135,7 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
           <h2 className="mb-3 text-2xl font-bold">Paid to you</h2>
           <p className="text-lg font-semibold">{formatNgn(order.payout.amount)}</p>
           <p className="text-sm text-gray-600 break-words">
-            Sent on {formatDate(order.payout.createdAt)} after Amana&rsquo;s 5% fee. Transfer reference: {order.payout.reference}
+            Sent on {formatDate(order.payout.createdAt)} after {hasRefund && 'the buyer’s refund and '}Amana&rsquo;s 5% fee. Transfer reference: {order.payout.reference}
           </p>
         </Card>
       )}

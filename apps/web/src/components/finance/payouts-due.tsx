@@ -68,7 +68,8 @@ function PayoutCard({ payout, onDone }: { payout: PayoutDue; onDone: () => Promi
     ['Bank', payout.bankDetails?.bankName],
     ['Account number', payout.bankDetails?.accountNo],
     ['Account name', payout.bankDetails?.accountName],
-    ['Order total', formatNgn(payout.grossAmount)],
+    ['Order total', formatNgn(payout.orderTotal)],
+    ...(payout.grossAmount < payout.orderTotal ? [['Left after refunds', formatNgn(payout.grossAmount)]] : []),
     ['Amana’s fee', formatNgn(payout.amanaFee)],
   ];
 

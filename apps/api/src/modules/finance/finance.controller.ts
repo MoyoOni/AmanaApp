@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards, Res, BadRequestException, ParseEnumPipe } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards, Res, BadRequestException } from '@nestjs/common';
 import { Response } from 'express';
 import { FinanceService } from './finance.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -6,14 +6,20 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
+import { RefundsService } from '../integrations/refunds.service';
+import { PaymentFilterDto } from './dto/payment-filter.dto';
 import { ReleasePayoutDto } from './dto/release-payout.dto';
-import { PaymentStatus, UserRole } from '@prisma/client';
+import { RequestRefundDto } from './dto/request-refund.dto';
+import { UserRole } from '@prisma/client';
 
 @Controller('finance')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.FINANCE) // Extremely strict access
 export class FinanceController {
-  constructor(private readonly financeService: FinanceService) {}
+  constructor(
+    private readonly financeService: FinanceService,
+    private readonly refundsService: RefundsService,
+  ) {}
 
   @Get('fee-structure/:category')
   getCategoryFeeStructure() {
@@ -21,10 +27,8 @@ export class FinanceController {
   }
 
   @Get('payments')
-  getRecentPayments(
-    @Query('status', new ParseEnumPipe(PaymentStatus, { optional: true })) status?: PaymentStatus,
-  ) {
-    return this.financeService.getRecentPayments(status);
+  getRecentPayments(@Query() { status, order }: PaymentFilterDto) {
+    return this.financeService.getRecentPayments(status, order);
   }
 
   @Get('totals')
@@ -41,6 +45,19 @@ export class FinanceController {
   @Roles(UserRole.FINANCE)
   releasePayout(@Param('orderId') orderId: string, @Body() { reference }: ReleasePayoutDto, @CurrentUser() user: AuthUser) {
     return this.financeService.releasePayout(orderId, reference, user.id);
+  }
+
+  @Post('refunds')
+  @Roles(UserRole.FINANCE)
+  requestRefund(@Body() dto: RequestRefundDto, @CurrentUser() user: AuthUser) {
+    return this.refundsService.requestRefund(dto, user.id);
+  }
+
+  // For a refund whose outcome is not known yet
+  @Post('refunds/:id/check')
+  @Roles(UserRole.FINANCE)
+  checkRefund(@Param('id') id: string) {
+    return this.refundsService.checkRefund(id);
   }
 
   @Get('export/reconciliation')

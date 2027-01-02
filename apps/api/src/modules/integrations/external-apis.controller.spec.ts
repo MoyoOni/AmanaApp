@@ -15,6 +15,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 
 import { ExternalApisController } from './external-apis.controller';
 import { IntegrationsService } from './integrations.service';
+import { RefundsService } from './refunds.service';
 
 describe('Paystack payments', () => {
   const orderId = '0b1f2f2e-7a3b-4f0e-9d53-2f6b0b7f3a11';
@@ -42,6 +43,7 @@ describe('Paystack payments', () => {
       controllers: [ExternalApisController],
       providers: [
         IntegrationsService,
+        RefundsService,
         { provide: PrismaService, useValue: prisma },
         { provide: HttpService, useValue: http },
         { provide: APP_GUARD, useValue: signIn },
@@ -245,6 +247,15 @@ describe('Paystack payments', () => {
       prisma.payment.findUnique.mockResolvedValue(null);
       const body = text(charge);
       expect((await send(body, sign(body)).expect(200)).body).toEqual({ status: 'ignored' });
+    });
+
+    it('should only hear about refunds from Paystack', async () => {
+      const body = text({ transaction_reference: 'amana-1' }, 'refund.processed');
+      await send(body, 'abc').expect(401);
+      expect(prisma.payment.findUnique).not.toHaveBeenCalled();
+
+      prisma.payment.findUnique.mockResolvedValue({ refunds: [{ id: 'ref-1', status: 'PROCESSED' }] });
+      expect((await send(body, sign(body)).expect(200)).body).toEqual({ status: 'already_processed' });
     });
 
     it('should let Paystack try again when saving fails', async () => {

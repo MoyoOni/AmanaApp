@@ -246,60 +246,7 @@ export class IntegrationsService implements OnModuleInit {
       const msg = error instanceof Error ? error.message : 'Unknown error';
       // E37: Explicitly tag as Payment API to trigger critical Sentry routing
       this.logger.error(`External Payment API call failed: ${endpoint} - ${msg}`);
-      throw new BadRequestException(`External API call failed: ${msg}`);
+      throw new BadRequestException(`External API call failed: ${msg}`, { cause: error });
     }
-  }
-
-  /**
-   * Initiates a full or partial refund via the external payment provider.
-   * Satisfies F4 (Refunds) and E31 (Audit logs for refunds).
-   */
-  async processRefund(
-    actorId: string,
-    provider: 'paystack' | 'flutterwave',
-    transactionId: string,
-    amount?: number,
-    reason?: string
-  ) {
-    let result;
-
-    if (provider === 'paystack') {
-      result = await this.makeExternalApiCall(
-        'https://api.paystack.co/refund',
-        {
-          method: 'POST',
-          data: {
-            transaction: transactionId,
-            amount: amount ? amount * 100 : undefined, // Paystack uses kobo
-            merchant_note: reason,
-          },
-        },
-        process.env.PAYSTACK_SECRET_KEY
-      );
-    } else if (provider === 'flutterwave') {
-      result = await this.makeExternalApiCall(
-        `https://api.flutterwave.com/v3/transactions/${transactionId}/refund`,
-        {
-          method: 'POST',
-          data: { amount, comments: reason },
-        },
-        process.env.FLUTTERWAVE_SECRET_KEY
-      );
-    } else {
-      throw new BadRequestException(`Unsupported payment provider for refunds: ${provider}`);
-    }
-
-    // E31: Strict Audit tracking of financial refunds
-    await this.prisma.auditLog.create({
-      data: {
-        actorId,
-        action: 'REFUND_INITIATED',
-        resource: 'PAYMENT_TRANSACTION',
-        resourceId: transactionId,
-        metadata: { provider, amount, reason },
-      },
-    });
-
-    return result;
   }
 }

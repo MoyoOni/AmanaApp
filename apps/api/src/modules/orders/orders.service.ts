@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
 import { orderStatusesByHand, REQUEST_STATUS_FOR_ORDER, QUOTE_APPROVAL_REQUEST_STATUSES, UNPAID_ORDER_STATUSES } from '@amana/core';
-import { OrderStatus, Prisma, QuoteStatus, RequestStatus, UserRole } from '@prisma/client';
+import { OrderStatus, Prisma, QuoteStatus, RefundStatus, RequestStatus, UserRole } from '@prisma/client';
 
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
 import { earliestValidDate } from '../quotes/quote-validity';
@@ -135,7 +135,16 @@ export class OrdersService {
           omit: { pickupAddress: isBuyer },
           include: { events: { select: { status: true, createdAt: true }, orderBy: { createdAt: 'asc' } } },
         },
-        payments: { omit: { gatewayMetadata: !isStaff, externalReference: !isStaff, idempotencyKey: !isStaff } },
+        payments: {
+          omit: { gatewayMetadata: !isStaff, externalReference: !isStaff, idempotencyKey: !isStaff },
+          include: {
+            refunds: {
+              where: { status: { not: RefundStatus.FAILED } },
+              select: { id: true, amount: true, status: true, createdAt: true },
+              orderBy: { createdAt: 'asc' },
+            },
+          },
+        },
         disputes: true,
         events: true,
         // They may name people or hold prices that are not for the vendor

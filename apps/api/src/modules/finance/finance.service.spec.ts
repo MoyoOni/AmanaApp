@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceService } from './finance.service';
 import { PrismaService } from '../../db/prisma.service';
-import { ProcurementCategory, OrderStatus, Order, Prisma } from '@prisma/client';
+import { ProcurementCategory, OrderStatus, Order, Prisma, Refund } from '@prisma/client';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 describe('FinanceService', () => {
@@ -20,6 +20,7 @@ describe('FinanceService', () => {
               findMany: jest.fn(),
             },
             payment: { groupBy: jest.fn() },
+            refund: { findMany: jest.fn() },
           },
         },
       ],
@@ -50,12 +51,18 @@ describe('FinanceService', () => {
     });
   });
 
-  it('should total escrow payments by status and currency', async () => {
+  it('should total escrow payments by status and currency, with partial refunds moved to Refunded', async () => {
     const groupBy = prisma.payment.groupBy as unknown as jest.Mock;
     groupBy.mockResolvedValue([{ status: 'PAID', currency: 'NGN', _sum: { amount: 5000 }, _count: 2 }]);
 
+    jest.spyOn(prisma.refund, 'findMany').mockResolvedValue([
+      { amount: 1000, payment: { status: 'PAID', currency: 'NGN' } },
+      { amount: 500, payment: { status: 'PAID', currency: 'NGN' } },
+    ] as unknown as Refund[]);
+
     await expect(service.getEscrowTotals()).resolves.toEqual([
-      { status: 'PAID', currency: 'NGN', amount: 5000, count: 2 },
+      { status: 'PAID', currency: 'NGN', amount: 3500, count: 2 },
+      { status: 'REFUNDED', currency: 'NGN', amount: 1500, count: 0 },
     ]);
     expect(groupBy).toHaveBeenCalledWith(expect.objectContaining({ where: { type: 'ESCROW' } }));
   });
@@ -73,9 +80,10 @@ describe('FinanceService', () => {
       quote: { vendor },
       disputes: [],
       events: [delivered],
-      payments: [{ id: 'pay-1', amount: 500000 }],
+      payments: [{ id: 'pay-1', amount: 500000, refunds: [] as object[] }],
     };
     const tx = {
+      $queryRaw: jest.fn(),
       order: { findUnique: jest.fn(), updateMany: jest.fn() },
       payout: { create: jest.fn() },
       payment: { updateMany: jest.fn() },
@@ -111,6 +119,15 @@ describe('FinanceService', () => {
       });
     });
 
+    it.each([
+      ['a partial refund', [{ amount: 100000, status: 'PROCESSED' }], 380000, 20000],
+      ['a refund that failed', [{ amount: 100000, status: 'FAILED' }], 475000, 25000],
+    ])('should pay what is left minus 5%% after %s', async (_name, refunds, amount, fee) => {
+      tx.order.findUnique.mockResolvedValue({ ...order, payments: [{ id: 'pay-1', amount: 500000, refunds }] });
+      await release();
+      expect(tx.payout.create).toHaveBeenCalledWith({ data: expect.objectContaining({ amount, fee }) });
+    });
+
     it('should not let the person who approved the delivery release the money', async () => {
       await expect(release('admin-1')).rejects.toThrow(ForbiddenException);
       expect(tx.payout.create).not.toHaveBeenCalled();
@@ -124,8 +141,9 @@ describe('FinanceService', () => {
       ['was marked Disputed', { events: [delivered, { event: 'ORDER_STATUS_CHANGED_TO_DISPUTED', actorId: 'admin-1' }] }, 'has been disputed'],
       ['has no record of the approval', { events: [] }, 'no record of who approved'],
       ['is not paid', { payments: [] }, 'does not match'],
-      ['is partly paid', { payments: [{ id: 'pay-1', amount: 499999 }] }, 'does not match'],
-      ['was paid twice', { payments: [...order.payments, { id: 'pay-2', amount: 500000 }] }, 'does not match'],
+      ['is partly paid', { payments: [{ id: 'pay-1', amount: 499999, refunds: [] }] }, 'does not match'],
+      ['was paid twice', { payments: [...order.payments, { id: 'pay-2', amount: 500000, refunds: [] }] }, 'does not match'],
+      ['has a refund in progress', { payments: [{ id: 'pay-1', amount: 500000, refunds: [{ amount: 1, status: 'PENDING' }] }] }, 'refund on this order is not finished'],
       ['has no vendor', { quote: { vendor: null } }, 'no complete bank details'],
       ...['bankName', 'bankAccountNo', 'bankAccountName'].map((field): [string, object, string] => [
         `has a vendor without ${field}`, { quote: { vendor: { ...vendor, [field]: null } } }, 'no complete bank details',
@@ -164,7 +182,7 @@ describe('FinanceService', () => {
   });
 
   describe('generateReconciliationCsv', () => {
-    it('should take the vendor name from the quote', async () => {
+    it('should take the vendor name from the quote, and refunds off the fee and payout', async () => {
       jest.spyOn(prisma.order, 'findMany').mockResolvedValue([
         {
           id: 'ord-1',
@@ -173,14 +191,25 @@ describe('FinanceService', () => {
           totalAmount: 100000,
           request: { category: ProcurementCategory.CONSTRUCTION },
           quote: { vendor: { legalName: 'Test Vendor Ltd' } },
+          payments: [{ amount: 100000, refunds: [] }],
+        },
+        {
+          id: 'ord-2',
+          createdAt: new Date('2026-05-02T00:00:00Z'),
+          status: OrderStatus.CLOSED,
+          totalAmount: 100000,
+          request: { category: ProcurementCategory.CONSTRUCTION },
+          quote: { vendor: { legalName: 'Test Vendor Ltd' } },
+          payments: [{ amount: 100000, refunds: [{ amount: 40000, status: 'PROCESSED' }] }],
         },
       ] as unknown as Order[]);
 
       const csv = await service.generateReconciliationCsv(new Date('2026-05-01'), new Date('2026-05-31'));
 
-      expect(csv.split('\n')[1]).toBe(
-        'ord-1,2026-05-01T00:00:00.000Z,CONSTRUCTION,"Test Vendor Ltd",100000,5000,95000,CLOSED',
-      );
+      expect(csv.split('\n').slice(1, 3)).toEqual([
+        'ord-1,2026-05-01T00:00:00.000Z,CONSTRUCTION,"Test Vendor Ltd",100000,5000,95000,CLOSED,0',
+        'ord-2,2026-05-02T00:00:00.000Z,CONSTRUCTION,"Test Vendor Ltd",100000,3000,57000,CLOSED,40000',
+      ]);
     });
   });
 });

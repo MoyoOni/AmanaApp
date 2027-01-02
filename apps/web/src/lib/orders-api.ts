@@ -1,4 +1,4 @@
-import { UNPAID_ORDER_STATUSES, type OrderStatus, type PaymentStatus, type ShipmentStatus } from '@amana/core';
+import { UNPAID_ORDER_STATUSES, type OrderStatus, type PaymentStatus, type RefundStatus, type ShipmentStatus } from '@amana/core';
 
 import { api } from './api';
 import type { SavedFile } from './files-api';
@@ -17,7 +17,13 @@ export interface Order {
 }
 
 export interface OrderDetail extends Order {
-  payments: { id: string; amount: number; status: keyof typeof PaymentStatus; createdAt: string }[];
+  payments: {
+    id: string;
+    amount: number;
+    status: keyof typeof PaymentStatus;
+    createdAt: string;
+    refunds: { id: string; amount: number; status: keyof typeof RefundStatus; createdAt: string }[];
+  }[];
   shipments: {
     id: string;
     status: keyof typeof ShipmentStatus;

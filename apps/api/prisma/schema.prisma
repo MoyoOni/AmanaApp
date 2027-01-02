@@ -30,6 +30,7 @@ model User {
   vendorProfile Vendor?
   statusChanges StatusChange[]
   payouts       Payout[]
+  refunds       Refund[]
 
   @@map("users")
 }
@@ -350,8 +351,28 @@ model Payment {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
   order             Order         @relation(fields: [orderId], references: [id])
+  refunds           Refund[]
 
   @@map("payments")
+}
+
+// Money sent back to the buyer through Paystack. Saved before Paystack is asked, so that none goes unrecorded.
+model Refund {
+  id            String       @id @default(uuid())
+  paymentId     String
+  amount        Int
+  reason        String
+  status        RefundStatus @default(PENDING)
+  // Paystack's number for it. Empty until Paystack has confirmed that it received the request.
+  externalId    String?      @unique
+  requestedById String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  payment       Payment      @relation(fields: [paymentId], references: [id])
+  requestedBy   User         @relation(fields: [requestedById], references: [id])
+
+  @@index([paymentId])
+  @@map("refunds")
 }
 
 model Dispute {
@@ -511,6 +532,12 @@ enum PaymentStatus {
   IN_ESCROW
   SETTLED
   REFUNDED
+  FAILED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
   FAILED
 }
 

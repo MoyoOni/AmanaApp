@@ -27,6 +27,10 @@ export const BUYER_VENDOR_VIEW = {
   select: { id: true, legalName: true },
 } satisfies Prisma.VendorDefaultArgs;
 
+// Makes other work on the same order's money wait until this transaction ends
+export const lockOrder = (tx: Pick<Prisma.TransactionClient, '$queryRaw'>, orderId: string) =>
+  tx.$queryRaw`SELECT 1 FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
+
 @Injectable()
 export class PrismaService extends PrismaClient<typeof clientOptions> implements OnModuleInit, OnModuleDestroy {
   constructor() {

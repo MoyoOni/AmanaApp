@@ -1,9 +1,13 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
-import { OrderStatus, PaymentStatus, Prisma, RequestStatus } from '@prisma/client';
+import { keptAmount } from '@amana/core';
+import { lockOrder, PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
+import { OrderStatus, PaymentStatus, Prisma, RefundStatus, RequestStatus } from '@prisma/client';
 
 const DELIVERED_EVENT = `ORDER_STATUS_CHANGED_TO_${OrderStatus.DELIVERED}`;
 const DISPUTED_EVENT = `ORDER_STATUS_CHANGED_TO_${OrderStatus.DISPUTED}`;
+
+const HELD_STATUSES = [PaymentStatus.PAID, PaymentStatus.IN_ESCROW];
+const REFUND_AMOUNTS = { select: { amount: true, status: true } } satisfies Prisma.Payment$refundsArgs;
 
 const PAYOUT_DETAILS = {
   quote: { select: { vendor: { omit: WITH_BANK_DETAILS } } },
@@ -14,8 +18,8 @@ const PAYOUT_DETAILS = {
     orderBy: { createdAt: 'desc' },
   },
   payments: {
-    where: { type: 'ESCROW', status: { in: [PaymentStatus.PAID, PaymentStatus.IN_ESCROW] } },
-    select: { id: true, amount: true },
+    where: { type: 'ESCROW', status: { in: HELD_STATUSES } },
+    select: { id: true, amount: true, refunds: REFUND_AMOUNTS },
   },
 } satisfies Prisma.OrderInclude;
 
@@ -26,6 +30,16 @@ const NO_BANK_DETAILS = 'The vendor has no complete bank details';
 
 const findApprover = ({ events }: Pick<PayoutOrder, 'events'>) => events.find(({ event }) => event === DELIVERED_EVENT)?.actorId ?? null;
 
+type PaymentWithRefunds = Parameters<typeof keptAmount>[0];
+
+const sumKept = (payments: PaymentWithRefunds[]) => payments.reduce((sum, payment) => sum + keptAmount(payment), 0);
+
+// What the vendor's money is worked out from: the order total, or what is left of it after refunds
+function payableAmount({ totalAmount, payments }: { totalAmount: number; payments: PaymentWithRefunds[] }) {
+  const isRefunded = payments.some((payment) => keptAmount(payment) < payment.amount);
+  return isRefunded ? Math.min(totalAmount, sumKept(payments)) : totalAmount;
+}
+
 function findPayoutProblem(order: PayoutOrder): string | null {
   const { vendor } = order.quote;
   if (order.status !== OrderStatus.DELIVERED) return NOT_DELIVERED;
@@ -34,7 +48,11 @@ function findPayoutProblem(order: PayoutOrder): string | null {
     return 'This order has been disputed. Finance must review the payout manually.';
   }
   if (!findApprover(order)) return 'There is no record of who approved this delivery';
-  if (order.payments.reduce((sum, { amount }) => sum + amount, 0) !== order.totalAmount) {
+  if (order.payments.some(({ refunds }) => refunds.some(({ status }) => status === RefundStatus.PENDING))) {
+    return 'A refund on this order is not finished yet';
+  }
+  const received = order.payments.reduce((sum, { amount }) => sum + amount, 0);
+  if (received < order.totalAmount || sumKept(order.payments) > order.totalAmount) {
     return 'The money received does not match the order total';
   }
   if (!vendor?.bankName || !vendor.bankAccountNo || !vendor.bankAccountName) return NO_BANK_DETAILS;
@@ -77,7 +95,11 @@ export class FinanceService {
    */
   async getPayoutsDue() {
     const orders = await this.prisma.order.findMany({
-      where: { status: OrderStatus.DELIVERED },
+      where: {
+        status: OrderStatus.DELIVERED,
+        // Nothing is owed to the vendor once the buyer has everything back
+        OR: [{ payments: { some: { status: { in: HELD_STATUSES } } } }, { payments: { none: { status: PaymentStatus.REFUNDED } } }],
+      },
       include: PAYOUT_DETAILS,
       orderBy: { updatedAt: 'asc' },
     });
@@ -89,7 +111,8 @@ export class FinanceService {
         currency: order.currency,
         vendorName: vendor?.legalName ?? null,
         bankDetails: vendor && { bankName: vendor.bankName, accountNo: vendor.bankAccountNo, accountName: vendor.bankAccountName },
-        ...this.calculateOrderFees(order.totalAmount),
+        ...this.calculateOrderFees(payableAmount(order)),
+        orderTotal: order.totalAmount,
         approvedById: findApprover(order),
         problem: findPayoutProblem(order),
       };
@@ -103,6 +126,8 @@ export class FinanceService {
   async releasePayout(orderId: string, reference: string, releasedById: string) {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // So that a refund cannot start while the money is being released
+        await lockOrder(tx, orderId);
         const order = await tx.order.findUnique({ where: { id: orderId }, include: PAYOUT_DETAILS });
         if (!order) throw new NotFoundException('Order not found');
         const problem = findPayoutProblem(order);
@@ -120,7 +145,7 @@ export class FinanceService {
         });
         if (closed.count === 0) throw new BadRequestException(NOT_DELIVERED);
 
-        const { amanaFee, netVendorPayout } = this.calculateOrderFees(order.totalAmount);
+        const { amanaFee, netVendorPayout } = this.calculateOrderFees(payableAmount(order));
         const payout = await tx.payout.create({
           data: {
             orderId,
@@ -158,12 +183,18 @@ export class FinanceService {
     }
   }
 
-  async getRecentPayments(status?: PaymentStatus) {
+  async getRecentPayments(status?: PaymentStatus, orderNumber?: number) {
     return this.prisma.payment.findMany({
-      where: { status },
+      where: { status, order: { number: orderNumber } },
       // Gateway metadata can hold the buyer's phone number
       omit: { gatewayMetadata: true, idempotencyKey: true },
-      include: { order: { select: { number: true } } },
+      include: {
+        order: { select: { number: true, payout: { select: { id: true } } } },
+        refunds: {
+          select: { id: true, amount: true, reason: true, status: true, createdAt: true, requestedBy: { select: { name: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
@@ -176,12 +207,22 @@ export class FinanceService {
       _sum: { amount: true },
       _count: true,
     });
-    return groups.map(({ status, currency, _sum, _count }) => ({
-      status,
-      currency,
-      amount: _sum.amount ?? 0,
-      count: _count,
-    }));
+    const totals = groups.map(({ status, currency, _sum, _count }) => ({ status, currency, amount: _sum.amount ?? 0, count: _count }));
+
+    // A payment that is refunded in part keeps its status, so the money that went back is moved here
+    const partRefunds = await this.prisma.refund.findMany({
+      where: { status: RefundStatus.PROCESSED, payment: { type: 'ESCROW', status: { not: PaymentStatus.REFUNDED } } },
+      select: { amount: true, payment: { select: { status: true, currency: true } } },
+    });
+    for (const { amount, payment } of partRefunds) {
+      const find = (status: PaymentStatus) => totals.find((total) => total.status === status && total.currency === payment.currency);
+      const from = find(payment.status);
+      if (from) from.amount -= amount;
+      const refunded = find(PaymentStatus.REFUNDED);
+      if (refunded) refunded.amount += amount;
+      else totals.push({ status: PaymentStatus.REFUNDED, currency: payment.currency, amount, count: 0 });
+    }
+    return totals;
   }
 
   /**
@@ -193,17 +234,18 @@ export class FinanceService {
       where: {
         createdAt: { gte: startDate, lte: endDate },
       },
-      include: { request: true, quote: { include: { vendor: true } } }
+      include: { request: true, quote: { include: { vendor: true } }, payments: { select: { amount: true, refunds: REFUND_AMOUNTS }, where: { status: { in: [...HELD_STATUSES, PaymentStatus.SETTLED, PaymentStatus.REFUNDED] } } } }
     });
 
-    let csv = 'OrderID,Date,Category,Vendor,GrossAmount,AmanaFee,NetPayout,Status\n';
+    let csv = 'OrderID,Date,Category,Vendor,GrossAmount,AmanaFee,NetPayout,Status,Refunded\n';
     
     for (const order of orders) {
       const category = order.request?.category || 'UNKNOWN';
       const vendorName = order.quote.vendor?.legalName ? `"${order.quote.vendor.legalName}"` : 'Unknown';
-      const breakdown = this.calculateOrderFees(order.totalAmount);
+      const breakdown = this.calculateOrderFees(payableAmount(order));
+      const refunded = order.payments.reduce((sum, payment) => sum + payment.amount - keptAmount(payment), 0);
       
-      csv += `${order.id},${order.createdAt.toISOString()},${category},${vendorName},${breakdown.grossAmount},${breakdown.amanaFee},${breakdown.netVendorPayout},${order.status}\n`;
+      csv += `${order.id},${order.createdAt.toISOString()},${category},${vendorName},${order.totalAmount},${breakdown.amanaFee},${breakdown.netVendorPayout},${order.status},${refunded}\n`;
     }
     
     return csv;
