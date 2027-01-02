@@ -5,7 +5,7 @@ import { CreateRequestDto } from './create-request.dto';
 
 // A draft can be incomplete, so its text may be empty. Everything is checked when it is submitted.
 export class SaveDraftDto extends PartialType(
-  PickType(CreateRequestDto, ['category', 'subCategory', 'urgency', 'budgetMin', 'budgetMax', 'bundleId']),
+  PickType(CreateRequestDto, ['id', 'category', 'subCategory', 'urgency', 'budgetMin', 'budgetMax', 'bundleId']),
 ) {
   @IsString()
   @IsOptional()
@@ -29,4 +29,4 @@ export class SaveDraftDto extends PartialType(
 }
 
 // The bundle is set when the request is first saved
-export class UpdateDraftDto extends OmitType(SaveDraftDto, ['bundleId']) {}
+export class UpdateDraftDto extends OmitType(SaveDraftDto, ['id', 'bundleId']) {}

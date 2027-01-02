@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
 import { useQuery } from '@tanstack/react-query';
 import { requestsApi } from '@/lib/queries';
+import { WaitingRequests } from '@/components/requests/waiting-requests';
 import { RequestStatusBadge } from '@/components/ui/status';
 import Link from 'next/link';
 import { formatBudget, categoryLabel, requestTitle, urgencyLabel } from '@/lib/status';
@@ -51,6 +52,8 @@ export default function MyRequestsPage() {
         title="My Requests" 
         action={{ label: 'New Request', href: '/requests/new' }} 
       />
+
+      <WaitingRequests />
 
       <div className="mt-6">
         {isLoading ? (

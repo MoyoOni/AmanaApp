@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ProcurementCategory, QuoteStatus, RequestStatus, RequestUrgency } from '@prisma/client';
+import { Prisma, ProcurementCategory, QuoteStatus, RequestStatus, RequestUrgency } from '@prisma/client';
 
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
 import { BLOCKED_VENDOR_STATUSES } from '../auth/account-access';
@@ -20,22 +20,35 @@ const requestFields = (dto: UpdateDraftDto) => ({
   budgetMax: dto.budgetMax ?? null,
 });
 
+// The first attempt arrived, but its reply did not
+const isAlreadySaved = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+
 @Injectable()
 export class RequestsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(buyerId: string, dto: CreateRequestDto) {
     await this.assertBundleOffered(dto.bundleId);
-    return this.prisma.request.create({
-      data: { ...requestFields(dto), buyerId, bundleId: dto.bundleId, status: RequestStatus.SUBMITTED },
-    });
+    try {
+      return await this.prisma.request.create({
+        data: { id: dto.id, ...requestFields(dto), buyerId, bundleId: dto.bundleId, status: RequestStatus.SUBMITTED },
+      });
+    } catch (error) {
+      if (dto.id && isAlreadySaved(error)) return this.update(dto.id, buyerId, dto);
+      throw error;
+    }
   }
 
   async createDraft(buyerId: string, dto: SaveDraftDto) {
     await this.assertBundleOffered(dto.bundleId);
-    return this.prisma.request.create({
-      data: { ...requestFields(dto), buyerId, bundleId: dto.bundleId, status: RequestStatus.DRAFT },
-    });
+    try {
+      return await this.prisma.request.create({
+        data: { id: dto.id, ...requestFields(dto), buyerId, bundleId: dto.bundleId, status: RequestStatus.DRAFT },
+      });
+    } catch (error) {
+      if (dto.id && isAlreadySaved(error)) return this.updateDraft(dto.id, buyerId, dto);
+      throw error;
+    }
   }
 
   async updateDraft(id: string, buyerId: string, dto: UpdateDraftDto) {

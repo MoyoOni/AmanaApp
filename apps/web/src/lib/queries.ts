@@ -38,6 +38,8 @@ export const authApi = {
 // ─── Requests ────────────────────────────────────────────────────────────────
 
 export interface CreateRequestPayload {
+  // Chosen by the sender, so that sending again cannot create a second request
+  id?: string;
   category: ProcurementCategory;
   subCategory?: string;
   description: string;
@@ -55,13 +57,13 @@ export const requestsApi = {
     api.post<RequestDetail>('/requests', data).then((r) => r.data),
 
   // Saves the changes and, if the request is still a draft, submits it
-  update: (id: string, data: Omit<CreateRequestPayload, 'bundleId'>) =>
+  update: (id: string, data: Omit<CreateRequestPayload, 'id' | 'bundleId'>) =>
     api.put<RequestDetail>(`/requests/${id}`, data).then((r) => r.data),
 
   createDraft: (data: Partial<CreateRequestPayload>) =>
     api.post<RequestDetail>('/requests/drafts', data).then((r) => r.data),
 
-  updateDraft: (id: string, data: Partial<Omit<CreateRequestPayload, 'bundleId'>>) =>
+  updateDraft: (id: string, data: Partial<Omit<CreateRequestPayload, 'id' | 'bundleId'>>) =>
     api.put<RequestDetail>(`/requests/drafts/${id}`, data).then((r) => r.data),
 
   list: () => api.get<RequestDetail[]>('/requests').then((r) => r.data),

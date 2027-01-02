@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,8 +16,9 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
-import { requestsApi } from '@/lib/queries';
 import { categoryLabel, formatBudget, urgencyLabel, readableCode, requestRef } from '@/lib/status';
+import { useIsOffline } from '@/lib/use-is-offline';
+import { isUnreachable, keepWaiting, removeWaiting, sendRequest, signedInUserId, type WaitingRequest } from '@/lib/waiting-requests';
 import type { RequestDetail } from '@/types';
 
 // The API refuses longer descriptions
@@ -86,14 +87,19 @@ interface RequestFormProps {
   request?: RequestDetail;
   bundle?: Bundle;
   addOns?: BundleAddOn[];
+  // One that was filled in offline and is not sent yet
+  waiting?: WaitingRequest;
 }
 
-export function RequestForm({ request, bundle, addOns }: RequestFormProps) {
+export function RequestForm({ request, bundle, addOns, waiting }: RequestFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState<RequestDetail | null>(null);
+  const [kept, setKept] = useState<WaitingRequest | null>(null);
+  const isOffline = useIsOffline();
+  const newId = useRef<string | null>(null);
   const isSubmitted = request?.status === RequestStatus.SUBMITTED;
   const {
     register,
@@ -101,47 +107,59 @@ export function RequestForm({ request, bundle, addOns }: RequestFormProps) {
     trigger,
     getValues,
     formState: { errors },
-  } = useForm<FormData>({ resolver: zodResolver(requestSchema), defaultValues: startingValues(request, bundle, addOns) });
+  } = useForm<FormData>({ resolver: zodResolver(requestSchema), defaultValues: waiting?.values ?? startingValues(request, bundle, addOns) });
 
-  const save = async (action: () => Promise<RequestDetail>, done: (saved: RequestDetail) => void) => {
+  const save = async (data: FormData, isDraft: boolean, done: (saved: RequestDetail) => void) => {
+    const ownerId = signedInUserId();
+    if (!ownerId) return router.push('/login');
+    newId.current ??= crypto.randomUUID();
+    const item: WaitingRequest = {
+      id: waiting?.id ?? request?.id ?? newId.current,
+      ownerId,
+      isNew: waiting?.isNew ?? !request,
+      isDraft,
+      // The usual reason for a refusal is a bundle that is no longer offered
+      bundleId: waiting ? (waiting.refusedBecause ? undefined : waiting.bundleId) : bundle?.id,
+      values: data,
+    };
     setSaving(true);
     try {
-      const saved = await action();
+      const saved = await sendRequest(item);
+      removeWaiting(item.id);
       await queryClient.invalidateQueries();
       done(saved);
     } catch (error) {
-      toast.error(errorMessage(error, 'Your request could not be saved. Please try again.'));
+      // Staff may start the review before a change to a submitted request arrives, so that is not kept for later
+      if (isUnreachable(error) && !isSubmitted) {
+        keepWaiting(item);
+        setKept(item);
+      } else {
+        toast.error(errorMessage(error, 'Your request could not be saved. Please try again.'));
+      }
     } finally {
       setSaving(false);
     }
   };
 
   const submit = handleSubmit((data) =>
-    save(
-      () => (request ? requestsApi.update(request.id, data) : requestsApi.create({ ...data, bundleId: bundle?.id })),
-      (saved) => {
-        if (isSubmitted) {
-          toast.success('Your changes are saved.');
-          router.push(`/requests/${saved.id}`);
-        } else {
-          setSubmitted(saved);
-        }
-      },
-    ),
+    save(data, false, (saved) => {
+      if (isSubmitted) {
+        toast.success('Your changes are saved.');
+        router.push(`/requests/${saved.id}`);
+      } else {
+        setSubmitted(saved);
+      }
+    }),
   );
 
-  const saveDraft = () => {
-    const data = getValues();
-    return save(
-      () => (request ? requestsApi.updateDraft(request.id, data) : requestsApi.createDraft({ ...data, bundleId: bundle?.id })),
-      () => {
-        toast.success('Draft saved. You can finish it from My Requests.');
-        router.push('/dashboard/requests');
-      },
-    );
-  };
+  const saveDraft = () =>
+    save(getValues(), true, () => {
+      toast.success('Draft saved. You can finish it from My Requests.');
+      router.push('/dashboard/requests');
+    });
 
   if (submitted) return <Confirmation request={submitted} />;
+  if (kept) return <KeptForLater isDraft={kept.isDraft} />;
 
   const values = getValues();
   const sections = [
@@ -163,6 +181,11 @@ export function RequestForm({ request, bundle, addOns }: RequestFormProps) {
 
   return (
     <Card className="p-4 sm:p-6 mt-6">
+      {isOffline && !isSubmitted && (
+        <p role="status" className="mb-6 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          You’re offline – we’ll send this request as soon as you reconnect.
+        </p>
+      )}
       <div className="mb-6">
         <p className="text-sm text-gray-500">
           Step {step + 1} of {STEPS.length}
@@ -303,6 +326,26 @@ export function RequestForm({ request, bundle, addOns }: RequestFormProps) {
           </Button>
         </div>
       </form>
+    </Card>
+  );
+}
+
+function KeptForLater({ isDraft }: { isDraft: boolean }) {
+  return (
+    <Card className="p-6 mt-6 text-center" role="status">
+      <h2 className="text-xl font-semibold">{isDraft ? 'Draft saved on this device' : 'Request saved on this device'}</h2>
+      <p className="mt-3">
+        {isDraft
+          ? 'You’re offline – we’ll save this draft to your account as soon as you reconnect.'
+          : 'You’re offline – we’ll send this request as soon as you reconnect.'}
+      </p>
+      <p className="mt-3 text-sm text-gray-500">If you close Amana, open it again once you have a connection.</p>
+      <Link
+        href="/dashboard/requests"
+        className="mt-6 inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark"
+      >
+        Go to My Requests
+      </Link>
     </Card>
   );
 }

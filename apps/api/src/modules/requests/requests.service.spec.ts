@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { ProcurementCategory } from '@prisma/client';
+import { Prisma, ProcurementCategory } from '@prisma/client';
 
 import { PrismaService } from '../../db/prisma.service';
 
@@ -54,6 +54,42 @@ describe('RequestsService', () => {
 
     expect(prisma.request.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ buyerId: 'buyer-1', description: 'Speakers', deliveryCity: '', status: 'DRAFT' }),
+    });
+  });
+
+  describe('when the same request is sent again', () => {
+    const id = '0b6f3f0e-6f0e-4b57-9f43-0d2f0f6d8a11';
+
+    beforeEach(() => {
+      prisma.bundle.count.mockResolvedValue(1);
+      prisma.request.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: '6' }),
+      );
+    });
+
+    it('should save it over the first one instead of creating a second', async () => {
+      prisma.request.updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
+      prisma.request.findFirst.mockResolvedValue({ id });
+
+      await expect(service.create('buyer-1', { ...dto, id })).resolves.toEqual({ id });
+      expect(prisma.request.updateMany).toHaveBeenLastCalledWith({
+        where: { id, buyerId: 'buyer-1', status: 'SUBMITTED' },
+        data: expect.objectContaining({ description: 'Speakers' }),
+      });
+    });
+
+    it('should do the same for a draft', async () => {
+      prisma.request.updateMany.mockResolvedValue({ count: 1 });
+      prisma.request.findFirst.mockResolvedValue({ id });
+
+      await expect(service.createDraft('buyer-1', { id, description: 'Speakers' })).resolves.toEqual({ id });
+    });
+
+    it("should not reveal or change another buyer's request", async () => {
+      prisma.request.updateMany.mockResolvedValue({ count: 0 });
+      prisma.request.findFirst.mockResolvedValue(null);
+
+      await expect(service.create('buyer-1', { ...dto, id })).rejects.toThrow(NotFoundException);
     });
   });
 

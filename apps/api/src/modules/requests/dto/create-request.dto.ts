@@ -2,6 +2,11 @@ import { IsEnum, IsString, IsOptional, IsInt, IsUUID, Min, IsNotEmpty, MaxLength
 import { ProcurementCategory, RequestUrgency } from '@prisma/client';
 
 export class CreateRequestDto {
+  // Chosen by the sender, so that sending again after a lost reply does not create a second request
+  @IsUUID()
+  @IsOptional()
+  id?: string;
+
   @IsEnum(ProcurementCategory)
   category: ProcurementCategory;
 

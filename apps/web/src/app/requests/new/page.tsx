@@ -1,12 +1,14 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { Header } from '@/components/layout/header';
 import { RequestForm } from '@/components/requests/request-form';
 import { LoadState } from '@/components/ui/load-state';
+import { Card } from '@/components/ui/card';
 import { bundlesApi } from '@/lib/bundles-api';
+import { findWaiting } from '@/lib/waiting-requests';
 
 export default function CreateRequestPage() {
   // next build requires a Suspense boundary around useSearchParams
@@ -19,6 +21,9 @@ export default function CreateRequestPage() {
 
 function CreateRequest() {
   const searchParams = useSearchParams();
+  const waitingId = searchParams.get('waiting');
+  // Read once: it may be sent in the background while it is being edited
+  const [waiting] = useState(() => (waitingId ? findWaiting(waitingId) : undefined));
   const bundleId = searchParams.get('bundleId');
   const wantedAddOns = searchParams.get('addOns')?.split(',') ?? [];
   const { data: bundle, isLoading, isError, refetch } = useQuery({
@@ -32,6 +37,21 @@ function CreateRequest() {
     enabled: Boolean(bundleId),
     staleTime: Infinity,
   });
+
+  if (waitingId) {
+    return (
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto">
+        <Header title="Edit Request" action={{ label: 'Back to My Requests', href: '/dashboard/requests' }} />
+        {waiting ? (
+          <RequestForm waiting={waiting} />
+        ) : (
+          <Card className="p-6 mt-6 text-center">
+            <p>This request has already been sent. You can find it in My Requests.</p>
+          </Card>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 sm:p-6 max-w-3xl mx-auto">
