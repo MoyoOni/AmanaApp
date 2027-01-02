@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 11 P0 · 15 P1 · 7 P2 · 1 P3
+**Open tasks:** 9 P0 · 15 P1 · 7 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 49
+**Built, waiting for someone else to check:** 51
 
 ---
 
@@ -73,7 +73,7 @@ The documents disagree or say nothing on these points. The recommendation is a s
 6. UX-02 and UX-03 Phone menus, and the right home page for each role
 7. AM-025 and AM-023 Full quote details and the buyer Orders page
 
-Then start payments (AM-007, AM-008, AM-020), once D-04 is decided.
+Then finish payments (AM-020), once D-04 is decided.
 
 ### Milestone 1: Make it safe
 
@@ -85,10 +85,10 @@ Then start payments (AM-007, AM-008, AM-020), once D-04 is decided.
 | AM-004 | 🔴 P0 | M | **Only approved, assigned vendors can quote** | A suspended vendor could quote, on a request never assigned to them, in a category they do not serve. | The API checks vendor status and assignment. Built: only approved, invited vendors can quote, and buyers cannot see or approve open quotes from suspended or deactivated vendors. | BRD 4.1, DRD 2.4 | 🔄 Built, needs a check |
 | AM-005 | 🔴 P0 | M | **Make agent cash collection safe, or switch it off** | Collecting ₦50 marked a cancelled ₦900,000 order as Paid. The daily limit is ignored: ₦5m passed a ₦1,000 limit. | Limit enforced, part-payments tracked, order steps followed, history recorded. Switch the route off until then (D-08). | PRD 3.12 | 🔄 Switched off; safe version not built |
 | AM-006 | 🔴 P0 | S | **Switch off UnityFund investing** | Any signed-in user can record an active investment with a promised return, without paying. The BRD and PRD place this after the MVP. | The investing route is unavailable until D-07 is decided. | BRD 6.2, PRD 5 | 🔄 Built, needs a check |
-| AM-007 | 🔴 P0 | S | **Secure the payment start route** | Any signed-in user can start a payment for any order, and the browser chooses the amount. | Only the order's buyer can pay, and the server sets the amount. | PRD 3.7 | ⬜ |
-| AM-008 | 🔴 P0 | M | **Secure the payment confirmation route** | It requires a login, so Paystack cannot reach it. It also skips the signature check when no signature is sent. | Paystack can reach it, unsigned or wrongly signed messages are refused, and repeats are ignored. | PRD 3.7, Launch E19–E20 | ⬜ |
+| AM-007 | 🔴 P0 | S | **Secure the payment start route** | Any signed-in user can start a payment for any order, and the browser chooses the amount. | Only the order's buyer can pay, and the server sets the amount. | PRD 3.7 | 🔄 Built, needs a check |
+| AM-008 | 🔴 P0 | M | **Secure the payment confirmation route** | It requires a login, so Paystack cannot reach it. It also skips the signature check when no signature is sent. | Paystack can reach it, unsigned or wrongly signed messages are refused, and repeats are ignored. | PRD 3.7, Launch E19–E20 | 🔄 Built, needs a check |
 | AM-009 | 🔴 P0 | S | **Remove access when an account is switched off** | A deactivated user can keep renewing their session. Suspending a vendor does not remove portal access. | Deactivated users are signed out at the next renewal; suspended vendors cannot act. | PRD 3.5 | 🔄 Built, needs a check |
-| AM-010 | 🔴 P0 | M | **Check incoming data on every route** | Orders, disputes, deliveries, bundles, payments, agents and funding accept unchecked data. | Every route that accepts data refuses missing, wrong or unexpected fields. | Architecture 7.2 | 🔄 Built, except payment and dispute routes |
+| AM-010 | 🔴 P0 | M | **Check incoming data on every route** | Orders, disputes, deliveries, bundles, payments, agents and funding accept unchecked data. | Every route that accepts data refuses missing, wrong or unexpected fields. | Architecture 7.2 | 🔄 Built, except refund and dispute routes |
 | AM-011 | 🔴 P0 | S | **Require approval before production deploys** | Merging to `main` goes to staging, then production, with no approval step in the workflow. | A named person must approve each production deploy. Needs DevOps. | Launch E11 | ⬜ |
 | AM-012 | 🟠 P1 | S | **Remove the "call any web address" admin route** | Staff accounts can make the server call any address, including internal ones. | Route removed. | Architecture 7.2 | 🔄 Built, needs a check |
 | AM-013 | 🟠 P1 | M | **Step rules for request and quote statuses** | Staff can set any request or quote to any status, including Approved without creating an order. | Only valid next steps are offered and accepted, with history. | PRD 3.4 | 🔄 Built, needs a check |
@@ -101,7 +101,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-04 is decided.
 
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
-| AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment is not saved and does not move the order. | Buyer sees a summary with fees and the escrow message, pays, and the order becomes Paid. Needs AM-007, AM-008, D-04. | PRD 3.6–3.7 | ⬜ |
+| AM-020 | 🔴 P0 | L | **Buyer payment** | There is no payment screen, and a successful Paystack payment does not move the order. | Buyer sees a summary with fees and the escrow message, pays, and the order becomes Paid. Needs D-04. Before launch, also support Paystack's newer `Paystack-Signature` header. | PRD 3.6–3.7 | ⬜ |
 | AM-021 | 🔴 P0 | L | **Escrow release and vendor payout** | Finance can prepare a payout, but nothing releases, sends or records it. | Finance releases after verified delivery; payment records and history are saved. Needs D-06. | PRD 3.7, Runbook 3.4 | ⬜ |
 | AM-022 | 🔴 P0 | M | **Record refunds** | The refund route calls the payment provider but never updates the payment or order. | Full and partial refunds update both, with a limit on the total refunded. | PRD 3.7 | ⬜ |
 | AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | 🔄 Built, needs a check |
@@ -480,7 +480,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 |----------|---------|--------|---|
 | 🟢 **P3** | RESTful APIs with OAuth 2.0, API keys, and Sandbox testing | ⬜ | AM-059 |
 | 🟢 **P3** | Webhooks processing, signature validation, and event notifications | 🔄 | AM-008 |
-| 🟢 **P3** | Payment gateway integrations (Paystack, Flutterwave) | 🔄 | Payments start but are never saved; AM-007, AM-020 |
+| 🟢 **P3** | Payment gateway integrations (Paystack, Flutterwave) | 🔄 | Paystack payments are saved but do not move the order; Flutterwave is not supported; AM-020 |
 | 🟢 **P3** | WhatsApp Business, SMS, and Shipping provider integrations | ⬜ | AM-040, AM-059 |
 | 🟢 **P3** | Rate limiting and usage analytics | 🔄 | Rate limits work, no usage analytics |
 | 🟢 **P3** | SDKs for popular development platforms | ⬜ | AM-059 |

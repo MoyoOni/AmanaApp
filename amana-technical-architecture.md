@@ -139,7 +139,7 @@ Each module is in `apps/api/src/modules/`.
 | `finance` | View-only payments and totals, fee calculation, payout preparation, reconciliation export | Escrow release, settlement and refunds from the Finance page |
 | `disputes` | Raising, investigating, resolving and closing disputes, with figures | Evidence files |
 | `reporting` | Reports in section 5.1 | Scheduled reports, export |
-| `integrations` | Starting a payment, Paystack webhook signature check, refund calls | Saving a successful payment to the order (AM-020) |
+| `integrations` | Starting a Paystack payment, saving signed confirmations as paid, refund calls | Moving the order on after payment (AM-020); Paystack's newer `Paystack-Signature` header |
 | `payments` | Empty | AM-020 |
 | `notifications` | Empty | Email, SMS and in-app messages (AM-040) |
 | `agents` | Registration, profile, cash limit | Cash collection is switched off (AM-005) |
@@ -352,7 +352,7 @@ agents (id, userId, dailyCashLimitNgn, reconciliationScore, createdAt)
 
 ### 7.2 Data Protection
 
-- **Input validation:** Unknown fields are refused on routes with a defined input. Payment and dispute routes do not have one yet (AM-010)
+- **Input validation:** Unknown fields are refused on routes with a defined input. Refund and dispute routes do not have one yet (AM-010)
 - **Rate limiting:** 100 requests a minute per IP address, and 3 to 5 on sign-in, two-factor and password reset routes
 - **Activity log:** Changes by signed-in users are saved in `audit_logs` with the person, time and IP address, but without the submitted data. Sign-in events are logged separately
 - **Browser headers:** The web app sends HSTS, frame, content type, referrer and permissions headers
