@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module';
+import { startErrorTracking } from './common/error-tracking';
 import { configureApp } from './configure-app';
 
 async function bootstrap() {
@@ -14,6 +15,8 @@ async function bootstrap() {
   });
 
   app.useLogger(app.get(Logger));
+  // After the app is created, because that reads the .env file
+  startErrorTracking();
 
   configureApp(app);
 
