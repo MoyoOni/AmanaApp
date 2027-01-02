@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth';
 import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
@@ -11,13 +11,15 @@ import { toast } from 'sonner';
 import { Button } from '@amana/ui';
 import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { requestsApi } from '@/lib/queries';
+import { QuoteSummary } from '@/components/quotes/quote-summary';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { formatNgn, categoryLabel, urgencyLabel } from '@/lib/status';
+import { formatBudget, formatDate, formatNgn, categoryLabel, urgencyLabel } from '@/lib/status';
 import Link from 'next/link';
 import type { RequestDetail } from '@/types';
 
 export default function RequestDetailPage() {
   const { id } = useParams();
+  const router = useRouter();
   const { isHydrated, isAuthenticated } = useAuthStore();
   const { data: request, isLoading, isError, refetch } = useQuery<RequestDetail>({
     queryKey: ['request-detail', Array.isArray(id) ? id[0] : id],
@@ -37,7 +39,10 @@ export default function RequestDetailPage() {
 
   const approveQuote = useMutation({
     mutationFn: requestsApi.approveQuote,
-    onSuccess: () => toast.success('Quote approved. Your order has been created.'),
+    onSuccess: (order) => {
+      toast.success('Quote approved. Your order has been created.');
+      router.push(`/dashboard/orders/${order.id}`);
+    },
     onError: (error) => {
       const message = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
       toast.error(message ?? 'The quote could not be approved. Please try again.');
@@ -120,13 +125,7 @@ export default function RequestDetailPage() {
               <div>
                 <h3 className="text-sm font-medium text-gray-500">Budget</h3>
                 <p className="font-medium">
-                  {request.budgetMin !== undefined && request.budgetMax !== undefined 
-                    ? `${formatNgn(request.budgetMin)} - ${formatNgn(request.budgetMax)}`
-                    : request.budgetMin !== undefined 
-                      ? `≥${formatNgn(request.budgetMin)}`
-                      : request.budgetMax !== undefined
-                        ? `≤${formatNgn(request.budgetMax)}`
-                        : 'Not specified'}
+                  {formatBudget(request.budgetMin, request.budgetMax)}
                 </p>
               </div>
               <div>
@@ -167,26 +166,16 @@ export default function RequestDetailPage() {
             <Card className="p-6">
               <h3 className="text-lg font-medium mb-4">Received Quotes ({request.quotes.length})</h3>
               <div className="space-y-4">
-                {request.quotes.map((quote: { id: string; totalAmount: number; status: string; validUntil: string | Date }) => (
+                {request.quotes.map((quote) => (
                   <div key={quote.id} className="border border-gray-200 rounded-lg p-4">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-medium">Vendor Quote</h4>
-                        <p className="text-sm text-gray-500">Total: {formatNgn(quote.totalAmount)}</p>
+                    <div className="flex justify-between items-start gap-4 mb-4">
+                      <div className="min-w-0">
+                        <h4 className="font-medium break-words">{quote.vendor?.legalName ?? 'Vendor quote'}</h4>
+                        <p className="text-sm text-gray-500">Valid until {formatDate(quote.validUntil)}</p>
                       </div>
-                      <span className={`px-2 py-1 rounded-full text-xs ${
-                        quote.status === 'APPROVED' 
-                          ? 'bg-green-100 text-green-800' 
-                          : quote.status === 'SENT'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-gray-100 text-gray-800'
-                      }`}>
-                        {quote.status}
-                      </span>
+                      <RequestStatusBadge status={quote.status} />
                     </div>
-                    <div className="mt-3 text-sm text-gray-600">
-                      Valid until: {new Date(quote.validUntil).toLocaleDateString()}
-                    </div>
+                    <QuoteSummary quote={quote} />
                     {canApprove(quote) && (
                       <div className="mt-3 flex justify-end">
                         <Button onClick={() => handleApprove(quote)} disabled={approveQuote.isPending}>

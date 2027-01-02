@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { requestsApi } from '@/lib/queries';
 import { RequestStatusBadge } from '@/components/ui/status';
 import Link from 'next/link';
-import { formatNgn, categoryLabel, urgencyLabel } from '@/lib/status';
+import { formatBudget, categoryLabel, urgencyLabel } from '@/lib/status';
 import type { RequestDetail } from '@/types';
 
 export default function MyRequestsPage() {
@@ -99,13 +99,7 @@ export default function MyRequestsPage() {
                       {urgencyLabel(request.urgency)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {request.budgetMin !== undefined && request.budgetMax !== undefined 
-                        ? `${formatNgn(request.budgetMin)} - ${formatNgn(request.budgetMax)}`
-                        : request.budgetMin !== undefined 
-                          ? `≥${formatNgn(request.budgetMin)}`
-                          : request.budgetMax !== undefined
-                            ? `≤${formatNgn(request.budgetMax)}`
-                            : 'Not specified'}
+                      {formatBudget(request.budgetMin, request.budgetMax)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {new Date(request.createdAt).toLocaleDateString()}

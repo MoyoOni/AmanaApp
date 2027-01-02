@@ -48,6 +48,7 @@ export interface Quote {
   status: QuoteStatus;
   isRecommended: boolean;
   buyerNotes?: string;
+  vendor?: { id: string; legalName: string } | null;
   lineItems: QuoteLineItem[];
   createdAt: string;
 }
@@ -63,8 +64,8 @@ export interface RequestDetail {
   deliveryAddress: string;
   urgency: RequestUrgency;
   status: RequestStatus;
-  budgetMin?: number;
-  budgetMax?: number;
+  budgetMin?: number | null;
+  budgetMax?: number | null;
   createdAt: string;
   updatedAt: string;
   quotes?: Quote[];

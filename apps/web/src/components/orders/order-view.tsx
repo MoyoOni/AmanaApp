@@ -1,0 +1,135 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Button } from '@amana/ui';
+import { QuoteSummary } from '@/components/quotes/quote-summary';
+import { Card } from '@/components/ui/card';
+import { LoadState } from '@/components/ui/load-state';
+import { RequestStatusBadge } from '@/components/ui/status';
+import { errorMessage } from '@/lib/api';
+import { ordersApi, type Order } from '@/lib/orders-api';
+import { formatDate, formatNgn } from '@/lib/status';
+
+type Viewer = 'buyer' | 'vendor';
+
+const NEXT_STEP: Record<Order['status'], Record<Viewer, string>> = {
+  CONFIRMED: {
+    buyer: 'Your order is confirmed. Payment comes next.',
+    vendor: 'The buyer has approved your quote. Please wait for payment before you start.',
+  },
+  PENDING_PAYMENT: {
+    buyer: 'Payment is due before work can start.',
+    vendor: 'Waiting for the buyer to pay. Please do not start yet.',
+  },
+  PAID: {
+    buyer: 'Payment received. The vendor will start on your order.',
+    vendor: 'Payment received. You can start fulfilment.',
+  },
+  IN_FULFILMENT: {
+    buyer: 'The vendor is working on your order.',
+    vendor: 'Deliver the order. Amana will confirm the delivery.',
+  },
+  DELIVERED: {
+    buyer: 'Your order has been delivered.',
+    vendor: 'Amana has confirmed the delivery.',
+  },
+  CLOSED: { buyer: 'This order is complete.', vendor: 'This order is complete.' },
+  DISPUTED: {
+    buyer: 'Amana is reviewing a dispute on this order.',
+    vendor: 'Amana is reviewing a dispute on this order.',
+  },
+  CANCELLED: { buyer: 'This order was cancelled.', vendor: 'This order was cancelled. Please do not deliver it.' },
+  REFUNDED: { buyer: 'This order was refunded.', vendor: 'This order was refunded.' },
+};
+
+export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
+  const queryClient = useQueryClient();
+  const { data: order, isLoading, refetch } = useQuery({
+    queryKey: ['orders', id],
+    queryFn: () => ordersApi.get(id),
+  });
+  const startFulfilment = useMutation({
+    mutationFn: () => ordersApi.startFulfilment(id),
+    onSuccess: () => toast.success('Fulfilment started.'),
+    onError: (error) => toast.error(errorMessage(error, 'The order could not be changed. Please try again.')),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['orders'] }),
+  });
+
+  if (!order) return <LoadState isLoading={isLoading} what="this order" onRetry={refetch} />;
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-4 sm:p-6">
+        <div className="flex justify-between items-start gap-4">
+          <div className="min-w-0">
+            <p className="font-medium break-words">{order.request.description}</p>
+            <p className="text-sm text-gray-500 mt-1">Ordered {formatDate(order.createdAt)}</p>
+          </div>
+          <div className="flex-shrink-0">
+            <RequestStatusBadge status={order.status} />
+          </div>
+        </div>
+        <p className="mt-4 rounded-lg bg-gray-50 p-3 text-sm text-gray-900">{NEXT_STEP[order.status][viewer]}</p>
+        {viewer === 'vendor' && order.status === 'PAID' && (
+          <div className="mt-4 flex justify-end">
+            <Button
+              disabled={startFulfilment.isPending}
+              onClick={() => window.confirm('Start fulfilment of this order?') && startFulfilment.mutate()}
+            >
+              Start fulfilment
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-4 sm:p-6">
+        <h2 className="text-lg font-medium mb-3">Payment</h2>
+        {order.payments.length === 0 ? (
+          <p className="text-sm text-gray-500">No payment yet.</p>
+        ) : (
+          <ul className="space-y-2">
+            {order.payments.map((payment) => (
+              <li key={payment.id} className="flex justify-between items-center gap-4 text-sm">
+                <span>
+                  {formatNgn(payment.amount)} <span className="text-gray-500">on {formatDate(payment.createdAt)}</span>
+                </span>
+                <RequestStatusBadge status={payment.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="p-4 sm:p-6">
+        <h2 className="text-lg font-medium mb-3">Delivery</h2>
+        <p className="text-sm text-gray-500 mb-3">
+          To {order.request.deliveryAddress}, {order.request.deliveryLga}, {order.request.deliveryCity}
+        </p>
+        {order.shipments.length === 0 ? (
+          <p className="text-sm text-gray-500">No delivery scheduled yet.</p>
+        ) : (
+          <ul className="space-y-2">
+            {order.shipments.map((shipment) => (
+              <li key={shipment.id} className="flex justify-between items-center gap-4 text-sm">
+                <span>
+                  {shipment.carrierName ?? 'Delivery'}
+                  {shipment.trackingRef && <span className="text-gray-500"> ({shipment.trackingRef})</span>}
+                  {shipment.eta && <span className="text-gray-500">, expected {formatDate(shipment.eta)}</span>}
+                </span>
+                <RequestStatusBadge status={shipment.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="p-4 sm:p-6">
+        <h2 className="text-lg font-medium mb-3">
+          {viewer === 'buyer' ? order.quote.vendor?.legalName ?? 'Quote' : `Order for ${order.buyer.name}`}
+        </h2>
+        <QuoteSummary quote={order.quote} />
+      </Card>
+    </div>
+  );
+}

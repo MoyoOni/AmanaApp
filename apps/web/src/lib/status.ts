@@ -13,16 +13,37 @@ export function requestStatusVariant(status: string): BadgeVariant {
     case 'APPROVED':
     case 'DELIVERED':
     case 'CLOSED':
+    case 'PAID':
+    case 'IN_ESCROW':
+    case 'SETTLED':
       return 'success';
     case 'FULFILMENT':
+    case 'IN_FULFILMENT':
+    case 'CONFIRMED':
+    case 'SENT':
+    case 'IN_TRANSIT':
       return 'info';
+    case 'PENDING_PAYMENT':
+    case 'PENDING':
+    case 'PARTIALLY_PAID':
+    case 'PENDING_PICKUP':
+    case 'RESCHEDULED':
+      return 'warning';
     case 'DISPUTED':
     case 'CANCELLED':
+    case 'REJECTED':
+    case 'FAILED':
       return 'error';
     case 'DRAFT':
     default:
       return 'muted';
   }
+}
+
+// IN_FULFILMENT becomes "In fulfilment"
+export function readableCode(code: string): string {
+  const words = code.replace(/_/g, ' ').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function requestStatusLabel(status: string): string {
@@ -39,7 +60,7 @@ export function requestStatusLabel(status: string): string {
     DISPUTED: 'Disputed',
     CANCELLED: 'Cancelled',
   };
-  return labels[status] ?? status;
+  return labels[status] ?? readableCode(status);
 }
 
 export function quoteStatusVariant(status: QuoteStatus): BadgeVariant {
@@ -65,6 +86,19 @@ export function formatNgn(amount: number): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+export function formatBudget(min?: number | null, max?: number | null): string {
+  // The API sends null, not undefined, when the buyer gave no budget
+  if (min != null && max != null) return `${formatNgn(min)} - ${formatNgn(max)}`;
+  if (min != null) return `≥${formatNgn(min)}`;
+  if (max != null) return `≤${formatNgn(max)}`;
+  return 'Not specified';
+}
+
+// Dates are stored as the first moment of the day in UTC
+export function formatDate(date: string | Date): string {
+  return new Date(date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
 }
 
 export function categoryLabel(category: string): string {

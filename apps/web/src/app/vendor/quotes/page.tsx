@@ -5,6 +5,8 @@ import { useAuthStore } from '@/store/auth';
 import { Card } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
 import { useQuery } from '@tanstack/react-query';
+import { useQuoteActions } from '@/components/quotes/use-quote-actions';
+import { RequestStatusBadge } from '@/components/ui/status';
 import { quotesApi } from '@/lib/quotes-api';
 import { formatNgn } from '@/lib/status';
 import Link from 'next/link';
@@ -12,6 +14,7 @@ import { QuoteStatus } from '@amana/core';
 
 export default function VendorQuotesPage() {
   const { isHydrated, isAuthenticated, user } = useAuthStore();
+  const { act, isPending } = useQuoteActions();
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   
   const { data: quotes = [], isLoading, isError, refetch } = useQuery({
@@ -156,19 +159,7 @@ export default function VendorQuotesPage() {
                     {formatNgn(quote.totalAmount)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 py-1 rounded-full text-xs ${
-                      quote.status === 'DRAFT' 
-                        ? 'bg-yellow-100 text-yellow-800' 
-                        : quote.status === 'SENT'
-                          ? 'bg-blue-100 text-blue-800'
-                          : quote.status === 'APPROVED'
-                            ? 'bg-green-100 text-green-800'
-                            : quote.status === 'REJECTED'
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-gray-100 text-gray-800'
-                    }`}>
-                      {quote.status}
-                    </span>
+                    <RequestStatusBadge status={quote.status} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(quote.validUntil).toLocaleDateString()}
@@ -185,7 +176,13 @@ export default function VendorQuotesPage() {
                         <Link href={`/vendor/quotes/${quote.id}/edit`} className="text-blue-600 hover:underline mr-4">
                           Edit
                         </Link>
-                        <button className="text-green-600 hover:underline">Send</button>
+                        <button
+                          className="text-green-600 hover:underline disabled:opacity-50"
+                          disabled={isPending}
+                          onClick={() => act(quote, 'send')}
+                        >
+                          Send
+                        </button>
                       </>
                     )}
                   </td>

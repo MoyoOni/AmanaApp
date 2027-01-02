@@ -9,6 +9,7 @@ import { UserRole } from '@amana/core';
 const vendorNavItems = [
   { name: 'Dashboard', href: '/vendor/dashboard' },
   { name: 'Quotes', href: '/vendor/quotes' },
+  { name: 'Orders', href: '/vendor/orders' },
   { name: 'Logistics', href: '/vendor/logistics' },
 ];
 
