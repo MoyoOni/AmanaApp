@@ -34,7 +34,7 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 15 P0 · 20 P1 · 12 P2 · 1 P3
+**Open tasks:** 15 P0 · 19 P1 · 12 P2 · 1 P3
 
 **Built, waiting for someone else to check:** 36
 
@@ -107,7 +107,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-023 | 🔴 P0 | M | **Buyer Orders page** | After approving a quote, the buyer has nowhere to see the order. | List and detail with status, payment, delivery and next step. | DRD 3.1 | 🔄 Built, needs a check |
 | AM-024 | 🔴 P0 | M | **Vendor Orders page** | Vendors cannot see their orders, so the menu link is hidden. | Vendor sees orders and updates fulfilment without buyer contact details. | PRD 3.4, 6 | 🔄 Built, needs a check |
 | AM-025 | 🔴 P0 | S | **Show the full quote before approval** | Buyers see only the total and expiry date. | Vendor business name, items, delivery window, terms and notes are shown. | PRD 3.6 | 🔄 Built, needs a check |
-| AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | ⬜ |
+| AM-026 | 🟠 P1 | M | **Let buyers reject a quote or ask for changes** | Buyers can only approve. | Both actions exist, a reason is required, and staff are told. | PRD 3.6 | 🔄 Rejecting is built; asking for changes and telling staff (AM-040) are not |
 | AM-027 | 🔴 P0 | L | **File uploads** | There is no upload anywhere. Dispute evidence sent to the API is silently dropped. | PDF, image and spreadsheet upload on requests, disputes, deliveries and vendor documents, with size and type limits. | PRD 3.2, 3.9 | ⬜ |
 | AM-028 | 🔴 P0 | M | **Vendor request list** | To quote, a vendor must type in a request ID that the app never shows them. | Vendor opens an assigned request and quotes from it. Needs AM-030. | DRD 2.4 | ⬜ |
 | AM-029 | 🔴 P0 | M | **Vendor quote pages** | View and Edit lead to "page not found", and Send does nothing. | Vendors can view, edit, send and cancel a quote, and save a draft. | DRD 2.4 | 🔄 Built, needs a check |
@@ -268,7 +268,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
 | 🔴 **P0** | Request submission and management dashboard | 🔄 | Built, needs a check; AM-043 |
-| 🔴 **P0** | Quote viewing and approval workflow | 🔄 | Approve works; AM-025, AM-026 |
+| 🔴 **P0** | Quote viewing and approval workflow | 🔄 | Approving and rejecting are built and need a check; asking for changes is not (AM-026) |
 | 🔴 **P0** | Order tracking (payment, fulfillment, delivery) | ⬜ | AM-023 |
 | 🔴 **P0** | Notification center and alerts | ⬜ | AM-040 |
 | 🔴 **P0** | Document center (BOQs, invoices, warranties) | ⬜ | AM-027, AM-038 |
