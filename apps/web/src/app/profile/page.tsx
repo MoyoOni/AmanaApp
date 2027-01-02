@@ -6,6 +6,7 @@ import { useLogout } from '@/lib/use-logout';
 import { useAuthStore } from '@/store/auth';
 import { LoadState } from '@/components/ui/load-state';
 import { Card } from '@/components/ui/card';
+import { TwoFactorSettings } from '@/components/profile/two-factor-settings';
 import { Header } from '@/components/layout/header';
 import { useQuery } from '@tanstack/react-query';
 import { authApi } from '@/lib/queries';
@@ -97,17 +98,13 @@ export default function ProfilePage() {
                 <p className="font-medium">{profile.role}</p>
               </div>
               <div>
-                <h4 className="text-sm font-medium text-gray-500">Two-Factor Authentication</h4>
-                <p className="font-medium">
-                  {profile.mfaEnabled ? 'Enabled' : 'Disabled'}
-                </p>
-              </div>
-              <div>
                 <h4 className="text-sm font-medium text-gray-500">Member Since</h4>
                 <p className="font-medium">{new Date(profile.createdAt).toLocaleDateString()}</p>
               </div>
             </div>
           </Card>
+
+          <TwoFactorSettings profile={profile} />
 
           <div className="flex justify-end gap-3">
             <Button variant="secondary" onClick={signOut}>
