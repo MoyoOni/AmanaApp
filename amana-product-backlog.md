@@ -88,12 +88,12 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-009 | 🔴 P0 | S | **Remove access when an account is switched off** | A deactivated user can keep renewing their session. Suspending a vendor does not remove portal access. | Deactivated users are signed out at the next renewal; suspended vendors cannot act. | PRD 3.5 | 🔄 Built, needs a check |
 | AM-010 | 🔴 P0 | M | **Check incoming data on every route** | Orders, disputes, deliveries, bundles, payments, agents and funding accept unchecked data. | Every route that accepts data refuses missing, wrong or unexpected fields. | Architecture 7.2 | ⬜ |
 | AM-011 | 🔴 P0 | S | **Require approval before production deploys** | Merging to `main` goes to staging, then production, with no approval step in the workflow. | A named person must approve each production deploy. Needs DevOps. | Launch E11 | ⬜ |
-| AM-012 | 🟠 P1 | S | **Remove the "call any web address" admin route** | Staff accounts can make the server call any address, including internal ones. | Route removed. | Architecture 7.2 | ⬜ |
+| AM-012 | 🟠 P1 | S | **Remove the "call any web address" admin route** | Staff accounts can make the server call any address, including internal ones. | Route removed. | Architecture 7.2 | 🔄 Built, needs a check |
 | AM-013 | 🟠 P1 | M | **Step rules for request and quote statuses** | Staff can set any request or quote to any status, including Approved without creating an order. | Only valid next steps are offered and accepted, with history. | PRD 3.4 | ⬜ |
 | AM-014 | 🟠 P1 | M | **Keep buyers and vendors from swapping contact details** | Free-text fields can carry phone numbers and emails, which bypasses Amana. | Contact details in notes and descriptions are flagged or hidden. | BRD 6.3 | ⬜ |
 | AM-015 | 🟠 P1 | S | **Set exact permissions for Finance** | Finance can approve vendors and change orders, the same as Admin. The documents do not say if that is intended. | Permissions match the decision in D-09. | PRD 3.1 | ⬜ |
 | AM-016 | 🟠 P1 | M | **Update packages with known security problems** | The production audit shows 69 high and 49 moderate advisories. | No high advisories left without a written reason. | Launch E28 | ⬜ |
-| AM-017 | 🟠 P1 | S | **Keep sign-in redirects inside Amana** | A link to the sign-in page can carry any web address, and the user is sent there after signing in. | Only pages inside Amana are accepted. | Architecture 7.2 | ⬜ |
+| AM-017 | 🟠 P1 | S | **Keep sign-in redirects inside Amana** | A link to the sign-in page can carry any web address, and the user is sent there after signing in. | Only pages inside Amana are accepted. | Architecture 7.2 | 🔄 Built, needs a check |
 
 ### Milestone 2: One complete order, from request to payout
 
@@ -123,8 +123,8 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-041 | 🔴 P0 | M | **Password reset** | There is no screen, and the email is never sent. | A user can reset a forgotten password without help. Needs AM-040 for email. | PRD 3.1 | ⬜ |
 | AM-042 | 🟠 P1 | M | **Messages between buyer and Amana** | The database has a table, but no code uses it. | One conversation per order, with no direct buyer–vendor contact. | PRD 3.10 | ⬜ |
 | AM-043 | 🟠 P1 | M | **Edit and draft requests** | Edit Request leads to "page not found", and drafts cannot be saved. | Buyers can save a draft and edit until review starts. | PRD 3.2 | ⬜ |
-| AM-044 | 🟠 P1 | S | **Fix phone numbers at sign-up** | The form suggests `+234 801 234 5678`, which the API refuses because of the spaces. | Common Nigerian formats work and are saved one way. | PRD 3.1 | ⬜ |
-| AM-045 | 🟠 P1 | S | **Make "Use This Bundle" work** | The button opens an empty request form. | The form is filled in and the bundle is linked to the request. | PRD 3.3, DRD 2.2 | ⬜ |
+| AM-044 | 🟠 P1 | S | **Fix phone numbers at sign-up** | The form suggests `+234 801 234 5678`, which the API refuses because of the spaces. | Common Nigerian formats work and are saved one way. | PRD 3.1 | 🔄 Built, needs a check |
+| AM-045 | 🟠 P1 | S | **Make "Use This Bundle" work** | The button opens an empty request form. | The form is filled in and the bundle is linked to the request. | PRD 3.3, DRD 2.2 | 🔄 Built, needs a check |
 | AM-046 | 🟠 P1 | L | **Vendor application, profile and vetting** | The API can register a vendor, but there is no screen, document step or vetting checklist. | A vendor applies, adds bank details and documents, and staff vet them. | PRD 3.5, Runbook 3.6 | ⬜ |
 | AM-047 | 🟠 P1 | S | **Correct the fit-out commission** | The 6% rate is stored under `OFFICE_FITOUT`, but the category is `RETAIL_FITOUT`, so 5% is charged. | Rate matches D-04. | PRD 3.7 | ⬜ |
 
@@ -160,12 +160,12 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | UX-11 | 🟠 P1 | S | **Confirm status changes** | Requests, quotes and disputes change at one click. Orders and vendors ask first. | All status changes ask first. | DRD 1 | ⬜ |
 | UX-12 | 🟠 P1 | S | **Support and FAQ page** | No support contact anywhere in the app. | Page linked from every menu. | DRD 3.1, Launch C2–C3 | ⬜ |
 | UX-13 | 🟡 P2 | S | **Plain words instead of codes** | Screens show codes such as IN_FULFILMENT, and IDs such as 9c900714. | Readable statuses and short references, such as AM-1042. | DRD 1 | ⬜ |
-| UX-14 | 🟡 P2 | S | **Keep the menu on every page** | It disappears on the new request, request detail and profile pages. | Same menu throughout. | DRD 3.1 | ⬜ |
+| UX-14 | 🟡 P2 | S | **Keep the menu on every page** | It disappears on the new request, request detail and profile pages. | Same menu throughout. | DRD 3.1 | 🔄 Built, needs a check |
 | UX-15 | 🟡 P2 | S | **Accessibility basics** | Many filters have no label, tap targets are as small as 17px, and some pages have two main headings. | Labels on all fields and tap targets of at least 44px. | DRD 6 | ⬜ |
 | UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | ⬜ |
 | UX-17 | 🟡 P2 | S | **App icons** | The install icons do not exist, so the app cannot be installed properly on Android. | App installs with the Amana icon. | Launch E22 | ⬜ |
 | UX-18 | 🟡 P2 | S | **Show a missing budget correctly** | A request without a budget shows ₦0 - ₦0. | Shows "Not specified". | DRD 1 | 🔄 Built, needs a check |
-| UX-19 | 🟠 P1 | S | **Sign out on a phone for buyers** | The only Sign out button is in the sidebar, which buyers do not get on a phone. | Buyers can sign out from their profile on any device. | PRD 3.1 | ⬜ |
+| UX-19 | 🟠 P1 | S | **Sign out on a phone for buyers** | The only Sign out button is in the sidebar, which buyers do not get on a phone. | Buyers can sign out from their profile on any device. | PRD 3.1 | 🔄 Built, needs a check |
 
 ### Engineering and launch
 
