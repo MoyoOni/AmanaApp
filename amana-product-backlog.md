@@ -14,8 +14,8 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 | Status | Features | Meaning |
 |---|---|---|
 | ✅ Works | 3 | Usable on screen today |
-| 🔄 Partly | 58 | Some of it exists, but it cannot be relied on yet |
-| ⬜ Not built | 30 | Nothing a user can use |
+| 🔄 Partly | 59 | Some of it exists, but it cannot be relied on yet |
+| ⬜ Not built | 29 | Nothing a user can use |
 
 **What works:** sign-up, creating a request, including drafts and edits, a vendor creating a quote, a buyer approving it, the order and its pages, staff moving orders through their steps, delivery status with its history, and bundles.
 
@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 7 P0 · 14 P1 · 7 P2 · 1 P3
+**Open tasks:** 6 P0 · 13 P1 · 7 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 71
+**Built, waiting for someone else to check:** 73
 
 ---
 
@@ -172,7 +172,7 @@ Then try a payment with a real Paystack test account (AM-020).
 | UX-09 | 🟠 P1 | M | **Lists that fit a phone** | Tables are cut off, hiding price and status. | Key details show as cards on phones. | DRD 1 | 🔄 Built, needs a check |
 | UX-10 | 🟠 P1 | S | **Tell people when something fails** | Most admin pages show an empty list when loading fails, and failed changes show nothing. | Every failure shows a clear message and a retry. | DRD 5.2 | 🔄 Built, needs a check |
 | UX-11 | 🟠 P1 | S | **Confirm status changes** | Requests, quotes and disputes change at one click. Orders and vendors ask first. | All status changes ask first. | DRD 1 | 🔄 Built, needs a check |
-| UX-12 | 🟠 P1 | S | **Support and FAQ page** | No support contact anywhere in the app. | Page linked from every menu. | DRD 3.1, Launch C2–C3 | ⬜ |
+| UX-12 | 🟠 P1 | S | **Support and FAQ page** | No support contact anywhere in the app. | A Help page with 12 answers is linked from the menus, the profile page and the home page. It needs a phone number, email or WhatsApp number from you. | DRD 3.1, Launch C2–C3 | 🔄 Built, except a support contact |
 | UX-13 | 🟡 P2 | S | **Plain words instead of codes** | Statuses now read as words. IDs still show as 9c900714. | Readable statuses and short references, such as AM-1042. | DRD 1 | 🔄 Built, needs a check |
 | UX-14 | 🟡 P2 | S | **Keep the menu on every page** | It disappears on the new request, request detail and profile pages. | Same menu throughout. | DRD 3.1 | 🔄 Built, needs a check |
 | UX-15 | 🟡 P2 | S | **Accessibility basics** | Many filters have no label, tap targets are as small as 17px, and some pages have two main headings. | Labels on all fields and tap targets of at least 44px. | DRD 6 | 🔄 Built, needs a check |
@@ -197,7 +197,7 @@ Operations, legal and customer-readiness items stay in `amana-launch-readiness.m
 | ID | Priority | Size | Task | Why | Done when | Source | Status |
 |---|---|---|---|---|---|---|---|
 | ENG-01 | 🔴 P0 | L | **Hosting setup** | The deploy steps point to an `infra/` folder that does not exist. There are no Docker files for the apps. | Staging runs from code in the repository. | Launch E1–E5 | ⬜ |
-| ENG-02 | 🔴 P0 | M | **Automatic test of the full buying flow** | The only end-to-end test never runs and checks steps that do not exist. | Request to payout is tested on every change. | QA 2.3, Launch E16, E21 | ⬜ |
+| ENG-02 | 🔴 P0 | M | **Automatic test of the full buying flow** | The only end-to-end test never ran and checked steps that do not exist. | `pnpm test:e2e` runs the real API on its own database, from sign-up to payout, with a part refund. It does not run on GitHub yet: that needs a database and Redis in the workflow, which DevOps must approve. | QA 2.3, Launch E16, E21 | 🔄 Built, except running on every change |
 | ENG-03 | 🟠 P1 | L | **Raise test coverage** | API tests cover about 40% of lines. Disputes and the money reports have none; the web app has no tests. | At least 80% on critical services, enforced in CI. | QA 2.1, Launch E17 | ⬜ |
 | ENG-04 | 🟠 P1 | S | **Switch on error tracking** | Sentry is installed but never started. | A test error appears in Sentry. | Launch E36 | ⬜ |
 | ENG-05 | 🟠 P1 | S | **Make rollback real** | The rollback job prints "completed successfully" without doing anything. | A rehearsed rollback works in under 15 minutes. | Launch E12 | ⬜ |
@@ -316,7 +316,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | 🔴 **P0** | Order tracking (payment, fulfillment, delivery) | ⬜ | AM-023 |
 | 🔴 **P0** | Notification center and alerts | ⬜ | AM-040 |
 | 🔴 **P0** | Document center (BOQs, invoices, warranties) | 🔄 | AM-027, AM-038 |
-| 🔴 **P0** | Support and feedback channels | ⬜ | UX-12, AM-042 |
+| 🔴 **P0** | Support and feedback channels | 🔄 | Help page and order messages are built; no support contact yet (UX-12) |
 
 **🎯 Acceptance Criteria & Metrics**
 - 🎯 **Criteria:** PWA works offline on 80% of devices; critical workflows function without degradation.
