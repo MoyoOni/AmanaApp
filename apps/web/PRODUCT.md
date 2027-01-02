@@ -25,7 +25,7 @@ Mid-range and low-end Android phones, on sites and in offices, with an unreliabl
 - An order exists once a quote is approved. Work starts only after payment.
 - The buyer pays the quoted price. Amana's 5% fee comes from the vendor's payout.
 - Requests can be written offline and are sent when the connection returns.
-- Not built yet: escrow release, refunds, file uploads, support contact.
+- Not built yet: refunds, notifications, support contact.
 - Statuses, roles and money rules come from the BRD, PRD and architecture document.
 
 ## Brand Commitments

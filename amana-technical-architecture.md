@@ -137,7 +137,7 @@ Each module is in `apps/api/src/modules/`.
 | `admin` | Dashboard figures, staff lists, request review, vendor invitations, sharing quotes with buyers, status changes | — |
 | `bundles` | Bundle list, details and management | — |
 | `logistics` | Shipments, status history, delivery verification | Carrier integrations, proof-of-delivery files |
-| `finance` | View-only payments and totals, fee calculation, payout preparation, reconciliation export | Escrow release, settlement and refunds from the Finance page |
+| `finance` | Payments and totals, fee calculation, vendors to pay, recording payouts, reconciliation export | Sending transfers from the app, and refunds (AM-022) |
 | `disputes` | Raising, investigating, resolving and closing disputes, with figures | Evidence files |
 | `reporting` | Reports in section 5.1 | Scheduled reports, export |
 | `integrations` | Starting a Paystack payment, moving the order to Paid on a signed confirmation, refund calls | Paystack's newer `Paystack-Signature` header |
@@ -155,8 +155,10 @@ Each module is in `apps/api/src/modules/`.
 4. Vendors send quotes to Amana. Staff choose which ones the buyer sees.
 5. The buyer approves a quote, which creates the order.
 6. Work starts only after payment: until then the API refuses new shipments and progress updates.
+7. Staff approve the delivery by choosing at least one photo or signed note from the order's documents. The order becomes Delivered.
+8. Finance transfers the total minus 5% from the bank and records the reference. The payment becomes Settled and the order Closed. The API refuses this if the order has ever been disputed, if the money received does not match the total, or if the same person approved the delivery.
 
-Allowed status steps are defined once, in `packages/core/src/enums.ts`. Changes to requests and quotes are kept in `status_changes`, and changes to orders in `order_events`.
+Steps 7 and 8 cannot be done by changing the status by hand. Allowed status steps are defined once, in `packages/core/src/enums.ts`. Changes to requests and quotes are kept in `status_changes`, and changes to orders in `order_events`.
 
 ---
 
@@ -284,7 +286,8 @@ requests (id, number, buyerId, category, subCategory, description,
 request_items (id, requestId, position, description, quantity, unit,
     specification)
 attachments (id, requestId, orderId, shipmentId, disputeId, fileUrl, fileType,
-    fileName, sizeBytes, description, uploadedBy, createdAt)
+    fileName, sizeBytes, description, uploadedBy, sharedWithVendors,
+    isDeliveryProof, createdAt)
 bundles (id, name, category, tier, description, components, priceMinNgn,
     priceMaxNgn, addOns, capacity, deliveryTime, notIncluded, isActive,
     createdAt, updatedAt)
@@ -313,6 +316,8 @@ shipment_events (id, shipmentId, status, actorId, createdAt)
 -- Money and disputes
 payments (id, orderId, externalReference, amount, currency, status, gateway,
     gatewayMetadata, type, idempotencyKey, createdAt, updatedAt)
+payouts (id, orderId, vendorId, amount, fee, currency, reference, bankName,
+    bankAccountNo, bankAccountName, releasedById, createdAt)
 disputes (id, orderId, raisedById, type, severity, status, description,
     resolution, resolvedAt, resolvedById, createdAt, updatedAt)
 
