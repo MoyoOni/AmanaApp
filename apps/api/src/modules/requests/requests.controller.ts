@@ -5,6 +5,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthUser } from '../auth/strategies/jwt.strategy';
 import { RequestsService } from './requests.service';
+import { AskForChangesDto } from './dto/ask-for-changes.dto';
 import { CreateRequestDto } from './dto/create-request.dto';
 import { RejectQuoteDto } from './dto/reject-quote.dto';
 import { SaveDraftDto, UpdateDraftDto } from './dto/save-draft.dto';
@@ -49,6 +50,16 @@ export class RequestsController {
     @Body() dto: RejectQuoteDto,
   ) {
     return this.requestsService.rejectQuote(id, quoteId, user.id, dto.reason);
+  }
+
+  @Post(':id/quotes/:quoteId/changes')
+  askForChanges(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('quoteId') quoteId: string,
+    @Body() dto: AskForChangesDto,
+  ) {
+    return this.requestsService.askForChanges(id, quoteId, user.id, dto.changes);
   }
 
   @Get()

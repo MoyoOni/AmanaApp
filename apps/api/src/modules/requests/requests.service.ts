@@ -133,6 +133,26 @@ export class RequestsService {
     return this.findOne(id, buyerId);
   }
 
+  // The quote stays open: the buyer may still approve it as it is. Staff decide whether it goes back to the vendor.
+  async askForChanges(id: string, quoteId: string, buyerId: string, changes: string) {
+    const count = await this.prisma.$transaction(async (tx) => {
+      const asked = await tx.quote.updateMany({
+        where: {
+          id: quoteId,
+          requestId: id,
+          request: { buyerId, status: { in: [...QUOTE_APPROVAL_REQUEST_STATUSES] } },
+          status: QuoteStatus.SENT,
+          sharedAt: { not: null },
+        },
+        data: { changeRequest: changes },
+      });
+      if (asked.count > 0) await this.notifications.tellAboutRequest(tx, id, { staff: 'QUOTE_CHANGES_ASKED' });
+      return asked.count;
+    });
+    if (count === 0) await this.refuseUpdate(id, buyerId, 'This quote can no longer be changed');
+    return this.findOne(id, buyerId);
+  }
+
   async findAll(buyerId: string) {
     return this.prisma.request.findMany({
       where: { buyerId },
@@ -155,7 +175,7 @@ export class RequestsService {
               { status: { in: ['SENT', 'EXPIRED'] }, sharedAt: { not: null }, NOT: { vendor: { status: { in: BLOCKED_VENDOR_STATUSES } } } },
             ],
           },
-          omit: { rejectionReason: false },
+          omit: { rejectionReason: false, changeRequest: false },
           include: { lineItems: true, vendor: BUYER_VENDOR_VIEW },
           orderBy: { isRecommended: 'desc' },
         },

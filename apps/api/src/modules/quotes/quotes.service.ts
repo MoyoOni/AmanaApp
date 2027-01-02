@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { OPEN_QUOTE_STATUSES, QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
+import { hideContacts } from '../../common/interceptors/hide-contacts.interceptor';
 import { PrismaService } from '../../db/prisma.service';
 import { Prisma, QuoteStatus, RequestStatus, VendorStatus } from '@prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -162,6 +163,7 @@ export class QuotesService {
   async findByIdAndVendor(id: string, userId: string) {
     const quote = await this.prisma.quote.findFirst({
       where: { id, vendor: { userId } },
+      omit: { changeRequest: false },
       include: {
         request: {
           omit: { budgetMin: true, budgetMax: true },
@@ -182,7 +184,9 @@ export class QuotesService {
       throw new NotFoundException(`Quote with id ${id} not found for vendor`);
     }
 
-    return quote;
+    // The vendor hears about it once staff have read it and sent the quote back
+    const isReturned = quote.status === QuoteStatus.DRAFT && quote.changeRequest;
+    return { ...quote, changeRequest: isReturned ? hideContacts(isReturned) : null };
   }
 
   async update(id: string, userId: string, data: {
@@ -254,7 +258,7 @@ export class QuotesService {
     const rfq = await this.findOpenInvitation(quote.requestId, userId);
 
     return this.prisma.$transaction(async (tx) => {
-      await this.updateOpenQuote(tx, id, { status: QuoteStatus.SENT });
+      await this.updateOpenQuote(tx, id, { status: QuoteStatus.SENT, ...(quote.status === QuoteStatus.DRAFT && { changeRequest: null }) });
       await tx.statusChange.create({
         data: { requestId: quote.requestId, quoteId: id, actorId: userId, fromStatus: quote.status, toStatus: QuoteStatus.SENT },
       });

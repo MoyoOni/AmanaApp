@@ -37,7 +37,7 @@ export class SourcingService {
         quotes: {
           // A draft is still private to its vendor
           where: { status: { not: QuoteStatus.DRAFT } },
-          omit: { adminNotes: false, rejectionReason: false },
+          omit: { adminNotes: false, rejectionReason: false, changeRequest: false },
           include: {
             lineItems: true,
             vendor: { select: { legalName: true, tier: true, onTimeRate: true, totalOrders: true, status: true } },

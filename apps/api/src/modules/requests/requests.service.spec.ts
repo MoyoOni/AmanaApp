@@ -141,6 +141,22 @@ describe('RequestsService', () => {
     expect(prisma.statusChange.create).toHaveBeenCalledTimes(1);
   });
 
+  it('should pass on the changes a buyer asks for, and keep the quote open', async () => {
+    prisma.quote.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValue({ count: 0 });
+    prisma.request.findFirst.mockResolvedValue({ id: 'req-1' });
+
+    await service.askForChanges('req-1', 'quote-1', 'buyer-1', 'Lithium batteries');
+
+    expect(prisma.quote.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'quote-1', requestId: 'req-1', status: 'SENT', sharedAt: { not: null },
+        request: { buyerId: 'buyer-1', status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'SOURCING', 'QUOTED'] } },
+      },
+      data: { changeRequest: 'Lithium batteries' },
+    });
+    await expect(service.askForChanges('req-1', 'quote-1', 'buyer-1', 'Late')).rejects.toThrow('no longer be changed');
+  });
+
   it('should cancel a request and record it', async () => {
     prisma.request.findFirst.mockResolvedValue({ status: 'QUOTED' });
     prisma.request.updateMany.mockResolvedValue({ count: 1 });
