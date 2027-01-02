@@ -9,7 +9,7 @@ import { ORDER_STATUS_TRANSITIONS, OrderStatus, PaymentStatus } from '@amana/cor
 import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
-import { readableCode } from '@/lib/status';
+import { readableCode, orderRef, requestRef } from '@/lib/status';
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -137,8 +137,8 @@ export default function AdminOrdersPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredOrders.map((order) => (
                 <tr key={order.id} className="hover:bg-gray-50">
-                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{order.id.substring(0, 8)}...</td>
-                  <td data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.requestId.substring(0, 8)}...</td>
+                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{orderRef(order)}</td>
+                  <td data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{requestRef(order.request)}</td>
                   <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.buyer.name}</td>
                   <td data-label="Vendor" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{order.quote.vendor?.legalName ?? 'N/A'}</td>
                   <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{order.totalAmount.toLocaleString()}</td>

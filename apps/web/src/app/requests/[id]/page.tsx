@@ -16,7 +16,7 @@ import { RejectQuote } from '@/components/quotes/reject-quote';
 import { QuoteSummary } from '@/components/quotes/quote-summary';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { EscrowNote } from '@/components/ui/trust-note';
-import { canEditRequest, formatBudget, formatDate, formatNgn, categoryLabel, urgencyLabel } from '@/lib/status';
+import { canEditRequest, formatBudget, formatDate, formatNgn, categoryLabel, urgencyLabel, requestRef } from '@/lib/status';
 import Link from 'next/link';
 import type { RequestDetail } from '@/types';
 
@@ -105,7 +105,7 @@ export default function RequestDetailPage() {
           <Card className="p-6">
             <div className="flex justify-between items-start">
               <div>
-                <h2 className="text-xl font-semibold mb-2">Request #{request.id.substring(0, 8)}</h2>
+                <h2 className="text-xl font-semibold mb-2">Request {requestRef(request)}</h2>
                 <div className="flex items-center gap-3 mb-4">
                   <RequestStatusBadge status={request.status} />
                   <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">

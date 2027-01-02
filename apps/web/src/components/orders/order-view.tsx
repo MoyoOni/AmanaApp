@@ -10,7 +10,7 @@ import { LoadState } from '@/components/ui/load-state';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { errorMessage } from '@/lib/api';
 import { ordersApi, type Order } from '@/lib/orders-api';
-import { formatDate, formatNgn } from '@/lib/status';
+import { formatDate, formatNgn, orderRef } from '@/lib/status';
 
 type Viewer = 'buyer' | 'vendor';
 
@@ -65,7 +65,7 @@ export function OrderView({ id, viewer }: { id: string; viewer: Viewer }) {
         <div className="flex justify-between items-start gap-4">
           <div className="min-w-0">
             <p className="font-medium break-words">{order.request.description}</p>
-            <p className="text-sm text-gray-500 mt-1">Ordered {formatDate(order.createdAt)}</p>
+            <p className="text-sm text-gray-500 mt-1">Order {orderRef(order)}, placed {formatDate(order.createdAt)}</p>
           </div>
           <div className="flex-shrink-0">
             <RequestStatusBadge status={order.status} />

@@ -5,6 +5,10 @@ export function canEditRequest(status: string): boolean {
   return status === 'DRAFT' || status === 'SUBMITTED';
 }
 
+// Short references that people can read out or type
+export const requestRef = ({ number }: { number: number }) => `RQ-${number}`;
+export const orderRef = ({ number }: { number: number }) => `AM-${number}`;
+
 // A draft can be saved before it has a description
 export function requestTitle(description: string): string {
   if (!description) return 'Untitled draft';

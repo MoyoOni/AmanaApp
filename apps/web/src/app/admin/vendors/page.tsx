@@ -134,7 +134,6 @@ export default function AdminVendorsPage() {
           <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categories</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Regions</th>
@@ -147,7 +146,6 @@ export default function AdminVendorsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredVendors.map((vendor) => (
                 <tr key={vendor.id} className="hover:bg-gray-50">
-                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{vendor.id.substring(0, 8)}...</td>
                   <td data-label="Name" className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">{vendor.legalName}</div>
                     <div className="text-sm text-gray-500">{vendor.contactName}</div>
@@ -191,7 +189,7 @@ export default function AdminVendorsPage() {
               ))}
               {filteredVendors.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-6 py-4 text-center text-sm text-gray-500">
+                  <td colSpan={7} className="px-6 py-4 text-center text-sm text-gray-500">
                     No vendors found matching your filters
                   </td>
                 </tr>

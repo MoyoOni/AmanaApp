@@ -17,7 +17,7 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
 import { requestsApi } from '@/lib/queries';
-import { categoryLabel, formatBudget, urgencyLabel } from '@/lib/status';
+import { categoryLabel, formatBudget, urgencyLabel, requestRef } from '@/lib/status';
 import type { RequestDetail } from '@/types';
 
 // The API refuses longer descriptions
@@ -91,7 +91,7 @@ export function RequestForm({ request, bundle }: RequestFormProps) {
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<RequestDetail | null>(null);
   const isSubmitted = request?.status === RequestStatus.SUBMITTED;
   const {
     register,
@@ -122,7 +122,7 @@ export function RequestForm({ request, bundle }: RequestFormProps) {
           toast.success('Your changes are saved.');
           router.push(`/requests/${saved.id}`);
         } else {
-          setSubmittedId(saved.id);
+          setSubmitted(saved);
         }
       },
     ),
@@ -139,7 +139,7 @@ export function RequestForm({ request, bundle }: RequestFormProps) {
     );
   };
 
-  if (submittedId) return <Confirmation id={submittedId} />;
+  if (submitted) return <Confirmation request={submitted} />;
 
   const values = getValues();
   const sections = [
@@ -305,7 +305,7 @@ export function RequestForm({ request, bundle }: RequestFormProps) {
   );
 }
 
-function Confirmation({ id }: { id: string }) {
+function Confirmation({ request }: { request: RequestDetail }) {
   return (
     <Card className="p-6 mt-6 text-center" role="status">
       <h2 className="text-xl font-semibold">Request submitted</h2>
@@ -313,9 +313,9 @@ function Confirmation({ id }: { id: string }) {
         We’ve received your request. Our team will review and share curated quotes within <strong>24 business hours</strong>.
       </p>
       <p className="mt-4 text-sm text-gray-500">Your request ID</p>
-      <p className="font-mono text-sm break-all">{id}</p>
+      <p className="text-lg font-semibold">{requestRef(request)}</p>
       <Link
-        href={`/requests/${id}`}
+        href={`/requests/${request.id}`}
         className="mt-6 inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark"
       >
         View your request

@@ -8,7 +8,7 @@ import { adminApi, type AdminQuote } from '@/lib/admin-api';
 import { OPEN_QUOTE_STATUSES, QuoteStatus } from '@amana/core';
 import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
-import { readableCode } from '@/lib/status';
+import { readableCode, requestRef } from '@/lib/status';
 
 const isOpen = (status: string) => OPEN_QUOTE_STATUSES.some((open) => open === status);
 
@@ -120,7 +120,6 @@ export default function AdminQuotesPage() {
           <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vendor</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Buyer</th>
@@ -134,8 +133,7 @@ export default function AdminQuotesPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredQuotes.map((quote) => (
                 <tr key={quote.id} className="hover:bg-gray-50">
-                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{quote.id.substring(0, 8)}...</td>
-                  <td data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.requestId.substring(0, 8)}...</td>
+                  <td title={quote.requestId} data-label="Request" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{requestRef(quote.request)}</td>
                   <td data-label="Vendor" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.vendor?.legalName ?? 'N/A'}</td>
                   <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{quote.request.buyer.name}</td>
                   <td data-label="Amount" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₦{quote.totalAmount.toLocaleString()}</td>
@@ -170,7 +168,7 @@ export default function AdminQuotesPage() {
               ))}
               {filteredQuotes.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-6 py-4 text-center text-sm text-gray-500">
+                  <td colSpan={8} className="px-6 py-4 text-center text-sm text-gray-500">
                     No quotes found matching your filters
                   </td>
                 </tr>

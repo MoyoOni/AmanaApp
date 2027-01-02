@@ -10,7 +10,7 @@ import { DeliveryHistory } from '@/components/logistics/delivery-history';
 import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
-import { readableCode } from '@/lib/status';
+import { readableCode, orderRef } from '@/lib/status';
 
 export default function VendorLogisticsPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
@@ -45,7 +45,7 @@ export default function VendorLogisticsPage() {
 
     try {
       const updatedShipment = await logisticsApi.updateShipmentStatus(id, newStatus);
-      setShipments(shipments.map(s => s.id === id ? updatedShipment : s));
+      setShipments(shipments.map(s => s.id === id ? { ...s, status: updatedShipment.status } : s));
     } catch (error) {
       toast.error(errorMessage(error, 'The shipment could not be changed. Please try again.'));
     }
@@ -108,7 +108,6 @@ export default function VendorLogisticsPage() {
           <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Buyer</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Delivery Address</th>
@@ -121,9 +120,8 @@ export default function VendorLogisticsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredShipments.map((shipment) => (
                 <tr key={shipment.id} className="hover:bg-gray-50">
-                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{shipment.id.substring(0, 8)}...</td>
-                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.orderId.substring(0, 8)}...</td>
-                  <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.order.buyerId.substring(0, 8)}...</td>
+                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{orderRef(shipment.order)}</td>
+                  <td data-label="Buyer" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.order.buyer?.name}</td>
                   <td data-label="Delivery Address" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 max-w-xs truncate">{shipment.deliveryAddress}</td>
                   <td data-label="Tracking Ref" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.trackingRef || '-'}</td>
                   <td data-label="ETA" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -159,7 +157,7 @@ export default function VendorLogisticsPage() {
               ))}
               {filteredShipments.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-6 py-4 text-center text-sm text-gray-500">
+                  <td colSpan={7} className="px-6 py-4 text-center text-sm text-gray-500">
                     No shipments found
                   </td>
                 </tr>
@@ -185,8 +183,7 @@ export default function VendorLogisticsPage() {
               </div>
               
               <div className="mb-4">
-                <h4 className="font-medium">Shipment #{selectedShipment.id.substring(0, 8)}...</h4>
-                <p className="text-sm text-gray-600">Order: {selectedShipment.orderId.substring(0, 8)}...</p>
+                <h4 className="font-medium">Delivery for order {orderRef(selectedShipment.order)}</h4>
                 <p className="text-sm text-gray-600">Status: <RequestStatusBadge status={selectedShipment.status} /></p>
               </div>
               

@@ -11,6 +11,7 @@ export interface AdminStats {
 
 export interface AdminRequest {
   id: string;
+  number: number;
   description: string;
   category: string;
   buyer: {
@@ -27,6 +28,7 @@ export interface AdminQuote {
   id: string;
   requestId: string;
   request: {
+    number: number;
     description: string;
     buyer: {
       name: string;
@@ -57,11 +59,17 @@ export interface AdminVendor {
 
 export interface AdminOrder {
   id: string;
+  number: number;
   requestId: string;
+  request: {
+    number: number;
+    deliveryAddress: string;
+  };
   buyer: {
     name: string;
   };
   quote: {
+    vendorId: string | null;
     deliveryWindowEnd: string | null;
     vendor: {
       legalName: string;

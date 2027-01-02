@@ -16,6 +16,7 @@ export interface Dispute {
   updatedAt: string;
   order: {
     id: string;
+    number: number;
     requestId: string;
     totalAmount: number;
     status: string;

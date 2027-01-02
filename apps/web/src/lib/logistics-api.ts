@@ -18,8 +18,11 @@ export interface Shipment {
   updatedAt: string;
   order: {
     id: string;
+    number: number;
     requestId: string;
     buyerId: string;
+    // Only in lists
+    buyer?: { name: string };
     totalAmount: number;
     status: string;
   };

@@ -9,7 +9,7 @@ import { RequestStatusBadge } from '@/components/ui/status';
 import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
-import { readableCode } from '@/lib/status';
+import { readableCode, orderRef } from '@/lib/status';
 
 export default function AdminDisputesPage() {
   const [disputes, setDisputes] = useState<Dispute[]>([]);
@@ -204,7 +204,6 @@ export default function AdminDisputesPage() {
           <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Severity</th>
@@ -216,8 +215,7 @@ export default function AdminDisputesPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {disputes.map((dispute) => (
                 <tr key={dispute.id} className="hover:bg-gray-50">
-                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{dispute.id.substring(0, 8)}...</td>
-                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dispute.order.id.substring(0, 8)}...</td>
+                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{orderRef(dispute.order)}</td>
                   <td data-label="Type" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{readableCode(dispute.type)}</td>
                   <td data-label="Severity" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     <span className={`px-2 py-1 text-xs rounded-full ${
@@ -252,7 +250,7 @@ export default function AdminDisputesPage() {
               ))}
               {disputes.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-4 text-center text-sm text-gray-500">
+                  <td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-500">
                     No disputes found
                   </td>
                 </tr>

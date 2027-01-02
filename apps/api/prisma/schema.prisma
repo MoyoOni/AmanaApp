@@ -88,6 +88,7 @@ model VendorDocument {
 
 model Request {
   id              String              @id @default(uuid())
+  number          Int                 @unique @default(autoincrement())
   buyerId         String
   category        ProcurementCategory
   subCategory     String?
@@ -192,6 +193,7 @@ model QuoteLineItem {
 
 model Order {
   id          String       @id @default(uuid())
+  number      Int          @unique @default(autoincrement())
   requestId   String
   quoteId     String       @unique
   buyerId     String

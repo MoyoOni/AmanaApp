@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { LoadState } from '@/components/ui/load-state';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { ordersApi } from '@/lib/orders-api';
-import { formatDate, formatNgn } from '@/lib/status';
+import { formatDate, formatNgn, orderRef } from '@/lib/status';
 
 interface OrderListProps {
   basePath: string;
@@ -32,7 +32,9 @@ export function OrderList({ basePath, emptyText }: OrderListProps) {
                 </div>
               </div>
               <div className="mt-2 flex justify-between text-sm text-gray-500">
-                <span>{formatDate(order.createdAt)}</span>
+                <span>
+                  {orderRef(order)} · {formatDate(order.createdAt)}
+                </span>
                 <span className="font-semibold text-gray-900">{formatNgn(order.totalAmount)}</span>
               </div>
             </Card>

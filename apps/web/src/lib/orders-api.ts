@@ -6,6 +6,7 @@ import type { Quote, RequestDetail } from '@/types';
 
 export interface Order {
   id: string;
+  number: number;
   status: keyof typeof OrderStatus;
   totalAmount: number;
   createdAt: string;

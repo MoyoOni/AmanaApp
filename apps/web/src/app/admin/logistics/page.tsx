@@ -3,13 +3,14 @@
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@amana/ui';
+import { adminApi, type AdminOrder } from '@/lib/admin-api';
 import { logisticsApi, type Shipment } from '@/lib/logistics-api';
 import { ShipmentStatus } from '@amana/core';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
-import { readableCode } from '@/lib/status';
+import { readableCode, orderRef } from '@/lib/status';
 
 export default function AdminLogisticsPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
@@ -17,6 +18,7 @@ export default function AdminLogisticsPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   
   const [formData, setFormData] = useState({
@@ -47,6 +49,25 @@ export default function AdminLogisticsPage() {
 
     fetchShipments();
   }, [selectedStatus, attempt]);
+
+  const openCreateForm = async () => {
+    try {
+      setOrders((await adminApi.getAllOrders()).filter((order) => order.quote.vendorId));
+      setShowCreateForm(true);
+    } catch (error) {
+      toast.error(errorMessage(error, 'The orders could not be loaded. Please try again.'));
+    }
+  };
+
+  const handleOrderChange = (orderId: string) => {
+    const order = orders.find(({ id }) => id === orderId);
+    setFormData(prev => ({
+      ...prev,
+      orderId,
+      vendorId: order?.quote.vendorId ?? '',
+      deliveryAddress: order?.request.deliveryAddress ?? '',
+    }));
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -85,7 +106,7 @@ export default function AdminLogisticsPage() {
 
     try {
       const updatedShipment = await logisticsApi.updateShipmentStatus(id, newStatus);
-      setShipments(shipments.map(s => s.id === id ? updatedShipment : s));
+      setShipments(shipments.map(s => s.id === id ? { ...s, status: updatedShipment.status } : s));
     } catch (error) {
       toast.error(errorMessage(error, 'The shipment could not be changed. Please try again.'));
     }
@@ -132,7 +153,7 @@ export default function AdminLogisticsPage() {
         
         <Button 
           variant="primary" 
-          onClick={() => setShowCreateForm(!showCreateForm)}
+          onClick={() => (showCreateForm ? setShowCreateForm(false) : openCreateForm())}
         >
           {showCreateForm ? 'Cancel' : 'Create Shipment'}
         </Button>
@@ -144,32 +165,24 @@ export default function AdminLogisticsPage() {
           
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <div>
-                <label htmlFor="order-id" className="block text-sm font-medium text-gray-700 mb-1">Order ID</label>
-                <input
+              <div className="md:col-span-2">
+                <label htmlFor="order-id" className="block text-sm font-medium text-gray-700 mb-1">Order</label>
+                <select
                   id="order-id"
-                  type="text"
-                  name="orderId"
                   value={formData.orderId}
-                  onChange={handleInputChange}
+                  onChange={(e) => handleOrderChange(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   required
-                />
+                >
+                  <option value="">Choose an order</option>
+                  {orders.map((order) => (
+                    <option key={order.id} value={order.id}>
+                      {orderRef(order)}: {order.quote.vendor?.legalName} to {order.buyer.name}
+                    </option>
+                  ))}
+                </select>
               </div>
-              
-              <div>
-                <label htmlFor="vendor-id" className="block text-sm font-medium text-gray-700 mb-1">Vendor ID</label>
-                <input
-                  id="vendor-id"
-                  type="text"
-                  name="vendorId"
-                  value={formData.vendorId}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  required
-                />
-              </div>
-              
+
               <div>
                 <label htmlFor="pickup-address" className="block text-sm font-medium text-gray-700 mb-1">Pickup Address</label>
                 <input
@@ -256,7 +269,6 @@ export default function AdminLogisticsPage() {
           <table className="phone-cards min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vendor</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Carrier</th>
@@ -269,8 +281,7 @@ export default function AdminLogisticsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredShipments.map((shipment) => (
                 <tr key={shipment.id} className="hover:bg-gray-50">
-                  <td data-label="ID" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{shipment.id.substring(0, 8)}...</td>
-                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.orderId.substring(0, 8)}...</td>
+                  <td data-label="Order" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{orderRef(shipment.order)}</td>
                   <td data-label="Vendor" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{shipment.vendor.legalName}</td>
                   <td data-label="Carrier" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {shipment.carrierName || '-'}<br />
@@ -303,7 +314,7 @@ export default function AdminLogisticsPage() {
               ))}
               {filteredShipments.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-6 py-4 text-center text-sm text-gray-500">
+                  <td colSpan={7} className="px-6 py-4 text-center text-sm text-gray-500">
                     No shipments found
                   </td>
                 </tr>

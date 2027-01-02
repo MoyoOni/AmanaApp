@@ -56,6 +56,7 @@ export interface Quote {
 
 export interface RequestDetail {
   id: string;
+  number: number;
   buyerId: string;
   category: ProcurementCategory;
   subCategory?: string;
