@@ -40,7 +40,7 @@ describe('FinanceController', () => {
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-    await app.init();
+    await app.listen(0, '127.0.0.1');
   });
 
   beforeEach(() => {

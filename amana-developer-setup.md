@@ -190,10 +190,8 @@ pnpm --filter api test
 # Run a specific test file
 pnpm --filter api test -- src/modules/auth/auth.service.spec.ts
 
-# Integration tests (requires Docker services running)
-pnpm --filter api test:integration
-
-# E2E tests (requires all apps running)
+# The whole buying flow, from sign-up to payout (requires Docker services running).
+# It creates its own database, amana_e2e, and replaces Paystack and the file storage.
 pnpm test:e2e
 
 # Coverage report

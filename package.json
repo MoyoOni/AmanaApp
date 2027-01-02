@@ -7,7 +7,7 @@
     "dev": "pnpm --parallel --filter './apps/*' dev",
     "build": "pnpm --filter './packages/*' build && pnpm --filter './apps/*' build",
     "test": "pnpm --recursive test",
-    "test:e2e": "pnpm --filter web test:e2e",
+    "test:e2e": "pnpm --filter api test:integration",
     "lint": "pnpm --recursive lint",
     "typecheck": "pnpm --recursive typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\" --ignore-path .gitignore",
