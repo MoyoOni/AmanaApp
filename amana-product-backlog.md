@@ -34,9 +34,9 @@ Version 1.2 marked every feature complete. In January 2027 we compared the busin
 - **Done** means it works on screen for the right role, has tests, and someone other than the builder has checked it.
 - Payments, escrow, disputes and vendor vetting need product sign-off before work starts.
 
-**Open tasks:** 15 P0 · 17 P1 · 12 P2 · 1 P3
+**Open tasks:** 15 P0 · 17 P1 · 11 P2 · 1 P3
 
-**Built, waiting for someone else to check:** 38
+**Built, waiting for someone else to check:** 39
 
 ---
 
@@ -161,7 +161,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | UX-10 | 🟠 P1 | S | **Tell people when something fails** | Most admin pages show an empty list when loading fails, and failed changes show nothing. | Every failure shows a clear message and a retry. | DRD 5.2 | 🔄 Built, needs a check |
 | UX-11 | 🟠 P1 | S | **Confirm status changes** | Requests, quotes and disputes change at one click. Orders and vendors ask first. | All status changes ask first. | DRD 1 | 🔄 Built, needs a check |
 | UX-12 | 🟠 P1 | S | **Support and FAQ page** | No support contact anywhere in the app. | Page linked from every menu. | DRD 3.1, Launch C2–C3 | ⬜ |
-| UX-13 | 🟡 P2 | S | **Plain words instead of codes** | Statuses now read as words. IDs still show as 9c900714. | Readable statuses and short references, such as AM-1042. | DRD 1 | ⬜ |
+| UX-13 | 🟡 P2 | S | **Plain words instead of codes** | Statuses now read as words. IDs still show as 9c900714. | Readable statuses and short references, such as AM-1042. | DRD 1 | 🔄 Built, except on the Finance page |
 | UX-14 | 🟡 P2 | S | **Keep the menu on every page** | It disappears on the new request, request detail and profile pages. | Same menu throughout. | DRD 3.1 | 🔄 Built, needs a check |
 | UX-15 | 🟡 P2 | S | **Accessibility basics** | Many filters have no label, tap targets are as small as 17px, and some pages have two main headings. | Labels on all fields and tap targets of at least 44px. | DRD 6 | 🔄 Built, needs a check |
 | UX-16 | 🟡 P2 | S | **One colour system** | Pages mix bright blue buttons with brand navy, and the amber accent is barely used. | Shared buttons used everywhere, in brand colours. | DRD 4.2 | 🔄 Built, needs a check |
