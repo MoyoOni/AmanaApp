@@ -7,7 +7,11 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+    // Paystack's signature covers the exact bytes it sent
+    rawBody: true,
+  });
 
   app.useLogger(app.get(Logger));
 

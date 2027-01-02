@@ -1,0 +1,203 @@
+import * as crypto from 'crypto';
+
+import { HttpService } from '@nestjs/axios';
+import { CanActivate, ExecutionContext, ValidationPipe } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import { UserRole } from '@prisma/client';
+import { of, throwError } from 'rxjs';
+import request from 'supertest';
+
+import { PrismaService } from '../../db/prisma.service';
+import { IS_PUBLIC_KEY } from '../auth/decorators/public.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
+
+import { ExternalApisController } from './external-apis.controller';
+import { IntegrationsService } from './integrations.service';
+
+describe('Paystack payments', () => {
+  const orderId = '0b1f2f2e-7a3b-4f0e-9d53-2f6b0b7f3a11';
+  const secret = 'sk_test_example';
+  const prisma = {
+    order: { findFirst: jest.fn() },
+    payment: { create: jest.fn(), update: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() },
+  };
+  const http = { request: jest.fn() };
+  const user = { id: 'buyer-1', email: 'token@b.test', role: UserRole.BUYER as UserRole };
+  const signIn: CanActivate = {
+    canActivate: (context: ExecutionContext) => {
+      context.switchToHttp().getRequest<{ user: typeof user }>().user = user;
+      return true;
+    },
+  };
+  const order = { status: 'CONFIRMED', totalAmount: 900, currency: 'NGN', buyer: { email: 'buyer@b.test' }, payments: [] };
+  const savedKey = process.env.PAYSTACK_SECRET_KEY;
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ExternalApisController],
+      providers: [
+        IntegrationsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: HttpService, useValue: http },
+        { provide: APP_GUARD, useValue: signIn },
+        { provide: APP_GUARD, useClass: RolesGuard },
+      ],
+    }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true, logger: false });
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    await app.init();
+  });
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    process.env.PAYSTACK_SECRET_KEY = secret;
+    user.role = UserRole.BUYER;
+    prisma.order.findFirst.mockResolvedValue(order);
+    prisma.payment.create.mockResolvedValue({ id: 'pay-1' });
+    http.request.mockReturnValue(of({ data: { data: { authorization_url: 'https://checkout.paystack.com/x' } } }));
+  });
+
+  afterAll(async () => {
+    if (savedKey === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = savedKey;
+    await app.close();
+  });
+
+  describe('starting a payment', () => {
+    const start = (body: object) => request(app.getHttpServer()).post('/integration/initiate-payment').send(body);
+
+    it("should charge the order's amount to its buyer", async () => {
+      const reply = await start({ orderId, paymentMethod: 'card' }).expect(201);
+
+      expect(prisma.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: orderId, buyerId: 'buyer-1' } }));
+      expect(http.request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ amount: 90_000, currency: 'NGN', email: 'buyer@b.test', channels: ['card'] }),
+        }),
+      );
+      const { reference } = http.request.mock.calls[0][0].data;
+      expect(prisma.payment.create).toHaveBeenCalledWith({
+        data: { orderId, externalReference: reference, amount: 900, currency: 'NGN', gateway: 'PAYSTACK' },
+      });
+      expect(reply.body).toEqual({ authorizationUrl: 'https://checkout.paystack.com/x', reference });
+    });
+
+    it.each(['amount', 'currency', 'email', 'provider'])('should refuse %s from the browser', async (field) => {
+      await start({ orderId, [field]: 1 }).expect(400);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it("should not find another buyer's order", async () => {
+      prisma.order.findFirst.mockResolvedValue(null);
+      await start({ orderId }).expect(404);
+      expect(http.request).not.toHaveBeenCalled();
+    });
+
+    it.each([UserRole.VENDOR, UserRole.ADMIN, UserRole.AGENT])('should refuse a %s', async (role) => {
+      user.role = role;
+      await start({ orderId }).expect(403);
+    });
+
+    it.each([
+      ['paid', { payments: [{ id: 'pay-0' }] }],
+      ['cancelled', { status: 'CANCELLED' }],
+      ['in fulfilment', { status: 'IN_FULFILMENT' }],
+    ])('should refuse an order that is %s', async (_name, change) => {
+      prisma.order.findFirst.mockResolvedValue({ ...order, ...change });
+      await start({ orderId }).expect(400);
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+    });
+
+    it('should mark the payment as failed when Paystack cannot start it', async () => {
+      http.request.mockReturnValue(throwError(() => new Error('down')));
+      await start({ orderId }).expect(502);
+      expect(prisma.payment.update).toHaveBeenCalledWith({ where: { id: 'pay-1' }, data: { status: 'FAILED' } });
+    });
+
+    it('should not start one without a Paystack key', async () => {
+      delete process.env.PAYSTACK_SECRET_KEY;
+      await start({ orderId }).expect(503);
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('confirming a payment', () => {
+    const charge = { id: 302961, reference: 'amana-1', amount: 90_000, currency: 'NGN', channel: 'card', paid_at: '2027-01-02T10:00:00Z' };
+    // Spaced in a way that JSON.stringify would not reproduce
+    const text = (data: object, event = 'charge.success') => `{ "event": "${event}",  "data": ${JSON.stringify(data)} }`;
+    const sign = (body: string, key = secret) => crypto.createHmac('sha512', key).update(body).digest('hex');
+    const send = (body: string, signature?: string) => {
+      const call = request(app.getHttpServer()).post('/integration/webhook/paystack').set('Content-Type', 'application/json');
+      return (signature === undefined ? call : call.set('x-paystack-signature', signature)).send(body);
+    };
+
+    beforeEach(() => {
+      prisma.payment.findUnique.mockResolvedValue({ id: 'pay-1', amount: 900, currency: 'NGN' });
+      prisma.payment.updateMany.mockResolvedValue({ count: 1 });
+    });
+
+    it('should be open to Paystack, which cannot sign in', () => {
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, ExternalApisController.prototype.handlePaystackWebhook)).toBe(true);
+    });
+
+    it('should save a signed confirmation', async () => {
+      const body = text(charge);
+      const reply = await send(body, sign(body)).expect(200);
+
+      expect(reply.body).toEqual({ status: 'success' });
+      expect(prisma.payment.updateMany).toHaveBeenCalledWith({
+        where: { id: 'pay-1', status: { in: ['PENDING', 'FAILED'] } },
+        data: { status: 'PAID', gatewayMetadata: { transactionId: '302961', channel: 'card', paidAt: charge.paid_at } },
+      });
+    });
+
+    it.each([
+      ['no signature', undefined],
+      ['an empty signature', ''],
+      ['a made-up signature', 'abc'],
+      ['a signature made with another key', sign(text(charge), 'sk_test_other')],
+      ['the signature of another message', sign(text({ ...charge, amount: 1 }))],
+    ])('should refuse a message with %s', async (_name, signature) => {
+      await send(text(charge), signature).expect(401);
+      expect(prisma.payment.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should refuse every message when no key is set', async () => {
+      delete process.env.PAYSTACK_SECRET_KEY;
+      await send(text(charge), sign(text(charge), '')).expect(401);
+    });
+
+    it('should count a repeated message once', async () => {
+      prisma.payment.updateMany.mockResolvedValue({ count: 0 });
+      const body = text(charge);
+      expect((await send(body, sign(body)).expect(200)).body).toEqual({ status: 'already_processed' });
+    });
+
+    it.each([
+      ['a smaller amount', { ...charge, amount: 100 }],
+      ['another currency', { ...charge, currency: 'GHS' }],
+    ])('should not accept %s as payment', async (_name, data) => {
+      const body = text(data);
+      expect((await send(body, sign(body)).expect(200)).body).toEqual({ status: 'ignored' });
+      expect(prisma.payment.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('should ignore other events and payments that are not ours', async () => {
+      const other = text({ anything: true }, 'transfer.success');
+      expect((await send(other, sign(other)).expect(200)).body).toEqual({ status: 'ignored' });
+
+      prisma.payment.findUnique.mockResolvedValue(null);
+      const body = text(charge);
+      expect((await send(body, sign(body)).expect(200)).body).toEqual({ status: 'ignored' });
+    });
+
+    it('should let Paystack try again when saving fails', async () => {
+      prisma.payment.updateMany.mockRejectedValue(new Error('database down'));
+      const body = text(charge);
+      await send(body, sign(body)).expect(500);
+    });
+  });
+});

@@ -1,22 +1,53 @@
-import { Injectable, Logger, BadRequestException, OnModuleInit } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { PaymentStatus } from '@prisma/client';
+import { UNPAID_ORDER_STATUSES } from '@amana/core';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../db/prisma.service';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { z } from 'zod';
+
+import { PaymentMethod, type StartPaymentDto } from './dto/start-payment.dto';
+
+const KOBO_PER_NAIRA = 100;
+const RECEIVED_STATUSES = [PaymentStatus.PAID, PaymentStatus.PARTIALLY_PAID, PaymentStatus.IN_ESCROW, PaymentStatus.SETTLED];
+
+const PAYSTACK_CHANNELS: Record<PaymentMethod, string[]> = {
+  [PaymentMethod.ALL]: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
+  [PaymentMethod.CARD]: ['card'],
+  [PaymentMethod.MOBILE_MONEY]: ['mobile_money'],
+  [PaymentMethod.BANK_TRANSFER]: ['bank', 'bank_transfer'],
+};
+
+const startReplySchema = z.object({ data: z.object({ authorization_url: z.string().url() }) });
+const eventSchema = z.object({ event: z.string() });
+const chargeSchema = z.object({
+  data: z.object({
+    id: z.union([z.number(), z.string()]),
+    reference: z.string(),
+    amount: z.number(),
+    currency: z.string(),
+    channel: z.string().nullish(),
+    paid_at: z.string().nullish(),
+  }),
+});
 
 @Injectable()
 export class IntegrationsService implements OnModuleInit {
   private readonly logger = new Logger(IntegrationsService.name);
-  private readonly paystackSecret: string;
 
   constructor(
     private prisma: PrismaService,
     private httpService: HttpService
-  ) {
-    // Note: Can be adapted to use @nestjs/config if heavily relied on,
-    // but standard process.env is used here to avoid adding dependencies.
-    this.paystackSecret = process.env.PAYSTACK_WEBHOOK_SECRET || '';
-  }
+  ) {}
 
   onModuleInit() {
     this.enforceProductionKeys();
@@ -40,63 +71,107 @@ export class IntegrationsService implements OnModuleInit {
 
   async getSupportedIntegrations() {
     return {
-      paymentGateways: ['paystack', 'flutterwave'],
+      paymentGateways: ['paystack'],
       messaging: ['whatsapp', 'sms'],
     };
   }
 
-  /**
-   * Validates webhook signature.
-   */
-  validateWebhookSignature(payload: string, signature: string, secret: string): boolean {
+  // Paystack signs the exact bytes it sends with the account's secret key
+  isSignedByPaystack(rawBody: Buffer, signature?: string): boolean {
+    const secret = process.env.PAYSTACK_SECRET_KEY;
     if (!secret) {
-      this.logger.error('Webhook secret configuration missing for signature verification');
+      this.logger.error('A Paystack message was refused, because PAYSTACK_SECRET_KEY is not set');
       return false;
     }
+    if (!signature) return false;
 
-    const hash = crypto
-      .createHmac('sha512', secret)
-      .update(payload)
-      .digest('hex');
-
-    if (hash !== signature) {
-      this.logger.warn('Failed webhook signature verification');
-      return false;
-    }
-
-    return true;
+    const expected = Buffer.from(crypto.createHmac('sha512', secret).update(rawBody).digest('hex'));
+    const received = Buffer.from(signature);
+    return received.length === expected.length && crypto.timingSafeEqual(received, expected);
   }
 
-  /**
-   * Processes incoming webhooks with Idempotency Check (E20).
-   */
-  async processIncomingWebhook(provider: string, payload: Record<string, unknown>) {
-    if (provider === 'paystack') {
-      const eventType = payload.event as string;
-      const data = payload.data as Record<string, unknown>;
-      const reference = data?.reference as string;
+  async startPayment(buyerId: string, { orderId, paymentMethod = PaymentMethod.ALL }: StartPaymentDto) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, buyerId },
+      select: {
+        status: true,
+        totalAmount: true,
+        currency: true,
+        buyer: { select: { email: true } },
+        payments: { where: { status: { in: RECEIVED_STATUSES } }, select: { id: true }, take: 1 },
+      },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.payments.length > 0) throw new BadRequestException('This order has already been paid');
+    if (!UNPAID_ORDER_STATUSES.some((status) => status === order.status)) {
+      throw new BadRequestException('This order is not waiting for payment');
+    }
+    if (!process.env.PAYSTACK_SECRET_KEY) throw new ServiceUnavailableException('Payments are not available yet');
 
-      if (!reference) {
-        throw new BadRequestException('Malformed Paystack event: Missing reference ID');
-      }
+    // Saved first, so that a confirmation always has a payment to match
+    const reference = `amana-${crypto.randomUUID()}`;
+    const payment = await this.prisma.payment.create({
+      data: {
+        orderId,
+        externalReference: reference,
+        amount: order.totalAmount,
+        currency: order.currency,
+        gateway: 'PAYSTACK',
+      },
+    });
 
-      // E20: Idempotency Check - ensure we haven't processed this payment event yet
-      const existingPayment = await this.prisma.payment.findFirst({
-        where: { idempotencyKey: reference } // Uses the idempotency_key defined in architecture
-      });
+    try {
+      const reply = startReplySchema.parse(
+        await this.makeExternalApiCall(
+          'https://api.paystack.co/transaction/initialize',
+          {
+            method: 'POST',
+            data: {
+              amount: order.totalAmount * KOBO_PER_NAIRA,
+              email: order.buyer.email,
+              currency: order.currency,
+              channels: PAYSTACK_CHANNELS[paymentMethod],
+              reference,
+              metadata: { orderId },
+            },
+          },
+          process.env.PAYSTACK_SECRET_KEY,
+        ),
+      );
+      return { authorizationUrl: reply.data.authorization_url, reference };
+    } catch (error) {
+      await this.prisma.payment.update({ where: { id: payment.id }, data: { status: PaymentStatus.FAILED } });
+      this.logger.error(`Payment ${reference} could not be started`, error);
+      throw new BadGatewayException('The payment could not be started. Please try again.');
+    }
+  }
 
-      if (existingPayment && existingPayment.status !== 'PENDING') {
-        this.logger.log(`Idempotency caught duplicate event for reference: ${reference}`);
-        return { status: 'ignored', reason: 'already_processed' };
-      }
-      
-      this.logger.log(`Processing verified webhook event: ${eventType} for reference: ${reference}`);
-      
-      // Future delegated logic to PaymentsService...
-      return { status: 'success' };
+  // Records the money. Moving the order on belongs to the buyer payment work (AM-020).
+  async confirmPaystackPayment(message: unknown) {
+    const { event } = eventSchema.parse(message);
+    if (event !== 'charge.success') return { status: 'ignored' };
+
+    const { data } = chargeSchema.parse(message);
+    const payment = await this.prisma.payment.findUnique({ where: { externalReference: data.reference } });
+    if (!payment) {
+      this.logger.error(`Paystack confirmed ${data.reference}, which is not one of our payments`);
+      return { status: 'ignored' };
+    }
+    if (data.amount !== payment.amount * KOBO_PER_NAIRA || data.currency !== payment.currency) {
+      this.logger.error(`Paystack confirmed ${data.reference} with a different amount or currency. Finance must check it.`);
+      return { status: 'ignored' };
     }
 
-    throw new BadRequestException(`Unsupported webhook provider: ${provider}`);
+    // Conditional, so that two copies of a message arriving together are counted once. A start that looked
+    // failed to us can still have reached Paystack.
+    const { count } = await this.prisma.payment.updateMany({
+      where: { id: payment.id, status: { in: [PaymentStatus.PENDING, PaymentStatus.FAILED] } },
+      data: {
+        status: PaymentStatus.PAID,
+        gatewayMetadata: { transactionId: String(data.id), channel: data.channel, paidAt: data.paid_at },
+      },
+    });
+    return { status: count === 0 ? 'already_processed' : 'success' };
   }
 
   async makeExternalApiCall(

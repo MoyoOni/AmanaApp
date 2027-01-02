@@ -85,8 +85,7 @@ cp apps/admin/.env.example apps/admin/.env.local
 | `S3_ACCESS_KEY` | ✅ | Storage access key |
 | `S3_SECRET_KEY` | ✅ | Storage secret key |
 | `S3_BUCKET` | ✅ | Default bucket name |
-| `PAYSTACK_SECRET_KEY` | ⬜ Local optional | Paystack secret — use test key in dev |
-| `PAYSTACK_WEBHOOK_SECRET` | ⬜ Local optional | Webhook signature verification |
+| `PAYSTACK_SECRET_KEY` | ⬜ Local optional | Paystack secret — use test key in dev. Also checks the signature on Paystack's messages |
 | `SENDGRID_API_KEY` | ⬜ Local optional | Email — can stub in dev |
 | `TWILIO_SID` | ⬜ Local optional | SMS — can stub in dev |
 | `TWILIO_AUTH_TOKEN` | ⬜ Local optional | SMS auth |
