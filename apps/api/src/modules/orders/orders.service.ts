@@ -108,7 +108,6 @@ export class OrdersService {
       include: {
         request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },
         quote: {
-          omit: { adminNotes: isVendor || Boolean(filters?.buyerId) },
           include: {
             vendor: filters?.buyerId ? BUYER_VENDOR_VIEW : true,
           },
@@ -128,7 +127,6 @@ export class OrdersService {
       include: {
         request: { omit: { budgetMin: isVendor, budgetMax: isVendor } },
         quote: {
-          omit: { adminNotes: !isStaff },
           include: {
             vendor: isBuyer ? BUYER_VENDOR_VIEW : true,
             lineItems: true,

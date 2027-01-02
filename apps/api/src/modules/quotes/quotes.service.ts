@@ -99,7 +99,6 @@ export class QuotesService {
         vendor: { userId },
         ...(status && { status }),
       },
-      omit: { adminNotes: true },
       include: {
         request: {
           omit: { budgetMin: true, budgetMax: true },
@@ -121,7 +120,6 @@ export class QuotesService {
   async findByIdAndVendor(id: string, userId: string) {
     const quote = await this.prisma.quote.findFirst({
       where: { id, vendor: { userId } },
-      omit: { adminNotes: true },
       include: {
         request: {
           omit: { budgetMin: true, budgetMax: true },
