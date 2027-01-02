@@ -48,6 +48,16 @@ export const requestsApi = {
   create: (data: CreateRequestPayload) =>
     api.post<RequestDetail>('/requests', data).then((r) => r.data),
 
+  // Saves the changes and, if the request is still a draft, submits it
+  update: (id: string, data: Omit<CreateRequestPayload, 'bundleId'>) =>
+    api.put<RequestDetail>(`/requests/${id}`, data).then((r) => r.data),
+
+  createDraft: (data: Partial<CreateRequestPayload>) =>
+    api.post<RequestDetail>('/requests/drafts', data).then((r) => r.data),
+
+  updateDraft: (id: string, data: Partial<Omit<CreateRequestPayload, 'bundleId'>>) =>
+    api.put<RequestDetail>(`/requests/drafts/${id}`, data).then((r) => r.data),
+
   list: () => api.get<RequestDetail[]>('/requests').then((r) => r.data),
 
   get: (id: string) => api.get<RequestDetail>(`/requests/${id}`).then((r) => r.data),

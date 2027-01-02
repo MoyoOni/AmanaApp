@@ -1,0 +1,325 @@
+'use client';
+
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { toast } from 'sonner';
+import { Button } from '@amana/ui';
+import { ProcurementCategory, RequestStatus, RequestUrgency, type Bundle } from '@amana/core';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { errorMessage } from '@/lib/api';
+import { requestsApi } from '@/lib/queries';
+import { categoryLabel, formatBudget, urgencyLabel } from '@/lib/status';
+import type { RequestDetail } from '@/types';
+
+// The API refuses longer descriptions
+const MAX_DESCRIPTION = 2000;
+
+const budget = z.number().int('Enter a whole amount in naira').nonnegative('The budget cannot be negative').optional();
+
+const requestSchema = z
+  .object({
+    category: z.nativeEnum(ProcurementCategory),
+    subCategory: z.string().trim().max(100, 'Use at most 100 characters').optional(),
+    description: z
+      .string()
+      .trim()
+      .min(10, 'Description must be at least 10 characters')
+      .max(MAX_DESCRIPTION, 'Description must be at most 2,000 characters'),
+    deliveryAddress: z.string().trim().min(5, 'Delivery address must be at least 5 characters').max(500, 'Use at most 500 characters'),
+    deliveryCity: z.string().trim().min(2, 'City must be at least 2 characters').max(100, 'Use at most 100 characters'),
+    deliveryLga: z.string().trim().min(2, 'LGA must be at least 2 characters').max(100, 'Use at most 100 characters'),
+    urgency: z.nativeEnum(RequestUrgency),
+    budgetMin: budget,
+    budgetMax: budget,
+  })
+  .refine(({ budgetMin, budgetMax }) => budgetMin === undefined || budgetMax === undefined || budgetMin <= budgetMax, {
+    path: ['budgetMax'],
+    message: 'The maximum must be at least the minimum',
+  });
+
+type FormData = z.infer<typeof requestSchema>;
+
+const STEPS: { title: string; fields: (keyof FormData)[] }[] = [
+  { title: 'What you need', fields: ['category', 'subCategory', 'description'] },
+  { title: 'Delivery location', fields: ['deliveryAddress', 'deliveryCity', 'deliveryLga'] },
+  { title: 'Budget and timing', fields: ['urgency', 'budgetMin', 'budgetMax'] },
+  { title: 'Review', fields: [] },
+];
+const REVIEW = STEPS.length - 1;
+
+const categoryOptions = Object.values(ProcurementCategory).map((value) => ({ value, label: categoryLabel(value) }));
+const urgencyOptions = Object.values(RequestUrgency).map((value) => ({ value, label: urgencyLabel(value) }));
+
+const asAmount = (value: string | number | undefined) => (value === '' || value === undefined ? undefined : Number(value));
+
+function describeBundle(bundle: Bundle): string {
+  const items = bundle.components.map((item) => `- ${item.quantity} ${item.unit} ${item.name}`);
+  return [bundle.name, bundle.description, ...(items.length > 0 ? ['', 'Includes:', ...items] : [])].join('\n').slice(0, MAX_DESCRIPTION);
+}
+
+function startingValues(request?: RequestDetail, bundle?: Bundle): FormData {
+  return {
+    category: request?.category ?? bundle?.category ?? ProcurementCategory.OTHER,
+    subCategory: request?.subCategory ?? '',
+    description: request?.description ?? (bundle ? describeBundle(bundle) : ''),
+    deliveryAddress: request?.deliveryAddress ?? '',
+    deliveryCity: request?.deliveryCity ?? '',
+    deliveryLga: request?.deliveryLga ?? '',
+    urgency: request?.urgency ?? RequestUrgency.FLEXIBLE,
+    budgetMin: request ? request.budgetMin ?? undefined : bundle?.priceMinNgn || undefined,
+    budgetMax: request ? request.budgetMax ?? undefined : bundle?.priceMaxNgn || undefined,
+  };
+}
+
+interface RequestFormProps {
+  // The draft or submitted request to change. Leave out for a new one.
+  request?: RequestDetail;
+  bundle?: Bundle;
+}
+
+export function RequestForm({ request, bundle }: RequestFormProps) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [step, setStep] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const isSubmitted = request?.status === RequestStatus.SUBMITTED;
+  const {
+    register,
+    handleSubmit,
+    trigger,
+    getValues,
+    formState: { errors },
+  } = useForm<FormData>({ resolver: zodResolver(requestSchema), defaultValues: startingValues(request, bundle) });
+
+  const save = async (action: () => Promise<RequestDetail>, done: (saved: RequestDetail) => void) => {
+    setSaving(true);
+    try {
+      const saved = await action();
+      await queryClient.invalidateQueries();
+      done(saved);
+    } catch (error) {
+      toast.error(errorMessage(error, 'Your request could not be saved. Please try again.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submit = handleSubmit((data) =>
+    save(
+      () => (request ? requestsApi.update(request.id, data) : requestsApi.create({ ...data, bundleId: bundle?.id })),
+      (saved) => {
+        if (isSubmitted) {
+          toast.success('Your changes are saved.');
+          router.push(`/requests/${saved.id}`);
+        } else {
+          setSubmittedId(saved.id);
+        }
+      },
+    ),
+  );
+
+  const saveDraft = () => {
+    const data = getValues();
+    return save(
+      () => (request ? requestsApi.updateDraft(request.id, data) : requestsApi.createDraft({ ...data, bundleId: bundle?.id })),
+      () => {
+        toast.success('Draft saved. You can finish it from My Requests.');
+        router.push('/dashboard/requests');
+      },
+    );
+  };
+
+  if (submittedId) return <Confirmation id={submittedId} />;
+
+  const values = getValues();
+  const sections = [
+    [
+      ['Category', categoryLabel(values.category)],
+      ['Sub-category', values.subCategory || 'Not specified'],
+      ['Description', values.description],
+    ],
+    [
+      ['Address', values.deliveryAddress],
+      ['City', values.deliveryCity],
+      ['LGA', values.deliveryLga],
+    ],
+    [
+      ['Timing', urgencyLabel(values.urgency)],
+      ['Budget', formatBudget(values.budgetMin, values.budgetMax)],
+    ],
+  ];
+
+  return (
+    <Card className="p-4 sm:p-6 mt-6">
+      <div className="mb-6">
+        <p className="text-sm text-gray-500">
+          Step {step + 1} of {STEPS.length}
+        </p>
+        <h2 className="text-lg font-semibold">{STEPS[step]?.title}</h2>
+        <div className="mt-2 flex gap-1" aria-hidden="true">
+          {STEPS.map(({ title }, index) => (
+            <span key={title} className={`h-1.5 flex-1 rounded-full ${index <= step ? 'bg-primary' : 'bg-gray-200'}`} />
+          ))}
+        </div>
+      </div>
+
+      <form
+        className="space-y-6"
+        noValidate
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (step === REVIEW) await submit();
+          else if (await trigger(STEPS[step]?.fields)) setStep(step + 1);
+        }}
+      >
+        {step === 0 && (
+          <>
+            <div>
+              <Label htmlFor="category">Category *</Label>
+              <Select id="category" options={categoryOptions} {...register('category')} error={errors.category?.message} />
+            </div>
+            <div>
+              <Label htmlFor="subCategory">Sub-category</Label>
+              <Input
+                id="subCategory"
+                {...register('subCategory')}
+                placeholder="e.g. Cement or office furniture"
+                error={errors.subCategory?.message}
+              />
+            </div>
+            <div>
+              <Label htmlFor="description">Description *</Label>
+              <Textarea
+                id="description"
+                {...register('description')}
+                placeholder="Describe what you need, with sizes and quantities"
+                rows={6}
+                error={errors.description?.message}
+              />
+            </div>
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <div>
+              <Label htmlFor="deliveryAddress">Delivery address *</Label>
+              <Textarea id="deliveryAddress" {...register('deliveryAddress')} rows={3} error={errors.deliveryAddress?.message} />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="deliveryCity">City *</Label>
+                <Input id="deliveryCity" {...register('deliveryCity')} placeholder="e.g. Lagos" error={errors.deliveryCity?.message} />
+              </div>
+              <div>
+                <Label htmlFor="deliveryLga">LGA *</Label>
+                <Input id="deliveryLga" {...register('deliveryLga')} placeholder="e.g. Ikeja" error={errors.deliveryLga?.message} />
+              </div>
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <div>
+              <Label htmlFor="urgency">How soon do you need it?</Label>
+              <Select id="urgency" options={urgencyOptions} {...register('urgency')} error={errors.urgency?.message} />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="budgetMin">Minimum budget (₦)</Label>
+                <Input
+                  id="budgetMin"
+                  type="number"
+                  inputMode="numeric"
+                  {...register('budgetMin', { setValueAs: asAmount })}
+                  error={errors.budgetMin?.message}
+                />
+              </div>
+              <div>
+                <Label htmlFor="budgetMax">Maximum budget (₦)</Label>
+                <Input
+                  id="budgetMax"
+                  type="number"
+                  inputMode="numeric"
+                  {...register('budgetMax', { setValueAs: asAmount })}
+                  error={errors.budgetMax?.message}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {step === REVIEW &&
+          sections.map((rows, index) => (
+            <section key={STEPS[index]?.title} className="border-b border-gray-200 pb-4">
+              <div className="flex items-center justify-between gap-4">
+                <h3 className="font-medium">{STEPS[index]?.title}</h3>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setStep(index)} aria-label={`Edit ${STEPS[index]?.title}`}>
+                  Edit
+                </Button>
+              </div>
+              <dl className="mt-2 space-y-2 text-sm">
+                {rows.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-gray-500">{label}</dt>
+                    <dd className="whitespace-pre-line break-words">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
+          {!isSubmitted && (
+            <Button type="button" variant="ghost" disabled={saving} onClick={saveDraft}>
+              Save as draft
+            </Button>
+          )}
+          {step > 0 && (
+            <Button type="button" variant="secondary" disabled={saving} onClick={() => setStep(step - 1)}>
+              Back
+            </Button>
+          )}
+          <Button
+            type="submit"
+            loading={saving}
+            // The second tap of a double tap on Continue would submit before the review is read
+            onClick={(event) => event.detail > 1 && event.preventDefault()}
+          >
+            {step < REVIEW ? 'Continue' : isSubmitted ? 'Save changes' : 'Submit request'}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function Confirmation({ id }: { id: string }) {
+  return (
+    <Card className="p-6 mt-6 text-center" role="status">
+      <h2 className="text-xl font-semibold">Request submitted</h2>
+      <p className="mt-3">
+        We’ve received your request. Our team will review and share curated quotes within <strong>24 business hours</strong>.
+      </p>
+      <p className="mt-4 text-sm text-gray-500">Your request ID</p>
+      <p className="font-mono text-sm break-all">{id}</p>
+      <Link
+        href={`/requests/${id}`}
+        className="mt-6 inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark"
+      >
+        View your request
+      </Link>
+    </Card>
+  );
+}

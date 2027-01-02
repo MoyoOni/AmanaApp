@@ -14,7 +14,8 @@ import { QUOTE_APPROVAL_REQUEST_STATUSES } from '@amana/core';
 import { requestsApi } from '@/lib/queries';
 import { QuoteSummary } from '@/components/quotes/quote-summary';
 import { RequestStatusBadge } from '@/components/ui/status';
-import { formatBudget, formatDate, formatNgn, categoryLabel, urgencyLabel } from '@/lib/status';
+import { EscrowNote } from '@/components/ui/trust-note';
+import { canEditRequest, formatBudget, formatDate, formatNgn, categoryLabel, urgencyLabel } from '@/lib/status';
 import Link from 'next/link';
 import type { RequestDetail } from '@/types';
 
@@ -177,7 +178,8 @@ export default function RequestDetailPage() {
                     </div>
                     <QuoteSummary quote={quote} />
                     {canApprove(quote) && (
-                      <div className="mt-3 flex justify-end">
+                      <div className="mt-3 flex flex-col items-end gap-3">
+                        <EscrowNote />
                         <Button onClick={() => handleApprove(quote)} disabled={approveQuote.isPending}>
                           Approve Quote
                         </Button>
@@ -190,6 +192,14 @@ export default function RequestDetailPage() {
           )}
 
           <div className="flex justify-end gap-3 pt-4">
+            {canEditRequest(request.status) && (
+              <Link
+                href={`/requests/${request.id}/edit`}
+                className="px-4 py-2 border border-primary text-primary rounded-md hover:bg-blue-50"
+              >
+                {request.status === 'DRAFT' ? 'Finish and submit' : 'Edit request'}
+              </Link>
+            )}
             <Link 
               href={`/dashboard`} 
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"

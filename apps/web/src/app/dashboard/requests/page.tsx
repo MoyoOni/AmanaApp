@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { requestsApi } from '@/lib/queries';
 import { RequestStatusBadge } from '@/components/ui/status';
 import Link from 'next/link';
-import { formatBudget, categoryLabel, urgencyLabel } from '@/lib/status';
+import { formatBudget, categoryLabel, requestTitle, urgencyLabel } from '@/lib/status';
 import type { RequestDetail } from '@/types';
 
 export default function MyRequestsPage() {
@@ -85,7 +85,7 @@ export default function MyRequestsPage() {
                   <tr key={request.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <Link href={`/requests/${request.id}`} className="text-blue-600 hover:underline">
-                        {request.description.substring(0, 50)}{request.description.length > 50 ? '...' : ''}
+                        {requestTitle(request.description)}
                       </Link>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">

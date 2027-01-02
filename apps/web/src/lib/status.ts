@@ -1,5 +1,16 @@
 import type { RequestStatus, QuoteStatus } from '@amana/core';
 
+// Buyers can change a request until Amana starts to review it
+export function canEditRequest(status: string): boolean {
+  return status === 'DRAFT' || status === 'SUBMITTED';
+}
+
+// A draft can be saved before it has a description
+export function requestTitle(description: string): string {
+  if (!description) return 'Untitled draft';
+  return description.length > 50 ? `${description.substring(0, 50)}...` : description;
+}
+
 type BadgeVariant = 'default' | 'success' | 'warning' | 'error' | 'info' | 'muted';
 
 export function requestStatusVariant(status: string): BadgeVariant {

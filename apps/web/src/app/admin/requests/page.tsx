@@ -10,6 +10,9 @@ import { LoadState } from '@/components/ui/load-state';
 import { errorMessage } from '@/lib/api';
 import { toast } from 'sonner';
 
+// Drafts stay private to the buyer
+const STAFF_STATUSES = Object.values(RequestStatus).filter((status) => status !== RequestStatus.DRAFT);
+
 export default function AdminRequestsPage() {
   const [requests, setRequests] = useState<AdminRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,7 +102,7 @@ export default function AdminRequestsPage() {
               className="border border-gray-300 rounded-md px-3 py-2 text-sm"
             >
               <option value="all">All Statuses</option>
-              {Object.values(RequestStatus).map((status) => (
+              {STAFF_STATUSES.map((status) => (
                 <option key={status} value={status}>
                   {readableCode(status)}
                 </option>
@@ -154,7 +157,7 @@ export default function AdminRequestsPage() {
                         onChange={(e) => handleUpdateStatus(request.id, e.target.value)}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        {Object.values(RequestStatus).map((status) => (
+                        {STAFF_STATUSES.map((status) => (
                           <option key={status} value={status}>
                             {readableCode(status)}
                           </option>
