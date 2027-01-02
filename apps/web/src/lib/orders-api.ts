@@ -26,10 +26,21 @@ export interface OrderDetail extends Order {
   }[];
 }
 
+export interface OrderMessage {
+  id: string;
+  body: string;
+  createdAt: string;
+  isFromBuyer: boolean;
+}
+
 export const ordersApi = {
   list: () => api.get<{ data: Order[] }>('/orders').then((r) => r.data.data),
 
   get: (id: string) => api.get<OrderDetail>(`/orders/${id}`).then((r) => r.data),
+
+  messages: (id: string) => api.get<OrderMessage[]>(`/orders/${id}/messages`).then((r) => r.data),
+
+  sendMessage: (id: string, body: string) => api.post(`/orders/${id}/messages`, { body }),
 
   startFulfilment: (id: string) => api.patch(`/orders/${id}/status`, { status: 'IN_FULFILMENT' }),
 };

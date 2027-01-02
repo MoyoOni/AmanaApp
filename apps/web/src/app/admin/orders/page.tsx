@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { RequestStatusBadge } from '@/components/ui/status';
@@ -162,6 +163,9 @@ export default function AdminOrdersPage() {
                           </option>
                         ))}
                       </select>
+                      <Link href={`/admin/orders/${order.id}/messages`} className="self-center text-primary hover:underline">
+                        Messages{order.unreadMessages > 0 && ` (${order.unreadMessages} new)`}
+                      </Link>
                     </div>
                   </td>
                 </tr>

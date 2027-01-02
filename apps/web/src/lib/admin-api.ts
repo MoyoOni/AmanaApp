@@ -72,6 +72,8 @@ export interface AdminOrder {
   totalAmount: number;
   status: keyof typeof OrderStatus;
   createdAt: string;
+  // From the buyer, not opened by staff yet
+  unreadMessages: number;
 }
 
 interface ReportOverview {

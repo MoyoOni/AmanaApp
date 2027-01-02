@@ -167,7 +167,7 @@ export class AdminService {
   }
 
   async getAllOrders(filter: { status?: string } = {}) {
-    return this.prisma.order.findMany({
+    const orders = await this.prisma.order.findMany({
       where: {
         ...(filter.status && { status: filter.status as OrderStatus }),
       },
@@ -177,9 +177,14 @@ export class AdminService {
         quote: { include: { vendor: { select: { legalName: true } } } },
         buyer: { select: { name: true } },
         payments: { select: { status: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+        messages: { where: { readAt: null }, select: { senderId: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
+    return orders.map(({ messages, ...order }) => ({
+      ...order,
+      unreadMessages: messages.filter(({ senderId }) => senderId === order.buyerId).length,
+    }));
   }
 
   async updateOrderStatus(orderId: string, status: string, updatedBy: string) {
