@@ -160,7 +160,7 @@ export default function AdminVendorsPage() {
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {Math.round(vendor.onTimeRate * 100)}%
+                    {Math.round(vendor.onTimeRate)}%
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <RequestStatusBadge status={vendor.status} />

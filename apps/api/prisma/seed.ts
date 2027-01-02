@@ -52,9 +52,9 @@ async function main() {
       regions: ['Lagos', 'Abuja'],
       status: VendorStatus.APPROVED,
       tier: VendorTier.GOLD,
-      onTimeRate: 0.97,
-      defectRate: 0.01,
-      disputeRate: 0.01,
+      onTimeRate: 97,
+      defectRate: 1,
+      disputeRate: 1,
       totalOrders: 45,
     },
   });
