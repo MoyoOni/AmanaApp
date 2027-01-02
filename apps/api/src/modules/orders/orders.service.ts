@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { BUYER_VENDOR_VIEW, PrismaService } from '../../db/prisma.service';
+import { ORDER_STATUS_TRANSITIONS } from '@amana/core';
 import { OrderStatus, Prisma, UserRole } from '@prisma/client';
 
 @Injectable()
@@ -147,7 +148,7 @@ export class OrdersService {
     }
 
     // Validate status transition
-    const validTransitions = this.getValidStatusTransitions(order.status);
+    const validTransitions: readonly OrderStatus[] = ORDER_STATUS_TRANSITIONS[order.status];
     if (!validTransitions.includes(newStatus)) {
       throw new Error(`Invalid status transition from ${order.status} to ${newStatus}`);
     }
@@ -214,29 +215,5 @@ export class OrdersService {
     });
 
     return event;
-  }
-
-  private getValidStatusTransitions(currentStatus: OrderStatus): OrderStatus[] {
-    switch (currentStatus) {
-      case 'CONFIRMED':
-        return ['PENDING_PAYMENT', 'CANCELLED'];
-      case 'PENDING_PAYMENT':
-        return ['PAID', 'CANCELLED'];
-      case 'PAID':
-        return ['IN_FULFILMENT', 'CANCELLED'];
-      case 'IN_FULFILMENT':
-        return ['DELIVERED', 'CANCELLED'];
-      case 'DELIVERED':
-        return ['CLOSED', 'DISPUTED'];
-      case 'DISPUTED':
-        return ['CLOSED', 'CANCELLED'];
-      case 'CLOSED':
-        return ['REFUNDED']; // In case of post-completion return
-      case 'CANCELLED':
-      case 'REFUNDED':
-        return []; // Terminal states
-      default:
-        return [];
-    }
   }
 }

@@ -1,4 +1,4 @@
-import type { PaymentStatus } from '@amana/core';
+import type { OrderStatus, PaymentStatus } from '@amana/core';
 
 import { apiClient } from './api-client';
 
@@ -69,7 +69,7 @@ export interface AdminOrder {
   // Latest payment only
   payments: Array<{ status: PaymentStatus }>;
   totalAmount: number;
-  status: string;
+  status: keyof typeof OrderStatus;
   createdAt: string;
 }
 

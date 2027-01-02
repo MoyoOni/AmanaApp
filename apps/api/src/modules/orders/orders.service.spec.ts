@@ -98,12 +98,4 @@ describe('OrdersService', () => {
       });
     });
   });
-
-  describe('getValidStatusTransitions', () => {
-    it('should return valid status transitions', () => {
-      const transitions = ordersService['getValidStatusTransitions']('CONFIRMED');
-      expect(transitions).toContain('PENDING_PAYMENT');
-      expect(transitions).toContain('CANCELLED');
-    });
-  });
 });

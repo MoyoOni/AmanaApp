@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, WITH_BANK_DETAILS } from '../../db/prisma.service';
+import { ORDER_STATUS_TRANSITIONS } from '@amana/core';
 import {
   Prisma, RequestStatus, QuoteStatus, VendorStatus, VendorTier,
   OrderStatus, ProcurementCategory, UserRole, Vendor,
@@ -167,6 +168,10 @@ export class AdminService {
     // Payout eligibility reads this history, so the change and its event must succeed together
     return this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
+      const nextStatuses: readonly string[] = ORDER_STATUS_TRANSITIONS[order.status];
+      if (!nextStatuses.includes(status)) {
+        throw new BadRequestException(`An order cannot move from ${order.status} to ${status}`);
+      }
       const updatedOrder = await tx.order.update({
         where: { id: orderId },
         data: { status: status as OrderStatus },

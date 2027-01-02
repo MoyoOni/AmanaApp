@@ -90,6 +90,9 @@
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
+    "moduleNameMapper": {
+      "^@amana/core$": "<rootDir>/../../../packages/core/src"
+    },
     "collectCoverageFrom": [
       "**/*.(t|j)s"
     ],

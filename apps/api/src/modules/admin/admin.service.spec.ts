@@ -52,11 +52,25 @@ describe('AdminService', () => {
       });
     });
 
+    it.each([
+      [OrderStatus.PENDING_PAYMENT, 'DELIVERED'],
+      [OrderStatus.PAID, 'DELIVERED'],
+      [OrderStatus.DISPUTED, 'DELIVERED'],
+      [OrderStatus.CANCELLED, 'PAID'],
+      [OrderStatus.DELIVERED, 'NOPE'],
+    ])('should not let an admin move an order from %s to %s', async (from, to) => {
+      tx.order.findUniqueOrThrow.mockResolvedValue({ id: 'ord-1', status: from });
+
+      await expect(service.updateOrderStatus('ord-1', to, 'admin-1')).rejects.toThrow('cannot move');
+      expect(tx.order.update).not.toHaveBeenCalled();
+      expect(tx.orderEvent.create).not.toHaveBeenCalled();
+    });
+
     it('should not record history when the update fails', async () => {
       tx.order.findUniqueOrThrow.mockResolvedValue({ id: 'ord-1', status: OrderStatus.DELIVERED });
-      tx.order.update.mockRejectedValue(new Error('invalid status'));
+      tx.order.update.mockRejectedValue(new Error('update failed'));
 
-      await expect(service.updateOrderStatus('ord-1', 'NOPE', 'admin-1')).rejects.toThrow('invalid status');
+      await expect(service.updateOrderStatus('ord-1', 'CLOSED', 'admin-1')).rejects.toThrow('update failed');
       expect(tx.orderEvent.create).not.toHaveBeenCalled();
     });
   });

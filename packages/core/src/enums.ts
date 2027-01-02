@@ -45,6 +45,19 @@ export enum OrderStatus {
   REFUNDED = 'REFUNDED',
 }
 
+// The only steps an order can take. Delivery allows a payout, so steps must not be skipped.
+export const ORDER_STATUS_TRANSITIONS = {
+  CONFIRMED: ['PENDING_PAYMENT', 'CANCELLED'],
+  PENDING_PAYMENT: ['PAID', 'CANCELLED'],
+  PAID: ['IN_FULFILMENT', 'CANCELLED'],
+  IN_FULFILMENT: ['DELIVERED', 'CANCELLED'],
+  DELIVERED: ['CLOSED', 'DISPUTED'],
+  DISPUTED: ['CLOSED', 'CANCELLED'],
+  CLOSED: ['REFUNDED'],
+  CANCELLED: [],
+  REFUNDED: [],
+} as const satisfies Record<keyof typeof OrderStatus, readonly (keyof typeof OrderStatus)[]>;
+
 // Shipment lifecycle
 export enum ShipmentStatus {
   PENDING_PICKUP = 'PENDING_PICKUP',

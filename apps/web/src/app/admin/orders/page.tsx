@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@amana/ui';
 import { RequestStatusBadge } from '@/components/ui/status';
 import { adminApi, type AdminOrder } from '@/lib/admin-api';
-import { OrderStatus, PaymentStatus } from '@amana/core';
+import { ORDER_STATUS_TRANSITIONS, OrderStatus, PaymentStatus } from '@amana/core';
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -32,7 +32,7 @@ export default function AdminOrdersPage() {
     fetchOrders();
   }, [filters.status]);
 
-  const handleUpdateStatus = async (id: string, newStatus: string) => {
+  const handleUpdateStatus = async (id: string, newStatus: AdminOrder['status']) => {
     if (!window.confirm(`Change this order to ${newStatus.replace(/_/g, ' ')}?`)) return;
 
     try {
@@ -151,10 +151,11 @@ export default function AdminOrdersPage() {
                       </Button>
                       <select
                         value={order.status}
-                        onChange={(e) => handleUpdateStatus(order.id, e.target.value)}
+                        disabled={ORDER_STATUS_TRANSITIONS[order.status].length === 0}
+                        onChange={(e) => handleUpdateStatus(order.id, e.target.value as AdminOrder['status'])}
                         className="border border-gray-300 rounded-md px-2 py-1 text-sm"
                       >
-                        {Object.values(OrderStatus).map((status) => (
+                        {[order.status, ...ORDER_STATUS_TRANSITIONS[order.status]].map((status) => (
                           <option key={status} value={status}>
                             {status.replace(/_/g, ' ')}
                           </option>
