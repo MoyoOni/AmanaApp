@@ -122,7 +122,7 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | AM-040 | 🔴 P0 | L | **Notifications by email, SMS and in the app** | The notifications module is empty. Nobody is told about quotes, payments or deliveries. | The events in PRD 3.10 reach the right person. | PRD 3.10, BRD 4.4 | ⬜ |
 | AM-041 | 🔴 P0 | M | **Password reset** | There is no screen, and the email is never sent. | A user can reset a forgotten password without help. Needs AM-040 for email. | PRD 3.1 | ⬜ |
 | AM-042 | 🟠 P1 | M | **Messages between buyer and Amana** | The database has a table, but no code uses it. | One conversation per order, with no direct buyer–vendor contact. | PRD 3.10 | ⬜ |
-| AM-043 | 🟠 P1 | M | **Edit and draft requests** | Edit Request leads to "page not found", and drafts cannot be saved. | Buyers can save a draft and edit until review starts. | PRD 3.2 | ⬜ |
+| AM-043 | 🟠 P1 | M | **Edit and draft requests** | Edit Request leads to "page not found", and drafts cannot be saved. | Buyers can save a draft and edit until review starts. | PRD 3.2 | 🔄 Built, needs a check |
 | AM-044 | 🟠 P1 | S | **Fix phone numbers at sign-up** | The form suggests `+234 801 234 5678`, which the API refuses because of the spaces. | Common Nigerian formats work and are saved one way. | PRD 3.1 | 🔄 Built, needs a check |
 | AM-045 | 🟠 P1 | S | **Make "Use This Bundle" work** | The button opens an empty request form. | The form is filled in and the bundle is linked to the request. | PRD 3.3, DRD 2.2 | 🔄 Built, needs a check |
 | AM-046 | 🟠 P1 | L | **Vendor application, profile and vetting** | The API can register a vendor, but there is no screen, document step or vetting checklist. | A vendor applies, adds bank details and documents, and staff vet them. | PRD 3.5, Runbook 3.6 | ⬜ |
@@ -152,9 +152,9 @@ Then start payments (AM-007, AM-008, AM-020), once D-03 and D-04 are decided.
 | UX-03 | 🔴 P0 | S | **Send each role to its own home after sign-in** | Everyone lands on the buyer dashboard, including vendors and staff. | Vendors reach the vendor portal and staff the admin area. | DRD 3 | 🔄 Built, needs a check |
 | UX-04 | 🟠 P1 | S | **Remove or finish dead buttons and links** | View, Export Data, Add Vendor, Run Report, Generate Report, Send and Manage. | Nothing on screen does nothing. | DRD 1 | 🔄 Built, needs a check |
 | UX-05 | 🟠 P1 | S | **Replace made-up figures** | The vendor dashboard shows two invented quotes. | Real numbers, or an honest empty state. | DRD 2.4 | 🔄 Built, needs a check |
-| UX-06 | 🟠 P1 | M | **Home page that explains and reassures** | No Sign In link, no explanation of how Amana works, and no contact. | Visitors understand the service, can sign in and can reach support. | DRD 2.1 | ⬜ |
-| UX-07 | 🟠 P1 | S | **Trust messages where decisions are made** | Escrow and vetting are not mentioned at quote approval or on bundles. | DRD 5.1 wording appears on approval, payment and bundle pages. | PRD 4, DRD 5.1 | ⬜ |
-| UX-08 | 🟠 P1 | M | **Step-by-step request form** | One long form, with no progress, review or confirmation page. | Four steps, a review, then a confirmation with ID and expected reply time. | DRD 2.1 | ⬜ |
+| UX-06 | 🟠 P1 | M | **Home page that explains and reassures** | No Sign In link, no explanation of how Amana works, and no contact. | Visitors understand the service, can sign in and can reach support. | DRD 2.1 | 🔄 Built, except a support contact |
+| UX-07 | 🟠 P1 | S | **Trust messages where decisions are made** | Escrow and vetting are not mentioned at quote approval or on bundles. | DRD 5.1 wording appears on approval, payment and bundle pages. | PRD 4, DRD 5.1 | 🔄 Built, needs a check |
+| UX-08 | 🟠 P1 | M | **Step-by-step request form** | One long form, with no progress, review or confirmation page. | Four steps, a review, then a confirmation with ID and expected reply time. | DRD 2.1 | 🔄 Built, except file uploads (AM-027) and a support contact |
 | UX-09 | 🟠 P1 | M | **Lists that fit a phone** | Tables are cut off, hiding price and status. | Key details show as cards on phones. | DRD 1 | ⬜ |
 | UX-10 | 🟠 P1 | S | **Tell people when something fails** | Most admin pages show an empty list when loading fails, and failed changes show nothing. | Every failure shows a clear message and a retry. | DRD 5.2 | 🔄 Built, needs a check |
 | UX-11 | 🟠 P1 | S | **Confirm status changes** | Requests, quotes and disputes change at one click. Orders and vendors ask first. | All status changes ask first. | DRD 1 | 🔄 Built, needs a check |
@@ -229,9 +229,9 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
 | 🔴 **P0** | User registration and authentication (email/phone + OTP/MFA) | 🔄 | Email and password only; AM-001, AM-044, D-05 |
-| 🔴 **P0** | Request creation workflow (category, description, location, budget, timeline) | 🔄 | One basic form; AM-043, UX-08 |
+| 🔴 **P0** | Request creation workflow (category, description, location, budget, timeline) | 🔄 | Built, needs a check; file uploads are missing (AM-027) |
 | 🔴 **P0** | Document upload (BOQs, sketches, PDFs, images, WhatsApp exports) | ⬜ | AM-027 |
-| 🔴 **P0** | Draft-save and submit capability | 🔄 | Submit works, drafts do not; AM-043 |
+| 🔴 **P0** | Draft-save and submit capability | 🔄 | Built, needs a check; AM-043 |
 | 🔴 **P0** | Request status tracking (submitted → under review → sourcing → ...) | 🔄 | Shown, but stops at Approved; AM-033 |
 
 **🎯 Acceptance Criteria & Metrics**
@@ -265,7 +265,7 @@ Objectives, criteria and targets are unchanged from version 1.2. Only the status
 **📋 Features**
 | Priority | Feature | Status | What exists, and the tasks that finish it |
 |----------|---------|--------|---|
-| 🔴 **P0** | Request submission and management dashboard | 🔄 | AM-043 |
+| 🔴 **P0** | Request submission and management dashboard | 🔄 | Built, needs a check; AM-043 |
 | 🔴 **P0** | Quote viewing and approval workflow | 🔄 | Approve works; AM-025, AM-026 |
 | 🔴 **P0** | Order tracking (payment, fulfillment, delivery) | ⬜ | AM-023 |
 | 🔴 **P0** | Notification center and alerts | ⬜ | AM-040 |
